@@ -1,0 +1,298 @@
+<?php
+namespace Nabz\Admin;
+
+defined( 'ABSPATH' ) || exit;
+
+use Nabz\Admin\Pages\AnalyticsPage;
+use Nabz\Admin\Pages\CustomersPage;
+use Nabz\Admin\Pages\CashbackPage;
+use Nabz\Admin\Pages\FreeMessagesPage;
+use Nabz\Admin\Pages\LicensePage;
+use Nabz\Admin\Pages\LogsPage;
+use Nabz\Admin\Pages\MessagesPage;
+use Nabz\Admin\Pages\MessengersPage;
+use Nabz\Admin\Pages\RegisterPage;
+use Nabz\Admin\Pages\SalesPage;
+use Nabz\Admin\Pages\SmsLoginPage;
+use Nabz\Admin\Pages\WinbackPage;
+use Nabz\Admin\Pages\TimingPage;
+use Nabz\Container;
+use Nabz\Product\Features;
+
+class Menu {
+    private Container $c;
+
+    public function __construct( Container $c ) {
+        $this->c = $c;
+    }
+
+    /**
+     * Cache-busting asset version: the file's mtime when readable, else the
+     * plugin version. Lets CSS/JS edits show up immediately without bumping
+     * NABZ_VERSION, and still busts caches on deploy.
+     */
+    private static function asset_ver( string $rel ): string {
+        $path = NABZ_PATH . $rel;
+        return is_readable( $path ) ? (string) filemtime( $path ) : NABZ_VERSION;
+    }
+
+    /**
+     * Premium release archives contain their own assets, while the development
+     * add-on directory is mounted straight from source and intentionally does
+     * not duplicate them. Fall back to the canonical base asset in that case.
+     */
+    private static function premium_asset_url( string $rel ): string {
+        if ( defined( 'NABZ_PREMIUM_PATH' ) && defined( 'NABZ_PREMIUM_URL' ) && is_readable( NABZ_PREMIUM_PATH . $rel ) ) {
+            return NABZ_PREMIUM_URL . $rel;
+        }
+        return NABZ_URL . $rel;
+    }
+
+    private static function premium_asset_ver( string $rel ): string {
+        if ( defined( 'NABZ_PREMIUM_PATH' ) && is_readable( NABZ_PREMIUM_PATH . $rel ) ) {
+            return (string) filemtime( NABZ_PREMIUM_PATH . $rel );
+        }
+        return self::asset_ver( $rel );
+    }
+
+    public function register(): void {
+        add_action( 'admin_menu',          [ $this, 'register_pages' ] );
+        add_action( 'admin_enqueue_scripts', [ $this, 'enqueue' ] );
+        ( new PetReporter() )->register();
+
+        if ( defined( 'NABZ_DEV' ) && NABZ_DEV ) {
+            add_action( 'admin_notices', static function () {
+                echo '<div class="notice notice-warning" style="border-right-color:#f59e0b">'
+                    . '<p><strong>⚠ نبض — حالت توسعه (DEV MODE) فعال است.</strong>'
+                    . ' پیامک‌ها ارسال نمی‌شوند و محتوای آن‌ها در <a href="' . esc_url( admin_url( 'admin.php?page=nabz-logs' ) ) . '">لاگ‌ها</a> ثبت می‌شود.'
+                    . ' کد OTP ثابت <code>1111</code> همیشه معتبر است.</p></div>';
+            } );
+        }
+
+        // `admin_menu` is NOT fired on admin-post.php — it only fires when an admin
+        // screen is being rendered. Register the form handlers here so they exist
+        // during admin-post.php requests; otherwise the redirect after save never
+        // runs and the browser is left sitting on /wp-admin/admin-post.php.
+        $premium_active = Features::premium_active();
+        $license   = new LicensePage( $this->c );
+        $connection = new RegisterPage( $this->c );
+        $messages  = $premium_active ? new MessagesPage( $this->c ) : new FreeMessagesPage( $this->c );
+        $timing    = $premium_active ? new TimingPage( $this->c ) : null;
+        $smslogin  = $premium_active ? new SmsLoginPage( $this->c ) : null;
+        $customers = new CustomersPage( $this->c );
+        $cashback  = new CashbackPage( $this->c );
+        $winback   = $premium_active ? new WinbackPage( $this->c ) : null;
+        $messengers = $premium_active ? new MessengersPage( $this->c ) : null;
+
+        add_action( 'admin_post_nabz_sync_now',      [ $license,  'sync_now' ] );
+        add_action( 'admin_post_nabz_reg_activate_license', [ $connection, 'activate_license' ] );
+        add_action( 'admin_post_nabz_reg_resync',          [ $connection, 'resync' ] );
+        add_action( 'admin_post_nabz_save_messages', [ $messages, 'save' ] );
+        add_action( 'admin_post_nabz_save_cashback', [ $cashback, 'save' ] );
+        add_action( 'admin_post_nabz_save_cashback_sms', [ $cashback, 'save_sms' ] );
+        if ( $premium_active && $messengers && $timing && $smslogin && $winback && $messages instanceof MessagesPage ) {
+            add_action( 'admin_post_nabz_messenger_link_start',  [ $messengers, 'link_start' ] );
+            add_action( 'admin_post_nabz_messenger_link_verify', [ $messengers, 'link_verify' ] );
+            add_action( 'admin_post_nabz_messenger_link_cancel', [ $messengers, 'link_cancel' ] );
+            add_action( 'wp_ajax_nabz_messenger_link_start',     [ $messengers, 'link_start' ] );
+            add_action( 'wp_ajax_nabz_messenger_link_verify',    [ $messengers, 'link_verify' ] );
+            add_action( 'wp_ajax_nabz_messenger_link_cancel',    [ $messengers, 'link_cancel' ] );
+            add_action( 'admin_post_nabz_messenger_unlink',      [ $messengers, 'unlink' ] );
+            add_action( 'admin_post_nabz_messenger_test',        [ $messengers, 'test_account' ] );
+            add_action( 'admin_post_nabz_messenger_default',     [ $messengers, 'set_default' ] );
+            add_action( 'admin_post_nabz_messenger_save_transport', [ $messengers, 'save_transport' ] );
+            add_action( 'wp_ajax_nabz_messenger_save_transport',    [ $messengers, 'save_transport' ] );
+            add_action( 'admin_post_nabz_messenger_save_routes', [ $messages, 'save_routes' ] );
+            add_action( 'admin_post_nabz_save_timing', [ $timing, 'save' ] );
+            add_action( 'admin_post_nabz_save_login', [ $smslogin, 'save' ] );
+            add_action( 'wp_ajax_nabz_custom_meta_values', [ $smslogin, 'ajax_custom_meta_values' ] );
+            add_action( 'admin_post_nabz_save_winback', [ $winback, 'save' ] );
+            add_action( 'admin_post_nabz_save_business_category', [ $messages, 'save_business_category' ] );
+            add_action( 'admin_post_nabz_send_campaign', [ $messages, 'send_campaign' ] );
+            add_action( 'wp_ajax_nabz_campaign_audience_preview', [ $messages, 'ajax_campaign_audience_preview' ] );
+            add_action( 'admin_post_nabz_delete_campaign_template', [ $messages, 'delete_campaign_template' ] );
+        }
+        add_action( 'admin_post_nabz_rfm_recompute', [ $customers, 'recompute' ] );
+    }
+
+    public function register_pages(): void {
+        $cap = 'manage_options';
+        $premium_active = Features::premium_active();
+        $license   = new LicensePage( $this->c );
+        $messages  = $premium_active ? new MessagesPage( $this->c ) : new FreeMessagesPage( $this->c );
+        $timing    = $premium_active ? new TimingPage( $this->c ) : null;
+        $logs      = new LogsPage( $this->c );
+        $smslogin  = $premium_active ? new SmsLoginPage( $this->c ) : null;
+        $analytics = $premium_active ? new AnalyticsPage( $this->c ) : null;
+        $sales     = new SalesPage( $this->c );
+        $customers = new CustomersPage( $this->c );
+        $cashback  = new CashbackPage( $this->c );
+        $winback   = $premium_active ? new WinbackPage( $this->c ) : null;
+        $messengers = $premium_active ? new MessengersPage( $this->c ) : null;
+
+        add_menu_page(
+            'نبض',
+            'نبض',
+            $cap,
+            'nabz',
+            [ $license, 'render' ],
+            NABZ_URL . 'assets/img/logo-mark.svg',
+            56
+        );
+        add_submenu_page( 'nabz', 'اتصال و اعتبار', 'اتصال و اعتبار', $cap, 'nabz',          [ $license,   'render' ] );
+        add_submenu_page( 'nabz', 'داشبورد فروش',     'داشبورد فروش',     $cap, 'nabz-sales',     [ $sales,     'render' ] );
+        add_submenu_page( 'nabz', 'کش‌بک و کیف پول', 'کش‌بک و کیف پول', $cap, 'nabz-cashback', [ $cashback, 'render' ] );
+        add_submenu_page(
+            'nabz',
+            'آنالیتیکس پیام‌ها',
+            PremiumPreview::menu_title( 'آنالیتیکس پیام‌ها', Features::MESSAGE_ANALYTICS ),
+            $cap,
+            'nabz-analytics',
+            static function () use ( $analytics ): void {
+                PremiumPreview::render_page( Features::MESSAGE_ANALYTICS, $analytics ? [ $analytics, 'render' ] : null );
+            }
+        );
+        add_submenu_page( 'nabz', 'مشتریان (CRM)',     'مشتریان (CRM)',     $cap, 'nabz-customers', [ $customers, 'render' ] );
+        add_submenu_page(
+            'nabz',
+            'بازگشت مشتری',
+            PremiumPreview::menu_title( 'بازگشت مشتری', Features::WINBACK_AUTOMATION ),
+            $cap,
+            'nabz-winback',
+            static function () use ( $winback ): void {
+                PremiumPreview::render_page( Features::WINBACK_AUTOMATION, $winback ? [ $winback, 'render' ] : null );
+            }
+        );
+        add_submenu_page( 'nabz', 'مدیریت پیام‌ها',   'مدیریت پیام‌ها',   $cap, 'nabz-messages', [ $messages,  'render' ] );
+        add_submenu_page(
+            'nabz',
+            'پیام‌رسان‌ها',
+            PremiumPreview::menu_title( 'پیام‌رسان‌ها', Features::MESSENGERS ),
+            $cap,
+            'nabz-messengers',
+            static function () use ( $messengers ): void {
+                PremiumPreview::render_page( Features::MESSENGERS, $messengers ? [ $messengers, 'render' ] : null );
+            }
+        );
+        add_submenu_page(
+            'nabz',
+            'زمان‌بندی و اتوماسیون',
+            PremiumPreview::menu_title( 'زمان‌بندی و اتوماسیون', Features::ADVANCED_AUTOMATION ),
+            $cap,
+            'nabz-timing',
+            static function () use ( $timing ): void {
+                PremiumPreview::render_page( Features::ADVANCED_AUTOMATION, $timing ? [ $timing, 'render' ] : null );
+            }
+        );
+        add_submenu_page(
+            'nabz',
+            'ورود و پرداخت OTP',
+            PremiumPreview::menu_title( 'ورود و پرداخت OTP', Features::SMS_LOGIN ),
+            $cap,
+            'nabz-login',
+            static function () use ( $smslogin ): void {
+                PremiumPreview::render_page( Features::SMS_LOGIN, $smslogin ? [ $smslogin, 'render' ] : null );
+            }
+        );
+        add_submenu_page( 'nabz', 'گزارش‌ها و لاگ',     'گزارش‌ها و لاگ',     $cap, 'nabz-logs',     [ $logs,      'render' ] );
+    }
+
+    public function enqueue( $hook ): void {
+        wp_enqueue_style( 'nabz-admin-menu', NABZ_URL . 'assets/css/admin-menu.css', [], self::asset_ver( 'assets/css/admin-menu.css' ) );
+        wp_enqueue_style( 'nabz-premium-preview', NABZ_URL . 'assets/css/premium-preview.css', [ 'nabz-admin-menu' ], self::asset_ver( 'assets/css/premium-preview.css' ) );
+
+        $hook          = is_string( $hook ) ? $hook : '';
+        $is_nabz       = strpos( $hook, 'nabz' ) !== false;
+        $is_dashboard  = $hook === 'index.php';
+
+        if ( ( $is_nabz || $is_dashboard ) && current_user_can( 'manage_options' ) ) {
+            $pet = new PetReporter();
+            wp_enqueue_style( 'nabz-admin-pet', NABZ_URL . 'assets/css/admin-pet.css', [], self::asset_ver( 'assets/css/admin-pet.css' ) );
+            wp_enqueue_script( 'nabz-admin-pet', NABZ_URL . 'assets/js/admin-pet.js', [], self::asset_ver( 'assets/js/admin-pet.js' ), true );
+            wp_localize_script( 'nabz-admin-pet', 'NabzPet', [
+                'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+                'nonce'   => PetReporter::nonce(),
+                'userId'  => get_current_user_id(),
+                'payload' => $pet->payload(),
+            ] );
+        }
+
+        if ( ! $is_nabz ) {
+            return;
+        }
+        $has_premium_addon = Features::addon_loaded();
+        $premium_active    = Features::premium_active();
+        if ( $premium_active && strpos( $hook, 'nabz-login' ) !== false ) {
+            // The login-branding screen uses WordPress' native media modal for
+            // its logo/background fields; users never need to paste image URLs.
+            wp_enqueue_media();
+        }
+        wp_enqueue_style( 'nabz-admin', NABZ_URL . 'assets/css/admin.css', [], self::asset_ver( 'assets/css/admin.css' ) );
+        $admin_script_url = $premium_active
+            ? self::premium_asset_url( 'assets/js/admin.js' )
+            : NABZ_URL . 'assets/js/admin-lite.js';
+        $admin_script_ver = $premium_active
+            ? self::premium_asset_ver( 'assets/js/admin.js' )
+            : self::asset_ver( 'assets/js/admin-lite.js' );
+        wp_enqueue_script( 'nabz-admin', $admin_script_url, [], $admin_script_ver, true );
+        if ( strpos( $hook, 'nabz-customers' ) !== false ) {
+            wp_enqueue_script(
+                'nabz-customers',
+                NABZ_URL . 'assets/js/customers.js',
+                [ 'nabz-admin' ],
+                self::asset_ver( 'assets/js/customers.js' ),
+                true
+            );
+        }
+        if ( strpos( $hook, 'nabz-cashback' ) !== false ) {
+            wp_enqueue_style(
+                'nabz-cashback',
+                NABZ_URL . 'assets/css/cashback.css',
+                [ 'nabz-admin' ],
+                self::asset_ver( 'assets/css/cashback.css' )
+            );
+            wp_enqueue_script(
+                'nabz-cashback',
+                NABZ_URL . 'assets/js/cashback.js',
+                [ 'nabz-admin' ],
+                self::asset_ver( 'assets/js/cashback.js' ),
+                true
+            );
+        }
+        // Route controls share the messenger visual language on the messages
+        // screen; the picker script itself still belongs only to messengers.
+        if ( $has_premium_addon && ( strpos( $hook, 'nabz-messengers' ) !== false || strpos( $hook, 'nabz-messages' ) !== false ) ) {
+            wp_enqueue_style(
+                'nabz-messengers',
+                self::premium_asset_url( 'assets/css/messengers.css' ),
+                [ 'nabz-admin' ],
+                self::premium_asset_ver( 'assets/css/messengers.css' )
+            );
+        }
+        // The messenger screen owns its picker and AJAX link wizard. Forms keep
+        // their admin-post targets as a no-JavaScript fallback.
+        if ( $premium_active && strpos( $hook, 'nabz-messengers' ) !== false ) {
+            wp_enqueue_script(
+                'nabz-messenger-picker',
+                self::premium_asset_url( 'assets/js/messenger-picker.js' ),
+                [],
+                self::premium_asset_ver( 'assets/js/messenger-picker.js' ),
+                true
+            );
+            wp_localize_script( 'nabz-messenger-picker', 'NabzMessenger', [
+                'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+                'pageUrl' => admin_url( 'admin.php?page=nabz-messengers' ),
+            ] );
+        }
+        $custom_meta_url = $premium_active && class_exists( SmsLoginPage::class )
+            ? admin_url( 'admin-ajax.php?action=nabz_custom_meta_values&_wpnonce=' . SmsLoginPage::meta_values_nonce() )
+            : '';
+        wp_localize_script( 'nabz-admin', 'NabzAdmin', [
+            'tickUrl'       => admin_url( 'admin-ajax.php?action=nabz_tick&token=' . esc_attr( get_option( 'nabz_settings' )['tick_token'] ?? '' ) ),
+            'previewUrl'    => $premium_active ? admin_url( 'admin-ajax.php?action=nabz_login_preview&_wpnonce=' . wp_create_nonce( 'nabz_login_preview' ) ) : '',
+            'customMetaUrl' => $custom_meta_url,
+            'campaignPreviewUrl' => $premium_active ? admin_url( 'admin-ajax.php?action=nabz_campaign_audience_preview' ) : '',
+            'campaignNonce' => $premium_active ? wp_create_nonce( 'nabz_send_campaign' ) : '',
+        ] );
+    }
+}

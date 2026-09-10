@@ -1,0 +1,61 @@
+{
+    "spdxVersion": "SPDX-2.3",
+    "dataLicense": "CC0-1.0",
+    "SPDXID": "SPDXRef-DOCUMENT",
+    "name": "nabz-1.3.2-source",
+    "documentNamespace": "https://nabz.business/spdx/nabz/1.3.2/source",
+    "creationInfo": {
+        "created": "2026-09-06T13:06:40Z",
+        "creators": [
+            "Organization: Nabz",
+            "Tool: scripts/generate-build-meta.php"
+        ]
+    },
+    "packages": [
+        {
+            "name": "nabz",
+            "SPDXID": "SPDXRef-Package-Nabz",
+            "versionInfo": "1.3.2",
+            "downloadLocation": "NOASSERTION",
+            "filesAnalyzed": false,
+            "licenseDeclared": "GPL-2.0-or-later",
+            "licenseConcluded": "GPL-2.0-or-later",
+            "copyrightText": "Copyright 2026 Ali Beheshti"
+        },
+        {
+            "name": "Feather Icons",
+            "SPDXID": "SPDXRef-Package-Feather-Icons",
+            "downloadLocation": "https://github.com/feathericons/feather",
+            "filesAnalyzed": false,
+            "licenseDeclared": "MIT",
+            "licenseConcluded": "MIT",
+            "copyrightText": "Copyright (c) 2013-2023 Cole Bemis"
+        },
+        {
+            "name": "jalaali-js",
+            "SPDXID": "SPDXRef-Package-Jalaali-JS",
+            "downloadLocation": "https://github.com/jalaali/jalaali-js",
+            "filesAnalyzed": false,
+            "licenseDeclared": "MIT",
+            "licenseConcluded": "MIT",
+            "copyrightText": "Copyright (c) 2020 Behrang Norouzinia"
+        }
+    ],
+    "relationships": [
+        {
+            "spdxElementId": "SPDXRef-DOCUMENT",
+            "relationshipType": "DESCRIBES",
+            "relatedSpdxElement": "SPDXRef-Package-Nabz"
+        },
+        {
+            "spdxElementId": "SPDXRef-Package-Nabz",
+            "relationshipType": "CONTAINS",
+            "relatedSpdxElement": "SPDXRef-Package-Feather-Icons"
+        },
+        {
+            "spdxElementId": "SPDXRef-Package-Nabz",
+            "relationshipType": "CONTAINS",
+            "relatedSpdxElement": "SPDXRef-Package-Jalaali-JS"
+        }
+    ]
+}

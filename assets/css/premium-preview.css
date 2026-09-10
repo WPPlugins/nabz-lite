@@ -1,0 +1,118 @@
+.nabz-pro-menu-badge {
+  display: inline-block;
+  margin-inline-start: 5px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  color: #fff;
+  background: #7c3aed;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1.5;
+  vertical-align: 1px;
+}
+
+.nbz-premium-preview-page {
+  max-width: 1280px;
+}
+
+.nbz-premium-preview-page,
+.nbz-premium-preview-section,
+.nbz-premium-gate,
+.nbz-premium-gate__mark,
+.nbz-premium-gate__copy,
+.nbz-premium-gate__cta {
+  font-family: 'Vazirmatn', 'IRANSans', 'Tahoma', system-ui, -apple-system, sans-serif !important;
+}
+
+.nbz-premium-gate {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 18px 0;
+  padding: 18px;
+  border: 1px solid #ddd6fe;
+  border-inline-start: 4px solid #7c3aed;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #faf5ff 0%, #fff 72%);
+  box-shadow: 0 8px 24px rgba(76, 29, 149, .08);
+}
+
+.nbz-premium-gate__mark {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  color: #fff;
+  background: linear-gradient(135deg, #7c3aed, #4f46e5);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: .04em;
+}
+
+.nbz-premium-gate__copy {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 4px;
+  min-width: 0;
+}
+
+.nbz-premium-gate__copy strong {
+  color: #3b0764;
+  font-size: 16px;
+}
+
+.nbz-premium-gate__copy span,
+.nbz-premium-gate__copy small {
+  color: #5b6472;
+}
+
+.nbz-premium-gate__cta {
+  flex: 0 0 auto;
+}
+
+.nbz-premium-preview__surface {
+  position: relative;
+  max-height: 860px;
+  overflow: hidden;
+  opacity: .62;
+  pointer-events: none;
+  user-select: none;
+  filter: saturate(.72);
+}
+
+.nbz-premium-preview__surface::after {
+  position: absolute;
+  z-index: 3;
+  inset: auto 0 0;
+  height: 180px;
+  content: "";
+  background: linear-gradient(to bottom, rgba(255,255,255,0), #f0f0f1 88%);
+}
+
+.nbz-premium-preview-section {
+  margin-block: 18px;
+  padding: 1px 16px 16px;
+  border: 1px dashed #c4b5fd;
+  border-radius: 16px;
+  background: rgba(250, 245, 255, .45);
+}
+
+.nbz-premium-preview-section .nbz-premium-preview__surface {
+  max-height: 720px;
+}
+
+@media (max-width: 782px) {
+  .nbz-premium-gate {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .nbz-premium-gate__cta {
+    width: 100%;
+    text-align: center;
+  }
+}

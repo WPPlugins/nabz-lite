@@ -1,0 +1,14 @@
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Nabz">
+  <defs>
+    <linearGradient id="nbz-g" x1="6" y1="4" x2="42" y2="44" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#34d399"/>
+      <stop offset="0.55" stop-color="#10b981"/>
+      <stop offset="1" stop-color="#059669"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="48" height="48" rx="14" fill="url(#nbz-g)"/>
+  <rect x="0.75" y="0.75" width="46.5" height="46.5" rx="13.25" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.5"/>
+  <path d="M7 25.5H15.5L19 15L24.5 33L28 23.5L30.5 25.5H41"
+        stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="41" cy="25.5" r="2.4" fill="#ffffff"/>
+</svg>

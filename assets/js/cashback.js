@@ -1,0 +1,372 @@
+(function () {
+    'use strict';
+
+    var config = window.NabzCashback || {};
+
+    function ready(callback) {
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', callback, { once: true });
+        } else {
+            callback();
+        }
+    }
+
+    function faNumber(value, maximumDigits) {
+        var number = Number(value);
+        if (!Number.isFinite(number)) number = 0;
+        try {
+            return new Intl.NumberFormat('fa-IR', {
+                maximumFractionDigits: typeof maximumDigits === 'number' ? maximumDigits : 2
+            }).format(number);
+        } catch (ignore) {
+            return String(Math.round(number * 100) / 100);
+        }
+    }
+
+    function adminPreview() {
+        var root = document.querySelector('[data-nbz-cashback-admin]');
+        if (!root) return;
+
+        var tabs = Array.prototype.slice.call(root.querySelectorAll('[data-tab-target]'));
+        var panels = Array.prototype.slice.call(root.querySelectorAll('[data-tab-panel]'));
+
+        function activateTab(key, focus) {
+            tabs.forEach(function (tab) {
+                var active = tab.getAttribute('data-tab-target') === key;
+                tab.classList.toggle('is-active', active);
+                tab.setAttribute('aria-selected', active ? 'true' : 'false');
+                tab.setAttribute('tabindex', active ? '0' : '-1');
+                if (active && focus) tab.focus();
+            });
+            panels.forEach(function (panel) {
+                var active = panel.getAttribute('data-tab-panel') === key;
+                panel.classList.toggle('is-active', active);
+                panel.hidden = !active;
+            });
+            root.setAttribute('data-active-tab', key);
+        }
+
+        activateTab(root.getAttribute('data-active-tab') || 'rules', false);
+        tabs.forEach(function (tab, index) {
+            tab.addEventListener('click', function () {
+                activateTab(tab.getAttribute('data-tab-target'), false);
+            });
+            tab.addEventListener('keydown', function (event) {
+                if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') return;
+                event.preventDefault();
+                var next = index;
+                if (event.key === 'Home') next = 0;
+                if (event.key === 'End') next = tabs.length - 1;
+                if (event.key === 'ArrowLeft') next = (index + 1) % tabs.length;
+                if (event.key === 'ArrowRight') next = (index - 1 + tabs.length) % tabs.length;
+                activateTab(tabs[next].getAttribute('data-tab-target'), true);
+            });
+        });
+
+        var percentInput = root.querySelector('[data-nbz-cashback-percent]');
+        var daysInput = root.querySelector('[data-nbz-cashback-days]');
+        var copyInputs = Array.prototype.slice.call(root.querySelectorAll('[data-nbz-cashback-copy]'));
+
+        function placeholders(value) {
+            var percent = percentInput ? Math.max(0, Math.min(100, parseFloat(percentInput.value) || 0)) : 5;
+            var days = daysInput ? Math.max(0, parseInt(daysInput.value || '0', 10)) : 30;
+            var earned = Math.round(1250000 * percent / 100);
+            return String(value || '')
+                .replace(/\{percent\}/g, faNumber(percent, 2))
+                .replace(/\{days\}/g, days > 0 ? faNumber(days, 0) : 'بدون انقضا')
+                .replace(/\{amount\}/g, faNumber(earned, 0) + ' تومان')
+                .replace(/\{balance\}/g, '۲۴۰٬۰۰۰ تومان');
+        }
+
+        function updatePreview() {
+            var percent = percentInput ? Math.max(0, Math.min(100, parseFloat(percentInput.value) || 0)) : 5;
+            var days = daysInput ? Math.max(0, parseInt(daysInput.value || '0', 10)) : 30;
+            var earned = Math.round(1250000 * percent / 100);
+            var statPercent = root.querySelector('[data-nbz-cashback-stat-percent]');
+            var statExpiry = root.querySelector('[data-nbz-cashback-stat-expiry]');
+            var calculation = root.querySelector('[data-nbz-cashback-calculation]');
+            if (statPercent) statPercent.textContent = faNumber(percent, 2);
+            if (statExpiry) statExpiry.textContent = days > 0 ? faNumber(days, 0) + ' روز' : 'بدون انقضا';
+            if (calculation) calculation.textContent = faNumber(earned, 0) + ' تومان';
+
+            copyInputs.forEach(function (input) {
+                var key = input.getAttribute('data-nbz-cashback-copy');
+                root.querySelectorAll('[data-nbz-cashback-preview="' + key + '"]').forEach(function (preview) {
+                    preview.textContent = placeholders(input.value);
+                });
+            });
+
+            var toggles = {
+                cashback_product_widget: '.nbz-cashback-admin__preview-product',
+                cashback_cart_widget: '.nbz-cashback-admin__preview-wallet',
+                cashback_modal_enabled: '.nbz-cashback-admin__preview-modal'
+            };
+            Object.keys(toggles).forEach(function (name) {
+                var input = root.querySelector('[name="' + name + '"]');
+                var preview = root.querySelector(toggles[name]);
+                if (input && preview) preview.style.opacity = input.checked ? '1' : '.38';
+            });
+        }
+
+        root.addEventListener('input', function (event) {
+            if (event.target.matches('[data-nbz-cashback-percent], [data-nbz-cashback-days], [data-nbz-cashback-copy]')) updatePreview();
+        });
+        root.addEventListener('change', function () { updatePreview(); });
+        updatePreview();
+    }
+
+    function initModal() {
+        var modal = document.querySelector('[data-nbz-cashback-modal]');
+        if (!modal) return;
+        var dialog = modal.querySelector('[role="dialog"]');
+        var closeButtons = Array.prototype.slice.call(modal.querySelectorAll('[data-nbz-cashback-modal-close]'));
+        var lastFocus = null;
+        var closeTimer = 0;
+        var storageKey = String(config.modalStorageKey || 'nabz_cashback_modal_seen_v1');
+
+        function focusable() {
+            return Array.prototype.slice.call(dialog.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+                .filter(function (node) { return node.offsetParent !== null; });
+        }
+
+        function alreadySeen() {
+            if (!config.modalOnce) return false;
+            try { return window.sessionStorage.getItem(storageKey) === '1'; } catch (ignore) { return false; }
+        }
+
+        function markSeen() {
+            if (!config.modalOnce) return;
+            try { window.sessionStorage.setItem(storageKey, '1'); } catch (ignore) {}
+        }
+
+        function openModal() {
+            if (alreadySeen() || !modal.hidden) return;
+            lastFocus = document.activeElement;
+            markSeen();
+            modal.hidden = false;
+            modal.setAttribute('aria-hidden', 'false');
+            document.documentElement.classList.add('nbz-cashback-modal-open');
+            document.body.classList.add('nbz-cashback-modal-open');
+            window.requestAnimationFrame(function () {
+                modal.classList.add('is-open');
+                var targets = focusable();
+                try { (targets[0] || dialog).focus(); } catch (ignore) {}
+            });
+        }
+
+        function closeModal() {
+            if (modal.hidden) return;
+            window.clearTimeout(closeTimer);
+            modal.classList.remove('is-open');
+            modal.setAttribute('aria-hidden', 'true');
+            document.documentElement.classList.remove('nbz-cashback-modal-open');
+            document.body.classList.remove('nbz-cashback-modal-open');
+            closeTimer = window.setTimeout(function () {
+                modal.hidden = true;
+                if (lastFocus && document.contains(lastFocus) && typeof lastFocus.focus === 'function') {
+                    try { lastFocus.focus(); } catch (ignore) {}
+                }
+            }, window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 210);
+        }
+
+        closeButtons.forEach(function (button) { button.addEventListener('click', closeModal); });
+        modal.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                event.preventDefault();
+                closeModal();
+                return;
+            }
+            if (event.key !== 'Tab') return;
+            var targets = focusable();
+            if (!targets.length) {
+                event.preventDefault();
+                dialog.focus();
+                return;
+            }
+            var first = targets[0];
+            var last = targets[targets.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        });
+
+        if (!alreadySeen()) {
+            window.setTimeout(function () {
+                if (document.visibilityState === 'visible') openModal();
+                else document.addEventListener('visibilitychange', function onVisible() {
+                    if (document.visibilityState !== 'visible') return;
+                    document.removeEventListener('visibilitychange', onVisible);
+                    openModal();
+                });
+            }, Math.max(0, Number(config.modalDelay || 0)) * 1000);
+        }
+    }
+
+    function parseHtml(html) {
+        var template = document.createElement('template');
+        template.innerHTML = String(html || '').trim();
+        return template.content.firstElementChild;
+    }
+
+    function initBlocks() {
+        var context = String(config.blockContext || '');
+        var html = String(config.blockWalletHtml || '');
+        if (!context || !html) return;
+        var rootSelector = context === 'cart'
+            ? '.wp-block-woocommerce-cart, .wc-block-cart'
+            : '.wp-block-woocommerce-checkout, .wc-block-checkout';
+        var queued = false;
+
+        function ensureSlot() {
+            queued = false;
+            var root = document.querySelector(rootSelector);
+            if (!root) return;
+            var existing = document.querySelector('[data-nbz-cashback-block-slot="' + context + '"]');
+            if (existing && document.documentElement.contains(existing)) return;
+            var slot = document.createElement('div');
+            slot.className = 'nbz-cashback-block-slot';
+            slot.setAttribute('data-nbz-cashback-block-slot', context);
+            var card = parseHtml(html);
+            if (!card) return;
+            slot.appendChild(card);
+            root.parentNode.insertBefore(slot, root);
+        }
+
+        function scheduleEnsure() {
+            if (queued) return;
+            queued = true;
+            window.requestAnimationFrame(ensureSlot);
+        }
+
+        ensureSlot();
+        if (window.MutationObserver && document.body) {
+            new MutationObserver(scheduleEnsure).observe(document.body, { childList: true, subtree: true });
+        }
+
+        var lastExtension = '';
+        function liveStoreData() {
+            if (!window.wp || !window.wp.data || typeof window.wp.data.select !== 'function') return;
+            var data = null;
+            try {
+                var selector = window.wp.data.select('wc/store/cart');
+                if (selector && typeof selector.getCartData === 'function') data = selector.getCartData();
+                else if (selector && typeof selector.getCart === 'function') data = selector.getCart();
+            } catch (ignore) {}
+            if (!data || !data.extensions || !data.extensions[config.storeApiNamespace || 'nabz-cashback']) return;
+            var extension = data.extensions[config.storeApiNamespace || 'nabz-cashback'];
+            var serialized = '';
+            try { serialized = JSON.stringify(extension); } catch (ignore) {}
+            if (serialized && serialized === lastExtension) return;
+            lastExtension = serialized;
+
+            document.querySelectorAll('[data-nbz-cashback-estimate]').forEach(function (node) {
+                if (extension.estimate_formatted) node.textContent = extension.estimate_formatted;
+            });
+            document.querySelectorAll('[data-nbz-cashback-balance]').forEach(function (node) {
+                if (extension.balance_formatted) node.textContent = extension.balance_formatted;
+            });
+            document.querySelectorAll('[data-nbz-cashback-wallet-toggle]').forEach(function (button) {
+                var using = Boolean(extension.wallet_requested);
+                button.setAttribute('form', using ? 'nbz-cashback-remove-form' : 'nbz-cashback-apply-form');
+                button.textContent = using ? 'حذف اعتبار از سفارش' : 'استفاده از موجودی';
+                button.classList.toggle('nbz-cashback-button--ghost', using);
+            });
+        }
+        if (window.wp && window.wp.data && typeof window.wp.data.subscribe === 'function') {
+            window.wp.data.subscribe(liveStoreData);
+            liveStoreData();
+        }
+    }
+
+    function priceForVariation(amount) {
+        var decimals = Math.max(0, parseInt(config.priceDecimals || 0, 10));
+        var formatted = faNumber(amount, decimals);
+        var symbol = String(config.currencySymbol || '');
+        var position = String(config.currencyPosition || 'right_space');
+        if (!symbol) return formatted;
+        if (position === 'left') return symbol + formatted;
+        if (position === 'left_space') return symbol + ' ' + formatted;
+        if (position === 'right') return formatted + symbol;
+        return formatted + ' ' + symbol;
+    }
+
+    function initVariationEstimates() {
+        if (!window.jQuery) return;
+        window.jQuery(document).on('found_variation', 'form.variations_form', function (event, variation) {
+            if (!variation || typeof variation.display_price === 'undefined') return;
+            var earned = Math.max(0, Number(variation.display_price) * Number(config.percent || 0) / 100);
+            var product = event.currentTarget.closest('.product') || document;
+            product.querySelectorAll('[data-nbz-cashback-product-estimate]').forEach(function (node) {
+                node.textContent = priceForVariation(earned);
+            });
+        });
+    }
+
+    function initToggleFeedback() {
+        document.addEventListener('submit', function (event) {
+            var form = event.target;
+            if (!form || (form.id !== 'nbz-cashback-apply-form' && form.id !== 'nbz-cashback-remove-form')) return;
+            document.querySelectorAll('[data-nbz-cashback-wallet-toggle]').forEach(function (button) {
+                button.setAttribute('aria-busy', 'true');
+                button.textContent = (config.i18n && config.i18n.working) || 'در حال به‌روزرسانی…';
+            });
+        });
+    }
+
+    // Cart/Checkout Blocks expose the raw virtual coupon code because their
+    // Store API schema has no presentation label. Keep the real value in React
+    // state and form attributes, but replace only customer-visible text/ARIA.
+    function maskWalletCouponCode() {
+        var code = String(config.walletCouponCode || '');
+        var label = String(config.walletCouponLabel || 'اعتبار کش‌بک نبض');
+        if (!code || !document.body || !window.MutationObserver) return;
+        var changing = false;
+        var queued = false;
+
+        function replaceVisibleCopies() {
+            queued = false;
+            changing = true;
+            var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            var node;
+            while ((node = walker.nextNode())) {
+                var parent = node.parentElement;
+                if (!parent || /^(SCRIPT|STYLE|TEXTAREA|OPTION)$/.test(parent.tagName)) continue;
+                if (node.nodeValue && node.nodeValue.indexOf(code) !== -1) {
+                    node.nodeValue = node.nodeValue.split(code).join(label);
+                }
+            }
+            // Avoid CSS.escape so masking also works in older browsers used by
+            // long-lived WooCommerce installations. The coupon never becomes
+            // part of a selector; attribute values are inspected as strings.
+            document.querySelectorAll('[aria-label], [title]').forEach(function (element) {
+                ['aria-label', 'title'].forEach(function (attribute) {
+                    var value = element.getAttribute(attribute);
+                    if (value && value.indexOf(code) !== -1) element.setAttribute(attribute, value.split(code).join(label));
+                });
+            });
+            changing = false;
+        }
+
+        function scheduleReplace() {
+            if (changing || queued) return;
+            queued = true;
+            window.requestAnimationFrame(replaceVisibleCopies);
+        }
+
+        replaceVisibleCopies();
+        new MutationObserver(scheduleReplace).observe(document.body, { childList: true, subtree: true, characterData: true });
+    }
+
+    ready(function () {
+        adminPreview();
+        initModal();
+        initBlocks();
+        initVariationEstimates();
+        initToggleFeedback();
+        maskWalletCouponCode();
+    });
+}());

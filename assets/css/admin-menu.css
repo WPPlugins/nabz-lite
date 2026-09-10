@@ -1,0 +1,72 @@
+/* Nabz — استایل آیتم منوی ادمین
+ * این فایل روی همهٔ صفحات wp-admin لود می‌شود تا آیکون و فونت
+ * آیتم منوی نبض در نوار کناری، فارغ از صفحهٔ جاری، درست نمایش داده شود.
+ * ------------------------------------------------------------------ */
+
+@font-face {
+    font-family: 'Vazirmatn';
+    src: url('../fonts/vazirmatn/Vazirmatn-Variable.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Vazirmatn';
+    src: url('../fonts/vazirmatn/Vazirmatn-Variable.woff2') format('woff2');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Vazirmatn';
+    src: url('../fonts/vazirmatn/Vazirmatn-Variable.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+#toplevel_page_nabz {
+    font-family: 'Vazirmatn', 'IRANSans', 'Tahoma', system-ui, -apple-system, sans-serif !important;
+}
+
+/* ============== Override آیکون منو ============== */
+/* لوگوی رنگی نبض به‌جای دش‌آیکون تک‌رنگ */
+#adminmenu li.toplevel_page_nabz .wp-menu-image img {
+    width: 20px;
+    height: 20px;
+    padding-top: 8px;
+    opacity: 1 !important;
+}
+
+#adminmenu li.toplevel_page_nabz .wp-menu-image::before {
+    content: none;
+}
+
+/* Customer RFM panel lives on WordPress' native profile screens, outside
+ * .nabz-wrap. admin-menu.css is enqueued on every wp-admin screen. */
+.nbz-user-profile-heading {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nbz-up-icon {
+    width: 20px;
+    height: 20px;
+    vertical-align: middle;
+}
+
+.nbz-user-profile-segment {
+    display: inline-block;
+    padding: 3px 12px;
+    color: #fff;
+    background: #0a0a0a;
+    border-radius: 8px;
+    font-weight: 600;
+}
+
+.nbz-user-profile-summary {
+    margin-top: 8px !important;
+}
