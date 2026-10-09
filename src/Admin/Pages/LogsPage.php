@@ -10,6 +10,7 @@ use Nabz\Jobs\JobManager;
 use Nabz\Support\Dates;
 use Nabz\Support\LogFormatter;
 use Nabz\Support\Logger;
+use Nabz\Support\MessageText;
 
 class LogsPage {
     private JobManager $jobs;
@@ -165,6 +166,37 @@ class LogsPage {
                 $backend_by_idempotency[ $key ] = $entry;
             }
         }
+        $text_requests = [];
+        foreach ( $sms_jobs as $job ) {
+            $payload = json_decode( (string) ( $job['payload'] ?? '' ), true );
+            if ( ! is_array( $payload ) || empty( $payload['message_type'] ) ) {
+                continue;
+            }
+            $key = (string) ( $payload['idempotency_key'] ?? '' );
+            if ( MessageText::resolve( $payload, $backend_by_idempotency[ $key ] ?? [] )['source'] === 'delivery' ) {
+                continue;
+            }
+            $text_requests[] = [
+                'correlation_id' => (string) $job['id'],
+                'idempotency_key' => $key,
+                'message_type' => (string) $payload['message_type'],
+                'parameters' => is_array( $payload['parameters'] ?? null ) ? $payload['parameters'] : [],
+            ];
+        }
+        $texts_by_job = [];
+        if ( $text_requests ) {
+            $response = $this->client->message_texts( $text_requests );
+            if ( ! empty( $response['ok'] ) && is_array( $response['body']['entries'] ?? null ) ) {
+                foreach ( $response['body']['entries'] as $entry ) {
+                    if ( ! is_array( $entry ) || empty( $entry['message'] ) || ! in_array( $entry['source'] ?? '', [ 'delivery', 'preview' ], true ) ) {
+                        continue;
+                    }
+                    $id = (int) ( $entry['correlation_id'] ?? 0 );
+                    $texts_by_job[ $id ] = $entry;
+                    $this->jobs->record_message_text( $id, $entry );
+                }
+            }
+        }
         ?>
         <div class="wrap">
 
@@ -186,7 +218,7 @@ class LogsPage {
                     <p class="ss-header__subtitle">نمایش آمار صف ارسال و آخرین رویدادهای ثبت‌شده در سامانه</p>
                 </div>
                 <div style="display:flex;align-items:center;gap:10px">
-                    <form method="post" style="margin:0" onsubmit="return confirm('تمام لاگ‌ها حذف شوند؟');">
+                    <form method="post" style="margin:0" data-nbz-confirm="تمام لاگ‌ها حذف شوند؟" data-nbz-confirm-title="حذف لاگ‌ها" data-nbz-confirm-button="حذف لاگ‌ها" data-nbz-confirm-danger="true">
                         <?php wp_nonce_field( 'nabz_clear_logs', 'nabz_clear_logs_nonce' ); ?>
                         <button type="submit" name="nabz_clear_logs" value="1" class="button button-secondary" style="color:#dc2626;border-color:#dc2626">
                             حذف همه لاگ‌ها
@@ -258,14 +290,12 @@ class LogsPage {
                             $st      = (string) ( $job['status'] ?? '' );
                             $mtype   = (string) ( $payload['message_type'] ?? '' );
                             $dest    = (string) ( $payload['customer_number'] ?? '' );
-                            $delivery = is_array( $payload['delivery'] ?? null ) ? $payload['delivery'] : [];
                             $idempotency_key = (string) ( $payload['idempotency_key'] ?? '' );
-                            if ( $idempotency_key !== '' && isset( $backend_by_idempotency[ $idempotency_key ] ) ) {
-                                // This also backfills the display for jobs completed
-                                // before delivery results were persisted locally.
-                                $delivery = array_merge( $backend_by_idempotency[ $idempotency_key ], $delivery );
+                            $message_text = MessageText::resolve( $payload, $backend_by_idempotency[ $idempotency_key ] ?? [] );
+                            if ( $message_text['source'] !== 'delivery' && isset( $texts_by_job[ (int) $job['id'] ] ) ) {
+                                $message_text = $texts_by_job[ (int) $job['id'] ];
                             }
-                            $text    = (string) ( $delivery['message'] ?? $payload['message'] ?? '' );
+                            $text = (string) $message_text['message'];
                             $err     = (string) ( $job['last_error'] ?? '' );
                             $error_text = $err !== '' ? LogFormatter::error( $err ) : '';
                         ?>
@@ -277,7 +307,10 @@ class LogsPage {
                                 </td>
                                 <td><span dir="ltr"><?php echo esc_html( $dest ); ?></span></td>
                                 <td>
-                                    <div dir="rtl" style="white-space:pre-line"><?php echo esc_html( $text !== '' ? $text : 'متن نهایی پیام هنوز از سرور دریافت نشده است.' ); ?></div>
+                                    <div dir="rtl" style="white-space:pre-line"><?php echo esc_html( $text !== '' ? $text : 'متن این رکورد ذخیره نشده است.' ); ?></div>
+                                    <?php if ( $message_text['source'] === 'preview' ) : ?>
+                                        <div style="margin-top:4px;font-size:11px;color:var(--ss-text-3)">پیش‌نمایش الگوی فعلی سرور</div>
+                                    <?php endif; ?>
                                     <?php if ( $error_text !== '' && $st === 'completed' ) : ?>
                                         <div style="margin-top:4px;font-size:11px;color:var(--ss-text-3)" dir="rtl">ارسال پس از تلاش مجدد با موفقیت انجام شد.</div>
                                     <?php elseif ( $error_text !== '' ) : ?>

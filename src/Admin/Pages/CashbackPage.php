@@ -43,11 +43,13 @@ final class CashbackPage {
                         </h1>
                         <p class="ss-header__subtitle">بخشی از خرید را به‌صورت اعتبار برگردانید تا مشتری برای سفارش بعدی دوباره به فروشگاه شما برگردد.</p>
                     </div>
-                    <span class="ss-header__badge">قابلیت رایگان</span>
                 </div>
 
                 <?php if ( isset( $_GET['updated'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>
                     <div class="notice notice-success is-dismissible"><p>تنظیمات کش‌بک با موفقیت ذخیره شد.</p></div>
+                <?php endif; ?>
+                <?php if ( isset( $_GET['dependency_required'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>
+                    <div class="notice notice-warning is-dismissible"><p>ابتدا قابلیت کش‌بک را فعال کنید.</p></div>
                 <?php endif; ?>
 
                 <div class="ss-stats nbz-cashback-admin__stats">
@@ -86,12 +88,12 @@ final class CashbackPage {
                             </div>
 
                             <div class="ss-tab-panel<?php echo $tab === 'widgets' ? ' is-active' : ''; ?>" data-tab-panel="widgets" role="tabpanel" aria-label="ویجت‌های فروشگاه">
-                                <?php $this->render_widgets(); ?>
+                                <?php $this->render_widgets( $enabled ); ?>
                             </div>
                         </form>
 
                         <div class="ss-tab-panel<?php echo $tab === 'sms' ? ' is-active' : ''; ?>" data-tab-panel="sms" role="tabpanel" aria-label="پیامک‌های کش‌بک">
-                            <?php $this->render_sms(); ?>
+                            <?php $this->render_sms( $enabled ); ?>
                         </div>
                     </div>
                 </div>
@@ -112,26 +114,33 @@ final class CashbackPage {
                     <div class="ss-card__body">
                         <?php $this->switch_field( 'cashback_enabled', $enabled, 'فعال‌سازی کش‌بک', 'هسته، کیف پول و تمام نمایش‌های کش‌بک فروشگاه را روشن می‌کند.' ); ?>
 
-                        <div class="ss-grid-2">
-                            <label class="ss-field" for="nbz-cashback-percent">
-                                <span class="ss-field__label">درصد کش‌بک هر خرید</span>
-                                <span class="nbz-cashback-admin__input-suffix">
-                                    <input id="nbz-cashback-percent" name="cashback_percent" type="number" min="0.01" max="100" step="0.01" value="<?php echo esc_attr( (string) $percent ); ?>" inputmode="decimal" data-nbz-cashback-percent>
-                                    <span>٪</span>
-                                </span>
-                                <span class="ss-field__hint">بین ۰٫۰۱ تا ۱۰۰ درصد. مبلغ بر پایهٔ اقلام واجد شرایط محاسبه می‌شود.</span>
-                            </label>
-                            <label class="ss-field" for="nbz-cashback-expiry">
-                                <span class="ss-field__label">تاریخ انقضای هر اعتبار</span>
-                                <span class="nbz-cashback-admin__input-suffix">
-                                    <input id="nbz-cashback-expiry" name="cashback_expiry_days" type="number" min="0" max="3650" step="1" value="<?php echo esc_attr( (string) $days ); ?>" inputmode="numeric" data-nbz-cashback-days>
-                                    <span>روز</span>
-                                </span>
-                                <span class="ss-field__hint">عدد ۰ یعنی اعتبار هرگز منقضی نشود؛ در غیر این صورت تاریخ دقیق هنگام ثبت اعتبار ثابت می‌شود.</span>
-                            </label>
-                        </div>
+                        <fieldset class="nbz-cashback-admin__dependent<?php echo $enabled ? '' : ' is-disabled is-locked'; ?>" data-nbz-cashback-dependent<?php disabled( ! $enabled ); ?> aria-disabled="<?php echo $enabled ? 'false' : 'true'; ?>">
+                            <legend class="screen-reader-text">تنظیمات وابسته به کش‌بک</legend>
+                            <?php $this->dependency_lock( $enabled ); ?>
+                            <div class="nbz-cashback-admin__dependent-content"<?php echo $enabled ? '' : ' inert'; ?>>
+                            <input type="hidden" name="cashback_dependencies_enabled" value="1">
+                            <div class="ss-grid-2">
+                                <label class="ss-field" for="nbz-cashback-percent">
+                                    <span class="ss-field__label">درصد کش‌بک هر خرید</span>
+                                    <span class="nbz-cashback-admin__input-suffix">
+                                        <input id="nbz-cashback-percent" name="cashback_percent" type="number" min="0.01" max="100" step="0.01" value="<?php echo esc_attr( (string) $percent ); ?>" inputmode="decimal" data-nbz-cashback-percent<?php disabled( ! $enabled ); ?>>
+                                        <span>٪</span>
+                                    </span>
+                                    <span class="ss-field__hint">بین ۰٫۰۱ تا ۱۰۰ درصد. مبلغ بر پایهٔ اقلام واجد شرایط محاسبه می‌شود.</span>
+                                </label>
+                                <label class="ss-field" for="nbz-cashback-expiry">
+                                    <span class="ss-field__label">تاریخ انقضای هر اعتبار</span>
+                                    <span class="nbz-cashback-admin__input-suffix">
+                                        <input id="nbz-cashback-expiry" name="cashback_expiry_days" type="number" min="0" max="3650" step="1" value="<?php echo esc_attr( (string) $days ); ?>" inputmode="numeric" data-nbz-cashback-days<?php disabled( ! $enabled ); ?>>
+                                        <span>روز</span>
+                                    </span>
+                                    <span class="ss-field__hint">عدد ۰ یعنی اعتبار هرگز منقضی نشود؛ در غیر این صورت تاریخ دقیق هنگام ثبت اعتبار ثابت می‌شود.</span>
+                                </label>
+                            </div>
 
-                        <?php $this->switch_field( 'cashback_auto_apply', $auto, 'اعمال خودکار موجودی', 'در صورت وجود موجودی، آن را به‌صورت پیش‌فرض در سبد فعال می‌کند؛ مشتری همیشه می‌تواند اعتبار را حذف کند.' ); ?>
+                            <?php $this->switch_field( 'cashback_auto_apply', $auto, 'اعمال خودکار موجودی', 'در صورت وجود موجودی، آن را به‌صورت پیش‌فرض در سبد فعال می‌کند؛ مشتری همیشه می‌تواند اعتبار را حذف کند.', ! $enabled ); ?>
+                            </div>
+                        </fieldset>
                     </div>
                     <div class="ss-card__footer">
                         <button type="submit" class="button button-primary" name="return_tab" value="rules"><?php echo wp_kses( Icons::get( 'save' ), Icons::allowed_html() ); ?> ذخیره قواعد</button>
@@ -155,7 +164,7 @@ final class CashbackPage {
         <?php
     }
 
-    private function render_widgets(): void {
+    private function render_widgets( bool $enabled ): void {
         $product = (bool) $this->setting( 'cashback_product_widget', [ 'cashback_product_badge_enabled' ], true );
         $loop    = (bool) $this->setting( 'cashback_loop_badge', [ 'cashback_product_badge_enabled' ], true );
         $cart    = (bool) $this->setting( 'cashback_cart_widget', [ 'cashback_cart_widget_enabled' ], true );
@@ -165,37 +174,47 @@ final class CashbackPage {
         $once    = (bool) $this->setting( 'cashback_modal_once_per_session', [], true );
         $delay   = max( 0, min( 120, (int) $this->setting( 'cashback_modal_delay_seconds', [], 3 ) ) );
         ?>
-        <div class="nbz-cashback-admin__widget-grid">
-            <?php $this->switch_card( 'cashback_product_widget', $product, 'صفحه محصول', 'نمایش نرخ و مبلغ تقریبی کش‌بک کنار اطلاعات محصول.', 'tag' ); ?>
-            <?php $this->switch_card( 'cashback_loop_badge', $loop, 'مدال فهرست محصولات', 'نمایش نشان جمع‌وجور کش‌بک روی کارت محصول در فروشگاه.', 'gift' ); ?>
-            <?php $this->switch_card( 'cashback_cart_widget', $cart, 'کارت کیف پول در سبد', 'موجودی، اعتبار اعمال‌شده و برآورد خرید تازه را نشان می‌دهد.', 'cart' ); ?>
-            <?php $this->switch_card( 'cashback_checkout_widget', $checkout, 'خلاصه در پرداخت', 'کش‌بک احتمالی و وضعیت استفاده از کیف پول را قبل از ثبت سفارش روشن می‌کند.', 'check-circle' ); ?>
-            <?php $this->switch_card( 'cashback_account_widget', $account, 'کیف پول حساب کاربری', 'موجودی، نزدیک‌ترین انقضا و تاریخچه گردش اعتبار را اضافه می‌کند.', 'users' ); ?>
-            <?php $this->switch_card( 'cashback_modal_enabled', $modal, 'مدال معرفی کش‌بک', 'یک پیام قابل‌بستن و دسترس‌پذیر برای معرفی مزیت کش‌بک.', 'layout' ); ?>
-        </div>
+        <fieldset class="nbz-cashback-admin__dependent<?php echo $enabled ? '' : ' is-disabled is-locked'; ?>" data-nbz-cashback-dependent<?php disabled( ! $enabled ); ?> aria-disabled="<?php echo $enabled ? 'false' : 'true'; ?>">
+            <legend class="screen-reader-text">تنظیمات وابسته به کش‌بک</legend>
+            <?php $this->dependency_lock( $enabled ); ?>
+            <div class="nbz-cashback-admin__dependent-content"<?php echo $enabled ? '' : ' inert'; ?>>
+            <div class="nbz-cashback-admin__widget-grid">
+                <?php $this->switch_card( 'cashback_product_widget', $product, 'صفحه محصول', 'نمایش نرخ و مبلغ تقریبی کش‌بک کنار اطلاعات محصول.', 'tag', ! $enabled ); ?>
+                <?php $this->switch_card( 'cashback_loop_badge', $loop, 'مدال فهرست محصولات', 'نمایش نشان جمع‌وجور کش‌بک روی کارت محصول در فروشگاه.', 'gift', ! $enabled ); ?>
+                <?php $this->switch_card( 'cashback_cart_widget', $cart, 'کارت کیف پول در سبد', 'موجودی، اعتبار اعمال‌شده و برآورد خرید تازه را نشان می‌دهد.', 'cart', ! $enabled ); ?>
+                <?php $this->switch_card( 'cashback_checkout_widget', $checkout, 'خلاصه در پرداخت', 'کش‌بک احتمالی و وضعیت استفاده از کیف پول را قبل از ثبت سفارش روشن می‌کند.', 'check-circle', ! $enabled ); ?>
+                <?php $this->switch_card( 'cashback_account_widget', $account, 'کیف پول حساب کاربری', 'موجودی، نزدیک‌ترین انقضا و تاریخچه گردش اعتبار را اضافه می‌کند.', 'users', ! $enabled ); ?>
+                <?php $this->switch_card( 'cashback_modal_enabled', $modal, 'مدال معرفی کش‌بک', 'یک پیام قابل‌بستن و دسترس‌پذیر برای معرفی مزیت کش‌بک.', 'layout', ! $enabled ); ?>
+            </div>
+            </div>
+        </fieldset>
 
-        <div class="ss-card nbz-cashback-admin__inner-card">
+        <fieldset class="nbz-cashback-admin__dependent<?php echo $enabled ? '' : ' is-disabled is-locked'; ?>" data-nbz-cashback-dependent<?php disabled( ! $enabled ); ?> aria-disabled="<?php echo $enabled ? 'false' : 'true'; ?>">
+            <legend class="screen-reader-text">متن و رفتار ویجت‌های کش‌بک</legend>
+            <?php $this->dependency_lock( $enabled ); ?>
+            <div class="nbz-cashback-admin__dependent-content"<?php echo $enabled ? '' : ' inert'; ?>>
+            <div class="ss-card nbz-cashback-admin__inner-card">
             <div class="ss-card__header"><div>
                 <h2 class="ss-card__title"><?php echo wp_kses( Icons::get( 'edit' ), Icons::allowed_html() ); ?> متن و رفتار ویجت‌ها</h2>
                 <p class="ss-card__desc">متن‌ها فقط متن ساده‌اند. متغیرهای مجاز: <code>{percent}</code>، <code>{days}</code>، <code>{amount}</code> و <code>{balance}</code>.</p>
             </div></div>
             <div class="ss-card__body">
                 <div class="ss-grid-2">
-                    <?php $this->text_field( 'cashback_product_text', 'متن محصول و مدال', (string) $this->setting( 'cashback_product_text', [ 'cashback_badge_text' ], 'با این خرید {percent}٪ کش‌بک بگیرید' ), false, 'مثال: با خرید این محصول {amount} کش‌بک بگیرید.' ); ?>
-                    <?php $this->text_field( 'cashback_cart_text', 'متن کارت سبد خرید', (string) $this->setting( 'cashback_cart_text', [], 'از این خرید {amount} کش‌بک می‌گیرید.' ), false, 'شفاف بگویید اعتبار پس از تکمیل سفارش و برای خرید بعدی است.' ); ?>
-                    <?php $this->text_field( 'cashback_account_title', 'عنوان کیف پول', (string) $this->setting( 'cashback_account_title', [], 'اعتبار کش‌بک من' ), false, '' ); ?>
-                    <?php $this->text_field( 'cashback_modal_title', 'عنوان مدال', (string) $this->setting( 'cashback_modal_title', [], 'از هر خرید کش‌بک بگیرید' ), false, '' ); ?>
+                    <?php $this->text_field( 'cashback_product_text', 'متن محصول و مدال', (string) $this->setting( 'cashback_product_text', [ 'cashback_badge_text' ], 'با این خرید {percent}٪ کش‌بک بگیرید' ), false, 'مثال: با خرید این محصول {amount} کش‌بک بگیرید.', ! $enabled ); ?>
+                    <?php $this->text_field( 'cashback_cart_text', 'متن کارت سبد خرید', (string) $this->setting( 'cashback_cart_text', [], 'از این خرید {amount} کش‌بک می‌گیرید.' ), false, 'شفاف بگویید اعتبار پس از تکمیل سفارش و برای خرید بعدی است.', ! $enabled ); ?>
+                    <?php $this->text_field( 'cashback_account_title', 'عنوان کیف پول', (string) $this->setting( 'cashback_account_title', [], 'اعتبار کش‌بک من' ), false, '', ! $enabled ); ?>
+                    <?php $this->text_field( 'cashback_modal_title', 'عنوان مدال', (string) $this->setting( 'cashback_modal_title', [], 'از هر خرید کش‌بک بگیرید' ), false, '', ! $enabled ); ?>
                 </div>
-                <?php $this->text_field( 'cashback_modal_text', 'متن مدال', (string) $this->setting( 'cashback_modal_text', [], 'با تکمیل این خرید، {percent}٪ به کیف پول شما برمی‌گردد و برای سفارش بعدی قابل استفاده است.' ), true, '' ); ?>
+                <?php $this->text_field( 'cashback_modal_text', 'متن مدال', (string) $this->setting( 'cashback_modal_text', [], 'با تکمیل این خرید، {percent}٪ به کیف پول شما برمی‌گردد و برای سفارش بعدی قابل استفاده است.' ), true, '', ! $enabled ); ?>
                 <div class="ss-grid-2">
-                    <?php $this->text_field( 'cashback_modal_button_text', 'متن دکمه مدال', (string) $this->setting( 'cashback_modal_button_text', [], 'مشاهده سبد خرید' ), false, '' ); ?>
+                    <?php $this->text_field( 'cashback_modal_button_text', 'متن دکمه مدال', (string) $this->setting( 'cashback_modal_button_text', [], 'مشاهده سبد خرید' ), false, '', ! $enabled ); ?>
                     <label class="ss-field" for="nbz-cashback-modal-delay">
                         <span class="ss-field__label">تأخیر نمایش مدال</span>
-                        <span class="nbz-cashback-admin__input-suffix"><input id="nbz-cashback-modal-delay" name="cashback_modal_delay_seconds" type="number" min="0" max="120" value="<?php echo esc_attr( (string) $delay ); ?>"><span>ثانیه</span></span>
+                        <span class="nbz-cashback-admin__input-suffix"><input id="nbz-cashback-modal-delay" name="cashback_modal_delay_seconds" type="number" min="0" max="120" value="<?php echo esc_attr( (string) $delay ); ?>"<?php disabled( ! $enabled ); ?>><span>ثانیه</span></span>
                         <span class="ss-field__hint">بین ۰ تا ۱۲۰ ثانیه.</span>
                     </label>
                 </div>
-                <?php $this->switch_field( 'cashback_modal_once_per_session', $once, 'فقط یک‌بار در هر نشست', 'پس از اولین نمایش، تا بسته‌شدن مرورگر دوباره مزاحم مشتری نمی‌شود.' ); ?>
+                <?php $this->switch_field( 'cashback_modal_once_per_session', $once, 'فقط یک‌بار در هر نشست', 'پس از اولین نمایش، تا بسته‌شدن مرورگر دوباره مزاحم مشتری نمی‌شود.', ! $enabled ); ?>
 
                 <div class="nbz-cashback-admin__preview" aria-live="polite">
                     <div class="nbz-cashback-admin__preview-product">
@@ -211,14 +230,20 @@ final class CashbackPage {
                     </div>
                 </div>
             </div>
-            <div class="ss-card__footer"><button type="submit" class="button button-primary" name="return_tab" value="widgets"><?php echo wp_kses( Icons::get( 'save' ), Icons::allowed_html() ); ?> ذخیره ویجت‌ها</button></div>
-        </div>
+                <div class="ss-card__footer"><button type="submit" class="button button-primary" name="return_tab" value="widgets"><?php echo wp_kses( Icons::get( 'save' ), Icons::allowed_html() ); ?> ذخیره ویجت‌ها</button></div>
+            </div>
+            </div>
+        </fieldset>
         <?php
     }
 
-    private function render_sms(): void {
+    private function render_sms( bool $cashback_enabled ): void {
+        if ( ! \Nabz\Auth\BusinessAccount::is_authenticated() ) {
+            \Nabz\Admin\AccountGate::render( true );
+            return;
+        }
         $feature = Features::CASHBACK_SMS;
-        $enabled = (array) Options::get( 'enabled_messages', [] );
+        $enabled_messages = (array) Options::get( 'enabled_messages', [] );
         $events  = [
             'cashback_earned' => [ 'اعتبار اضافه شد', '۵٪ معادل ۶۲٬۵۰۰ تومان به کیف پولت اضافه شد؛ تا ۳۰ روز فرصت داری ازش استفاده کنی.' ],
             'cashback_redeemed' => [ 'اعتبار استفاده شد', '۲۴۰٬۰۰۰ تومان از کیف پول کش‌بک روی سفارشت استفاده شد. موجودی جدید: ۳۵٬۰۰۰ تومان.' ],
@@ -227,23 +252,29 @@ final class CashbackPage {
         ?>
         <div class="nbz-cashback-admin__free-note">
             <div><?php echo wp_kses( Icons::get( 'gift' ), Icons::allowed_html() ); ?></div>
-            <p><strong>کش‌بک، کیف پول و همهٔ ویجت‌های فروشگاه در نسخه رایگان فعال‌اند.</strong><br>با نسخه Pro می‌توانید همان لحظه به مشتری بگویید چند درصد و چه مبلغی به کیف پولش اضافه شده، چه مقدار خرج کرده یا چه اعتباری رو به انقضا است.</p>
+            <p><strong>اطلاع‌رسانی تغییرات کیف پول کش‌بک</strong><br>با نسخه Pro می‌توانید همان لحظه به مشتری بگویید چند درصد و چه مبلغی به کیف پولش اضافه شده، چه مقدار خرج کرده یا چه اعتباری رو به انقضا است.</p>
         </div>
 
         <?php PremiumPreview::open_section( $feature ); ?>
-        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="nbz-cashback-admin__sms-form">
+        <fieldset class="nbz-cashback-admin__dependent<?php echo $cashback_enabled ? '' : ' is-disabled is-locked'; ?>" data-nbz-cashback-dependent<?php disabled( ! $cashback_enabled ); ?> aria-disabled="<?php echo $cashback_enabled ? 'false' : 'true'; ?>">
+            <legend class="screen-reader-text">تنظیمات وابسته به کش‌بک</legend>
+            <?php $this->dependency_lock( $cashback_enabled ); ?>
+            <div class="nbz-cashback-admin__dependent-content"<?php echo $cashback_enabled ? '' : ' inert'; ?>>
+            <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="nbz-cashback-admin__sms-form">
             <?php wp_nonce_field( 'nabz_save_cashback_sms' ); ?>
             <input type="hidden" name="action" value="nabz_save_cashback_sms">
             <div class="nbz-cashback-admin__sms-grid">
                 <?php foreach ( $events as $key => $event ) : ?>
                     <article class="nbz-cashback-admin__sms-card">
-                        <header><div><span>پیامک خودکار</span><h3><?php echo esc_html( $event[0] ); ?></h3></div><label class="ss-switch"><input type="checkbox" name="cashback_sms[<?php echo esc_attr( $key ); ?>]" value="1" <?php checked( ! empty( $enabled[ $key ] ) ); ?>><span class="ss-switch__label"><?php echo ! empty( $enabled[ $key ] ) ? 'فعال' : 'غیرفعال'; ?></span></label></header>
+                        <header><div><span>پیامک خودکار</span><h3><?php echo esc_html( $event[0] ); ?></h3></div><label class="ss-switch"><input type="checkbox" name="cashback_sms[<?php echo esc_attr( $key ); ?>]" value="1" <?php checked( ! empty( $enabled_messages[ $key ] ) ); ?><?php disabled( ! $cashback_enabled ); ?>><span class="ss-switch__label" data-nbz-cashback-switch-label><?php echo ! empty( $enabled_messages[ $key ] ) ? 'فعال' : 'غیرفعال'; ?></span></label></header>
                         <div class="nbz-cashback-admin__phone"><span>نبض فروشگاه</span><p><?php echo esc_html( $event[1] ); ?></p><time>همین حالا</time></div>
                     </article>
                 <?php endforeach; ?>
             </div>
-            <div class="nbz-cashback-admin__sms-footer"><p>ارسال پیامک فقط با افزونه Pro و اشتراک فعال انجام می‌شود؛ خاموش یا حذف‌کردن Pro هیچ اثری روی ماندهٔ کیف پول مشتریان ندارد.</p><button type="submit" class="button button-primary"><?php echo wp_kses( Icons::get( 'save' ), Icons::allowed_html() ); ?> ذخیره پیامک‌ها</button></div>
-        </form>
+            <div class="nbz-cashback-admin__sms-footer"><p>ارسال پیامک فقط با افزونه Pro و اشتراک فعال انجام می‌شود؛ خاموش یا حذف‌کردن Pro هیچ اثری روی ماندهٔ کیف پول مشتریان ندارد.</p><button type="submit" class="button button-primary"<?php disabled( ! $cashback_enabled ); ?>><?php echo wp_kses( Icons::get( 'save' ), Icons::allowed_html() ); ?> ذخیره پیامک‌ها</button></div>
+            </form>
+            </div>
+        </fieldset>
         <?php PremiumPreview::close_section( $feature ); ?>
         <?php
     }
@@ -254,56 +285,130 @@ final class CashbackPage {
         }
         check_admin_referer( 'nabz_save_cashback' );
 
-        $percent = isset( $_POST['cashback_percent'] )
-            ? $this->decimal( sanitize_text_field( wp_unslash( (string) $_POST['cashback_percent'] ) ) )
-            : 5.0;
-        $percent = max( 0.01, min( 100.0, $percent ) );
-        $days    = isset( $_POST['cashback_expiry_days'] )
-            ? (int) $this->latin_digits( sanitize_text_field( wp_unslash( (string) $_POST['cashback_expiry_days'] ) ) )
-            : 30;
-        $days    = max( 0, min( 3650, $days ) );
-        $delay   = isset( $_POST['cashback_modal_delay_seconds'] )
-            ? (int) $this->latin_digits( sanitize_text_field( wp_unslash( (string) $_POST['cashback_modal_delay_seconds'] ) ) )
-            : 3;
-        $delay   = max( 0, min( 120, $delay ) );
+        $cashback_enabled = $this->posted_boolean( 'cashback_enabled' );
+        // The hidden marker is emitted by the current admin form. A disabled
+        // fieldset does not submit that marker (or any child control), though,
+        // so a no-JS master-toggle POST contains only `cashback_enabled`.
+        // Treat that shape as a dependency-preserving update. Keep accepting
+        // older integrations that omit the marker but do submit dependent
+        // fields, while an explicit false marker always locks them.
+        $dependent_post_keys = [
+            'cashback_percent',
+            'cashback_expiry_days',
+            'cashback_modal_delay_seconds',
+            'cashback_auto_apply',
+            'cashback_product_widget',
+            'cashback_loop_badge',
+            'cashback_cart_widget',
+            'cashback_checkout_widget',
+            'cashback_account_widget',
+            'cashback_modal_enabled',
+            'cashback_modal_once_per_session',
+            'cashback_product_text',
+            'cashback_cart_text',
+            'cashback_account_title',
+            'cashback_modal_title',
+            'cashback_modal_text',
+            'cashback_modal_button_text',
+        ];
+        $has_dependent_post = false;
+        foreach ( $dependent_post_keys as $dependent_post_key ) {
+            if ( array_key_exists( $dependent_post_key, $_POST ) ) {
+                $has_dependent_post = true;
+                break;
+            }
+        }
+        $dependencies_enabled = $cashback_enabled
+            && ( array_key_exists( 'cashback_dependencies_enabled', $_POST )
+                ? $this->posted_boolean( 'cashback_dependencies_enabled' )
+                : $has_dependent_post );
+        $numeric_normalization_enabled = $cashback_enabled
+            && ( ! array_key_exists( 'cashback_dependencies_enabled', $_POST ) || $this->posted_boolean( 'cashback_dependencies_enabled' ) );
 
+        // Read these values without casting/clamping first. When the master is
+        // off, saving the page must not rewrite a previously stored setting
+        // (including a legacy zero/out-of-range value); the runtime accessors
+        // remain responsible for fail-safe clamping when the feature is used.
+        $stored_percent = $this->setting( 'cashback_percent', [], 5 );
+        $stored_days    = $this->setting( 'cashback_expiry_days', [], 30 );
+        $stored_delay   = $this->setting( 'cashback_modal_delay_seconds', [], 3 );
+        $stored = [
+            'cashback_auto_apply'             => (bool) $this->setting( 'cashback_auto_apply', [], false ),
+            'cashback_product_widget'         => (bool) $this->setting( 'cashback_product_widget', [ 'cashback_product_badge_enabled' ], true ),
+            'cashback_loop_badge'             => (bool) $this->setting( 'cashback_loop_badge', [ 'cashback_product_badge_enabled' ], true ),
+            'cashback_cart_widget'            => (bool) $this->setting( 'cashback_cart_widget', [ 'cashback_cart_widget_enabled' ], true ),
+            'cashback_checkout_widget'        => (bool) $this->setting( 'cashback_checkout_widget', [ 'cashback_cart_widget_enabled' ], true ),
+            'cashback_account_widget'         => (bool) $this->setting( 'cashback_account_widget', [ 'cashback_account_enabled' ], true ),
+            'cashback_modal_enabled'          => (bool) $this->setting( 'cashback_modal_enabled', [], true ),
+            'cashback_modal_once_per_session' => (bool) $this->setting( 'cashback_modal_once_per_session', [], true ),
+        ];
+
+        $percent = $dependencies_enabled && isset( $_POST['cashback_percent'] )
+            ? $this->decimal( sanitize_text_field( wp_unslash( (string) $_POST['cashback_percent'] ) ) )
+            : $stored_percent;
+        // Once the master switch is on, normalize legacy numeric values even
+        // for a partial/no-JS POST that carries no dependent controls. An
+        // explicit false dependency marker remains a hard lock, so that path
+        // preserves the previous numeric value just like a disabled master.
+        if ( $numeric_normalization_enabled ) {
+            $percent = max( 0.01, min( 100.0, (float) $percent ) );
+        }
+        $days    = $dependencies_enabled && isset( $_POST['cashback_expiry_days'] )
+            ? (int) $this->latin_digits( sanitize_text_field( wp_unslash( (string) $_POST['cashback_expiry_days'] ) ) )
+            : $stored_days;
+        if ( $numeric_normalization_enabled ) {
+            $days = max( 0, min( 3650, (int) $days ) );
+        }
+        $delay   = $dependencies_enabled && isset( $_POST['cashback_modal_delay_seconds'] )
+            ? (int) $this->latin_digits( sanitize_text_field( wp_unslash( (string) $_POST['cashback_modal_delay_seconds'] ) ) )
+            : $stored_delay;
+        if ( $numeric_normalization_enabled ) {
+            $delay = max( 0, min( 120, (int) $delay ) );
+        }
+
+        $stored_product_text = (string) $this->setting( 'cashback_product_text', [ 'cashback_badge_text' ], 'با این خرید {percent}٪ کش‌بک بگیرید' );
+        $stored_cart_text    = (string) $this->setting( 'cashback_cart_text', [], 'بعد از تکمیل سفارش، {amount} برای خرید بعدی می‌گیرید.' );
+        $stored_account_title = (string) $this->setting( 'cashback_account_title', [], 'اعتبار کش‌بک من' );
+        $stored_modal_title   = (string) $this->setting( 'cashback_modal_title', [], 'از هر خرید کش‌بک بگیرید' );
+        $stored_modal_text    = (string) $this->setting( 'cashback_modal_text', [], 'با تکمیل این خرید، {percent}٪ به کیف پول شما برمی‌گردد.' );
+        $stored_modal_button  = (string) $this->setting( 'cashback_modal_button_text', [], 'مشاهده سبد خرید' );
         $product_text = $this->fallback_text(
-            isset( $_POST['cashback_product_text'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['cashback_product_text'] ) ) : '',
-            'با این خرید {percent}٪ کش‌بک بگیرید'
+            $dependencies_enabled && isset( $_POST['cashback_product_text'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['cashback_product_text'] ) ) : $stored_product_text,
+            $stored_product_text
         );
         $cart_text = $this->fallback_text(
-            isset( $_POST['cashback_cart_text'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['cashback_cart_text'] ) ) : '',
-            'بعد از تکمیل سفارش، {amount} برای خرید بعدی می‌گیرید.'
+            $dependencies_enabled && isset( $_POST['cashback_cart_text'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['cashback_cart_text'] ) ) : $stored_cart_text,
+            $stored_cart_text
         );
         $account_title = $this->fallback_text(
-            isset( $_POST['cashback_account_title'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['cashback_account_title'] ) ) : '',
-            'اعتبار کش‌بک من'
+            $dependencies_enabled && isset( $_POST['cashback_account_title'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['cashback_account_title'] ) ) : $stored_account_title,
+            $stored_account_title
         );
         $modal_title = $this->fallback_text(
-            isset( $_POST['cashback_modal_title'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['cashback_modal_title'] ) ) : '',
-            'از هر خرید کش‌بک بگیرید'
+            $dependencies_enabled && isset( $_POST['cashback_modal_title'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['cashback_modal_title'] ) ) : $stored_modal_title,
+            $stored_modal_title
         );
         $modal_text = $this->fallback_text(
-            isset( $_POST['cashback_modal_text'] ) ? sanitize_textarea_field( wp_unslash( (string) $_POST['cashback_modal_text'] ) ) : '',
-            'با تکمیل این خرید، {percent}٪ به کیف پول شما برمی‌گردد.'
+            $dependencies_enabled && isset( $_POST['cashback_modal_text'] ) ? sanitize_textarea_field( wp_unslash( (string) $_POST['cashback_modal_text'] ) ) : $stored_modal_text,
+            $stored_modal_text
         );
         $modal_button = $this->fallback_text(
-            isset( $_POST['cashback_modal_button_text'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['cashback_modal_button_text'] ) ) : '',
-            'مشاهده سبد خرید'
+            $dependencies_enabled && isset( $_POST['cashback_modal_button_text'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['cashback_modal_button_text'] ) ) : $stored_modal_button,
+            $stored_modal_button
         );
 
         $update = [
-            'cashback_enabled'                  => ! empty( $_POST['cashback_enabled'] ),
+            'cashback_enabled'                  => $cashback_enabled,
             'cashback_percent'                  => $percent,
             'cashback_expiry_days'              => $days,
-            'cashback_auto_apply'               => ! empty( $_POST['cashback_auto_apply'] ),
-            'cashback_product_widget'           => ! empty( $_POST['cashback_product_widget'] ),
-            'cashback_loop_badge'               => ! empty( $_POST['cashback_loop_badge'] ),
-            'cashback_cart_widget'              => ! empty( $_POST['cashback_cart_widget'] ),
-            'cashback_checkout_widget'          => ! empty( $_POST['cashback_checkout_widget'] ),
-            'cashback_account_widget'           => ! empty( $_POST['cashback_account_widget'] ),
-            'cashback_modal_enabled'            => ! empty( $_POST['cashback_modal_enabled'] ),
-            'cashback_modal_once_per_session'   => ! empty( $_POST['cashback_modal_once_per_session'] ),
+            'cashback_auto_apply'               => $dependencies_enabled ? $this->posted_boolean( 'cashback_auto_apply' ) : $stored['cashback_auto_apply'],
+            'cashback_product_widget'           => $dependencies_enabled ? $this->posted_boolean( 'cashback_product_widget' ) : $stored['cashback_product_widget'],
+            'cashback_loop_badge'               => $dependencies_enabled ? $this->posted_boolean( 'cashback_loop_badge' ) : $stored['cashback_loop_badge'],
+            'cashback_cart_widget'              => $dependencies_enabled ? $this->posted_boolean( 'cashback_cart_widget' ) : $stored['cashback_cart_widget'],
+            'cashback_checkout_widget'          => $dependencies_enabled ? $this->posted_boolean( 'cashback_checkout_widget' ) : $stored['cashback_checkout_widget'],
+            'cashback_account_widget'           => $dependencies_enabled ? $this->posted_boolean( 'cashback_account_widget' ) : $stored['cashback_account_widget'],
+            'cashback_modal_enabled'            => $dependencies_enabled ? $this->posted_boolean( 'cashback_modal_enabled' ) : $stored['cashback_modal_enabled'],
+            'cashback_modal_once_per_session'   => $dependencies_enabled ? $this->posted_boolean( 'cashback_modal_once_per_session' ) : $stored['cashback_modal_once_per_session'],
             'cashback_modal_delay_seconds'      => $delay,
             'cashback_product_text'             => $product_text,
             'cashback_cart_text'                => $cart_text,
@@ -312,9 +417,9 @@ final class CashbackPage {
             'cashback_modal_text'               => $modal_text,
             'cashback_modal_button_text'        => $modal_button,
             // Keep the first public beta option names readable for upgrades.
-            'cashback_product_badge_enabled'    => ! empty( $_POST['cashback_product_widget'] ) || ! empty( $_POST['cashback_loop_badge'] ),
-            'cashback_cart_widget_enabled'      => ! empty( $_POST['cashback_cart_widget'] ),
-            'cashback_account_enabled'          => ! empty( $_POST['cashback_account_widget'] ),
+            'cashback_product_badge_enabled'    => $dependencies_enabled ? ( $this->posted_boolean( 'cashback_product_widget' ) || $this->posted_boolean( 'cashback_loop_badge' ) ) : ( $stored['cashback_product_widget'] || $stored['cashback_loop_badge'] ),
+            'cashback_cart_widget_enabled'      => $dependencies_enabled ? $this->posted_boolean( 'cashback_cart_widget' ) : $stored['cashback_cart_widget'],
+            'cashback_account_enabled'          => $dependencies_enabled ? $this->posted_boolean( 'cashback_account_widget' ) : $stored['cashback_account_widget'],
             'cashback_badge_text'               => $product_text,
         ];
         Options::update( $update );
@@ -331,6 +436,10 @@ final class CashbackPage {
     public function save_sms(): void {
         PremiumPreview::deny_post( Features::CASHBACK_SMS, 'nabz-cashback' );
         check_admin_referer( 'nabz_save_cashback_sms' );
+        if ( ! (bool) $this->setting( 'cashback_enabled', [], false ) ) {
+            wp_safe_redirect( add_query_arg( [ 'page' => 'nabz-cashback', 'tab' => 'sms', 'dependency_required' => 1 ], admin_url( 'admin.php' ) ) );
+            exit;
+        }
         $posted = isset( $_POST['cashback_sms'] ) && is_array( $_POST['cashback_sms'] )
             ? (array) map_deep( wp_unslash( $_POST['cashback_sms'] ), 'sanitize_text_field' )
             : [];
@@ -352,26 +461,41 @@ final class CashbackPage {
         <?php
     }
 
-    private function switch_field( string $name, bool $checked, string $title, string $description ): void {
+    private function dependency_lock( bool $enabled ): void {
         ?>
-        <div class="nbz-cashback-admin__switch-row">
-            <div><strong><?php echo esc_html( $title ); ?></strong><p><?php echo esc_html( $description ); ?></p></div>
-            <label class="ss-switch"><input type="checkbox" name="<?php echo esc_attr( $name ); ?>" value="1" <?php checked( $checked ); ?>><span class="ss-switch__label"><?php echo $checked ? 'فعال' : 'غیرفعال'; ?></span></label>
+        <div class="ss-card__lock" data-nbz-cashback-dependency-note aria-hidden="<?php echo $enabled ? 'true' : 'false'; ?>"<?php echo $enabled ? ' hidden' : ''; ?>>
+            <?php echo wp_kses( Icons::get( 'lock' ), Icons::allowed_html() ); ?>
+            <span>ابتدا قابلیت کش‌بک را فعال کنید.</span>
         </div>
         <?php
     }
 
-    private function switch_card( string $name, bool $checked, string $title, string $description, string $icon ): void {
+    private function switch_field( string $name, bool $checked, string $title, string $description, bool $disabled = false ): void {
         ?>
-        <article class="nbz-cashback-admin__widget-card">
+        <div class="nbz-cashback-admin__switch-row">
+            <div>
+                <strong><?php echo esc_html( $title ); ?></strong>
+                <p><?php echo esc_html( $description ); ?></p>
+            </div>
+            <label class="ss-switch"><input type="checkbox" name="<?php echo esc_attr( $name ); ?>" value="1" <?php checked( $checked ); ?><?php disabled( $disabled ); ?>><span class="ss-switch__label" data-nbz-cashback-switch-label><?php echo $checked ? 'فعال' : 'غیرفعال'; ?></span></label>
+        </div>
+        <?php
+    }
+
+    private function switch_card( string $name, bool $checked, string $title, string $description, string $icon, bool $disabled = false ): void {
+        ?>
+        <article class="nbz-cashback-admin__widget-card<?php echo $disabled ? ' is-disabled' : ''; ?>" aria-disabled="<?php echo $disabled ? 'true' : 'false'; ?>">
             <div class="nbz-cashback-admin__widget-icon"><?php echo wp_kses( Icons::get( $icon ), Icons::allowed_html() ); ?></div>
-            <div><h3><?php echo esc_html( $title ); ?></h3><p><?php echo esc_html( $description ); ?></p></div>
-            <label class="ss-switch"><input type="checkbox" name="<?php echo esc_attr( $name ); ?>" value="1" <?php checked( $checked ); ?>><span class="ss-switch__label"><?php echo $checked ? 'فعال' : 'غیرفعال'; ?></span></label>
+            <div>
+                <h3><?php echo esc_html( $title ); ?></h3>
+                <p><?php echo esc_html( $description ); ?></p>
+            </div>
+            <label class="ss-switch"><input type="checkbox" name="<?php echo esc_attr( $name ); ?>" value="1" <?php checked( $checked ); ?><?php disabled( $disabled ); ?>><span class="ss-switch__label" data-nbz-cashback-switch-label><?php echo $checked ? 'فعال' : 'غیرفعال'; ?></span></label>
         </article>
         <?php
     }
 
-    private function text_field( string $name, string $label, string $value, bool $textarea, string $hint ): void {
+    private function text_field( string $name, string $label, string $value, bool $textarea, string $hint, bool $disabled = false ): void {
         $preview = [
             'cashback_product_text' => 'product',
             'cashback_cart_text'    => 'cart',
@@ -382,9 +506,9 @@ final class CashbackPage {
         <label class="ss-field" for="nbz-<?php echo esc_attr( str_replace( '_', '-', $name ) ); ?>">
             <span class="ss-field__label"><?php echo esc_html( $label ); ?></span>
             <?php if ( $textarea ) : ?>
-                <textarea id="nbz-<?php echo esc_attr( str_replace( '_', '-', $name ) ); ?>" name="<?php echo esc_attr( $name ); ?>" rows="3"<?php echo isset( $preview[ $name ] ) ? ' data-nbz-cashback-copy="' . esc_attr( $preview[ $name ] ) . '"' : ''; ?>><?php echo esc_textarea( $value ); ?></textarea>
+                <textarea id="nbz-<?php echo esc_attr( str_replace( '_', '-', $name ) ); ?>" name="<?php echo esc_attr( $name ); ?>" rows="3"<?php echo isset( $preview[ $name ] ) ? ' data-nbz-cashback-copy="' . esc_attr( $preview[ $name ] ) . '"' : ''; ?><?php disabled( $disabled ); ?>><?php echo esc_textarea( $value ); ?></textarea>
             <?php else : ?>
-                <input id="nbz-<?php echo esc_attr( str_replace( '_', '-', $name ) ); ?>" name="<?php echo esc_attr( $name ); ?>" type="text" value="<?php echo esc_attr( $value ); ?>"<?php echo isset( $preview[ $name ] ) ? ' data-nbz-cashback-copy="' . esc_attr( $preview[ $name ] ) . '"' : ''; ?>>
+                <input id="nbz-<?php echo esc_attr( str_replace( '_', '-', $name ) ); ?>" name="<?php echo esc_attr( $name ); ?>" type="text" value="<?php echo esc_attr( $value ); ?>"<?php echo isset( $preview[ $name ] ) ? ' data-nbz-cashback-copy="' . esc_attr( $preview[ $name ] ) . '"' : ''; ?><?php disabled( $disabled ); ?>>
             <?php endif; ?>
             <?php if ( $hint !== '' ) : ?><span class="ss-field__hint"><?php echo esc_html( $hint ); ?></span><?php endif; ?>
         </label>
@@ -396,15 +520,36 @@ final class CashbackPage {
         $stored = get_option( 'nabz_settings', [] );
         if ( is_array( $stored ) ) {
             if ( array_key_exists( $key, $stored ) ) {
-                return $stored[ $key ];
+                return $this->normalize_setting_value( $stored[ $key ], $default );
             }
             foreach ( $aliases as $alias ) {
                 if ( array_key_exists( $alias, $stored ) ) {
-                    return $stored[ $alias ];
+                    return $this->normalize_setting_value( $stored[ $alias ], $default );
                 }
             }
         }
         return Options::get( $key, $default );
+    }
+
+    /** Keep legacy checkbox values aligned with the runtime accessor. */
+    private function normalize_setting_value( $value, $default ) {
+        if ( ! is_bool( $default ) ) {
+            return $value;
+        }
+        return Options::normalize_boolean( $value, $default );
+    }
+
+    /** Parse checkbox POST values without treating arbitrary text as true. */
+    private function posted_boolean( string $key ): bool {
+        if ( ! array_key_exists( $key, $_POST ) ) {
+            return false;
+        }
+        $value = wp_unslash( $_POST[ $key ] );
+        if ( is_array( $value ) || is_object( $value ) ) {
+            return false;
+        }
+        $value = strtolower( trim( sanitize_text_field( (string) $value ) ) );
+        return in_array( $value, [ '1', 'true', 'yes', 'on' ], true );
     }
 
     private function fallback_text( string $value, string $default ): string {

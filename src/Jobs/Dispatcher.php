@@ -63,7 +63,7 @@ class Dispatcher {
      * @param int    $delay_seconds optional scheduling delay
      */
     public function queue( string $message_type, string $customer_number, array $vars, string $event_unique, int $delay_seconds = 0, bool $refresh_pending = false, bool $stable_event = false, ?string $channel_override = null ): ?int {
-        if ( ! Options::license_active() ) {
+        if ( ! Options::delivery_connected() ) {
             return null;
         }
         // Login/checkout OTP has a synchronous provider-managed API and must
@@ -147,7 +147,7 @@ class Dispatcher {
      * @param array<string,mixed> $vars
      */
     public function queue_type_admin( string $message_type, array $vars, string $event_unique, int $delay_seconds = 0 ): int {
-        if ( ! Options::license_active() || ! Options::get( 'notify_admin_enabled', false ) ) {
+        if ( ! Options::delivery_connected() || ! Options::get( 'notify_admin_enabled', false ) ) {
             return 0;
         }
         $enabled = (array) Options::get( 'enabled_admin_messages', [] );
@@ -175,7 +175,7 @@ class Dispatcher {
      * `admin_notice` event. The message is a value, not a locally rendered body.
      */
     public function queue_admin( string $message, string $event_unique, int $delay_seconds = 0 ): int {
-        if ( ! Options::license_active() || ! Options::get( 'notify_admin_enabled', false ) ) {
+        if ( ! Options::delivery_connected() || ! Options::get( 'notify_admin_enabled', false ) ) {
             return 0;
         }
         $message = trim( $message );
@@ -237,6 +237,9 @@ class Dispatcher {
             'customer_number' => $customer_number,
             'parameters'      => $parameters,
             'channel'         => 'sms',
+            // Version the local tracking contract at enqueue time. Previously
+            // attempted jobs must keep their original backend fingerprint.
+            'analytics_tracking' => 1,
             // Transport metadata only; the backend never uses this for message
             // selection. Keeping it stable makes worker retries non-billable.
             'idempotency_key' => substr( hash( 'sha256', 'nabz|' . $signature ), 0, 32 ),

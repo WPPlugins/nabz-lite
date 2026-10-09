@@ -43,7 +43,8 @@ class Schema {
             user_id BIGINT UNSIGNED NULL,
             mobile VARCHAR(20) NULL,
             order_id BIGINT UNSIGNED NULL,
-            sent_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            send_key VARCHAR(64) NULL,
+            sent_at DATETIME NULL DEFAULT NULL,
             first_clicked_at DATETIME NULL,
             last_clicked_at DATETIME NULL,
             click_count INT UNSIGNED NOT NULL DEFAULT 0,
@@ -53,10 +54,21 @@ class Schema {
             UNIQUE KEY uniq_short_code (short_code),
             KEY idx_campaign (campaign),
             KEY idx_sent_at (sent_at),
-            KEY idx_message_type (message_type)
+            KEY idx_message_type (message_type),
+            KEY idx_send_key (send_key)
         ) {$charset};";
 
         dbDelta( $sql );
+
+        // dbDelta adds send_key but does not reconcile an existing column's
+        // NULL/default attributes. Preserve all historical timestamps while
+        // allowing new, not-yet-sent links to remain pending.
+        $sent_at = $wpdb->get_row( "SHOW COLUMNS FROM {$table} LIKE 'sent_at'", ARRAY_A );
+        if ( $sent_at && ( $sent_at['Null'] !== 'YES' || $sent_at['Default'] !== null ) ) {
+            if ( $wpdb->query( "ALTER TABLE {$table} MODIFY sent_at DATETIME NULL DEFAULT NULL" ) === false ) {
+                throw new \RuntimeException( 'به‌روزرسانی ساختار آمار پیامک انجام نشد.' );
+            }
+        }
     }
 
 }

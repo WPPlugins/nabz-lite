@@ -4,6 +4,7 @@ namespace Nabz\Sms;
 defined( 'ABSPATH' ) || exit;
 
 use Nabz\Api\Client;
+use Nabz\Analytics\LinkBuilder;
 use Nabz\Settings\Options;
 use Nabz\Support\Logger;
 
@@ -68,6 +69,11 @@ class Sender {
             $customer = $test_to;
         }
 
+        $track_links = (int) ( $payload['analytics_tracking'] ?? 0 ) === 1 && $idempotency_key !== '';
+        if ( $track_links ) {
+            $parameters = LinkBuilder::prepare_parameters( $message_type, $parameters, $idempotency_key, $customer );
+        }
+
         $resp = $this->client->send_event(
             $message_type,
             $customer,
@@ -100,6 +106,9 @@ class Sender {
             $resp['error']  = 'وضعیت ارسال هنوز قطعی نشده است.';
             $sent_ok        = false;
         }
+        if ( $track_links && $sent_ok && $backend_status === 'sent' ) {
+            LinkBuilder::mark_sent( $idempotency_key );
+        }
         $dev_tag = $is_dev ? '[تست فنی] ' : '';
         $log_ctx = [
             'message_type'    => $message_type,
@@ -129,21 +138,6 @@ class Sender {
             return $resp;
         }
 
-        // Self-heal from license state surfaced by the send endpoint.
-        $status = (int) ( $resp['status'] ?? 0 );
-        $error  = (string) ( $resp['error'] ?? '' );
-        // Message resolution remains a backend concern. Only a 404 explicitly
-        // naming the license/domain invalidates this installation's credentials.
-        $is_license_404 = $status === 404
-            && ( stripos( $error, 'license' ) !== false || stripos( $error, 'domain' ) !== false );
-        if ( $is_license_404 ) {
-            // license/domain not found → revoked. Remove it from this site.
-            $this->client->invalidate_license( $error ?: 'license/domain not found' );
-        } elseif ( $status === 403 && stripos( $error, 'inactive' ) !== false ) {
-            // License exists but is switched off on the backend. Deactivate locally
-            // (gate → inert) but keep the key so it can be re-activated.
-            Options::set( 'license_active', false );
-        }
         return $resp;
     }
 

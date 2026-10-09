@@ -30,10 +30,11 @@ class RedirectController {
         if ( ! is_string( $code ) || $code === '' ) {
             return;
         }
+        nocache_headers();
         global $wpdb;
         $table = Schema::clicks_table();
         $row   = $wpdb->get_row(
-            $wpdb->prepare( "SELECT id, campaign, target_url, click_count FROM {$table} WHERE short_code = %s LIMIT 1", $code ),
+            $wpdb->prepare( "SELECT id, campaign, target_url FROM {$table} WHERE short_code = %s LIMIT 1", $code ),
             ARRAY_A
         );
         if ( ! $row ) {
@@ -41,25 +42,11 @@ class RedirectController {
             exit;
         }
 
-        // Record click
-        $now    = current_time( 'mysql' );
-        $is_first = ( (int) $row['click_count'] === 0 );
-        $update = [
-            'click_count'     => (int) $row['click_count'] + 1,
-            'last_clicked_at' => $now,
-        ];
-        if ( $is_first ) {
-            $remote_addr = isset( $_SERVER['REMOTE_ADDR'] )
-                ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) )
-                : '';
-            $user_agent = isset( $_SERVER['HTTP_USER_AGENT'] )
-                ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) )
-                : '';
-            $update['first_clicked_at'] = $now;
-            $update['ip']               = substr( $remote_addr, 0, 45 );
-            $update['user_agent']       = substr( $user_agent, 0, 255 );
+        // HEAD requests and declared browser prefetches are not user clicks.
+        $purpose = (string) ( $_SERVER['HTTP_SEC_PURPOSE'] ?? '' ) . ' ' . (string) ( $_SERVER['HTTP_PURPOSE'] ?? '' );
+        if ( ( $_SERVER['REQUEST_METHOD'] ?? 'GET' ) === 'GET' && ! preg_match( '/\bprefetch\b/i', $purpose ) ) {
+            $this->record_click( (int) $row['id'] );
         }
-        $wpdb->update( $table, $update, [ 'id' => (int) $row['id'] ] );
 
         // Append UTM params and redirect
         $target = (string) $row['target_url'];
@@ -73,5 +60,24 @@ class RedirectController {
         $target = wp_validate_redirect( $target, home_url( '/' ) );
         wp_safe_redirect( $target, 302 );
         exit;
+    }
+
+    /** Increment in one database operation so concurrent clicks cannot be lost. */
+    public function record_click( int $id ): void {
+        global $wpdb;
+        $table = Schema::clicks_table();
+        $now   = current_time( 'mysql' );
+        $ip    = sanitize_text_field( wp_unslash( (string) ( $_SERVER['REMOTE_ADDR'] ?? '' ) ) );
+        $ua    = sanitize_text_field( wp_unslash( (string) ( $_SERVER['HTTP_USER_AGENT'] ?? '' ) ) );
+        $wpdb->query( $wpdb->prepare(
+            "UPDATE {$table} SET
+                ip = CASE WHEN click_count = 0 THEN %s ELSE ip END,
+                user_agent = CASE WHEN click_count = 0 THEN %s ELSE user_agent END,
+                first_clicked_at = COALESCE(first_clicked_at, %s),
+                last_clicked_at = %s,
+                click_count = click_count + 1
+             WHERE id = %d",
+            substr( $ip, 0, 45 ), substr( $ua, 0, 255 ), $now, $now, $id
+        ) );
     }
 }

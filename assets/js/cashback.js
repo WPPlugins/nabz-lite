@@ -63,6 +63,54 @@
             });
         });
 
+        var cashbackToggle = root.querySelector('[name="cashback_enabled"]');
+        var dependentSections = Array.prototype.slice.call(root.querySelectorAll('[data-nbz-cashback-dependent]'));
+        var widgetCards = Array.prototype.slice.call(root.querySelectorAll('.nbz-cashback-admin__widget-card'));
+
+        function syncSwitchLabels() {
+            root.querySelectorAll('[data-nbz-cashback-switch-label]').forEach(function (label) {
+                var input = label.parentNode ? label.parentNode.querySelector('input[type="checkbox"]') : null;
+                if (!input) return;
+                label.textContent = input.checked ? 'فعال' : 'غیرفعال';
+            });
+        }
+
+        function syncCashbackDependencies() {
+            var enabled = cashbackToggle ? cashbackToggle.checked : false;
+            dependentSections.forEach(function (section) {
+                section.disabled = !enabled;
+                section.classList.toggle('is-disabled', !enabled);
+                section.classList.toggle('is-locked', !enabled);
+                section.setAttribute('aria-disabled', enabled ? 'false' : 'true');
+                var content = section.querySelector('.nbz-cashback-admin__dependent-content');
+                if (content) content.toggleAttribute('inert', !enabled);
+                section.querySelectorAll('input, select, textarea, button').forEach(function (control) {
+                    control.disabled = !enabled;
+                });
+                section.querySelectorAll('[data-nbz-cashback-dependency-note]').forEach(function (note) {
+                    note.hidden = enabled;
+                    note.setAttribute('aria-hidden', enabled ? 'true' : 'false');
+                });
+                section.querySelectorAll('[aria-disabled]').forEach(function (control) {
+                    if (control === section) return;
+                    control.setAttribute('aria-disabled', enabled ? 'false' : 'true');
+                });
+            });
+            // Widget cards have their own disabled styling, so keep their
+            // visual/ARIA state in lockstep with the master switch as well as
+            // disabling the controls inside the dependent fieldset.
+            widgetCards.forEach(function (card) {
+                card.classList.toggle('is-disabled', !enabled);
+                card.setAttribute('aria-disabled', enabled ? 'false' : 'true');
+            });
+            syncSwitchLabels();
+        }
+
+        if (cashbackToggle) {
+            cashbackToggle.addEventListener('change', syncCashbackDependencies);
+            syncCashbackDependencies();
+        }
+
         var percentInput = root.querySelector('[data-nbz-cashback-percent]');
         var daysInput = root.querySelector('[data-nbz-cashback-days]');
         var copyInputs = Array.prototype.slice.call(root.querySelectorAll('[data-nbz-cashback-copy]'));
@@ -220,13 +268,31 @@
             ? '.wp-block-woocommerce-cart, .wc-block-cart'
             : '.wp-block-woocommerce-checkout, .wc-block-checkout';
         var queued = false;
+        var featureDisabled = false;
+
+        function syncBlockFeatureState() {
+            document.querySelectorAll('[data-nbz-cashback-block-slot], [data-nbz-cashback-wallet]').forEach(function (node) {
+                node.hidden = featureDisabled;
+                node.setAttribute('aria-hidden', featureDisabled ? 'true' : 'false');
+            });
+            document.querySelectorAll('[data-nbz-cashback-wallet-toggle]').forEach(function (button) {
+                button.disabled = featureDisabled;
+                button.setAttribute('aria-disabled', featureDisabled ? 'true' : 'false');
+            });
+        }
 
         function ensureSlot() {
             queued = false;
             var root = document.querySelector(rootSelector);
             if (!root) return;
             var existing = document.querySelector('[data-nbz-cashback-block-slot="' + context + '"]');
-            if (existing && document.documentElement.contains(existing)) return;
+            if (existing && document.documentElement.contains(existing)) {
+                // React may replace the slot's children without changing the
+                // Store API extension. Re-apply the last known disabled state
+                // even when no new slot needs to be inserted.
+                syncBlockFeatureState();
+                return;
+            }
             var slot = document.createElement('div');
             slot.className = 'nbz-cashback-block-slot';
             slot.setAttribute('data-nbz-cashback-block-slot', context);
@@ -234,6 +300,7 @@
             if (!card) return;
             slot.appendChild(card);
             root.parentNode.insertBefore(slot, root);
+            syncBlockFeatureState();
         }
 
         function scheduleEnsure() {
@@ -262,6 +329,15 @@
             try { serialized = JSON.stringify(extension); } catch (ignore) {}
             if (serialized && serialized === lastExtension) return;
             lastExtension = serialized;
+
+            // A Blocks page can remain open while an administrator disables
+            // cashback in another tab. Hide any stale wallet markup and stop
+            // its controls from being used until the feature is enabled again.
+            // Older Store API responses may omit `enabled`, so only an
+            // explicit false value takes the disabled branch.
+            featureDisabled = extension.enabled === false;
+            syncBlockFeatureState();
+            if (featureDisabled) return;
 
             document.querySelectorAll('[data-nbz-cashback-estimate]').forEach(function (node) {
                 if (extension.estimate_formatted) node.textContent = extension.estimate_formatted;

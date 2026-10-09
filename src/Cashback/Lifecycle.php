@@ -17,6 +17,11 @@ final class Lifecycle {
     private const META_EXPIRY_DAYS   = '_nabz_cashback_expiry_days';
     private const META_ELIGIBLE_IRR  = '_nabz_cashback_eligible_irr';
     private const META_EXPECTED_IRR  = '_nabz_cashback_expected_irr';
+    // A checkout that ran while the program was disabled must remain
+    // ineligible if the merchant turns the program back on before payment.
+    // Keep this marker separate from the amount snapshot so legacy/admin
+    // orders (which have neither marker nor snapshot) retain their fallback.
+    private const META_SNAPSHOT_DISABLED = '_nabz_cashback_snapshot_disabled';
     private const META_EARNED_IRR    = '_nabz_cashback_earned_irr';
     private const META_EARN_GEN      = '_nabz_cashback_earn_generation';
     private const META_EXPIRES_AT    = '_nabz_cashback_expires_at';
@@ -57,7 +62,19 @@ final class Lifecycle {
 
     /** Save percentage, eligibility and expiry policy directly on the order. */
     public function snapshot_order( $order, $data = [] ): void {
-        if ( ! $this->service->enabled() || ! is_object( $order ) || ! method_exists( $order, 'update_meta_data' ) ) {
+        if ( ! is_object( $order ) || ! method_exists( $order, 'update_meta_data' ) ) {
+            return;
+        }
+
+        // `woocommerce_checkout_create_order` can run while the merchant has
+        // cashback disabled. Record that checkout decision so a later
+        // re-enable cannot retroactively award a promise that was never shown
+        // to the customer. Do not overwrite an existing positive/zero
+        // snapshot: it is the immutable checkout-time promise.
+        if ( ! $this->service->enabled() ) {
+            if ( ! $this->has_checkout_snapshot( $order ) ) {
+                $order->update_meta_data( self::META_SNAPSHOT_DISABLED, '1' );
+            }
             return;
         }
 
@@ -66,6 +83,16 @@ final class Lifecycle {
         $expected    = (int) round( $eligible * $percent / 100 );
         $expiry_days = $this->service->expiry_days();
 
+        // A later checkout snapshot while enabled supersedes a transient
+        // disabled marker (for example, the customer refreshed after the
+        // merchant re-enabled cashback before submitting the order).
+        if ( method_exists( $order, 'delete_meta_data' ) ) {
+            $order->delete_meta_data( self::META_SNAPSHOT_DISABLED );
+        } else {
+            // Keep lightweight test doubles and older order wrappers from
+            // carrying a stale marker when they expose only update_meta_data.
+            $order->update_meta_data( self::META_SNAPSHOT_DISABLED, '' );
+        }
         $order->update_meta_data( self::META_PERCENT, (string) $percent );
         $order->update_meta_data( self::META_EXPIRY_DAYS, $expiry_days );
         $order->update_meta_data( self::META_ELIGIBLE_IRR, $eligible );
@@ -193,6 +220,19 @@ final class Lifecycle {
         $percent = (float) $order->get_meta( self::META_PERCENT, true );
         $expected = (int) $order->get_meta( self::META_EXPECTED_IRR, true );
         if ( $expected <= 0 ) {
+            // An order explicitly snapshotted while cashback was disabled is
+            // not a legacy/admin order. Keep it ineligible even if the
+            // merchant re-enables the feature before the gateway callback.
+            if ( $this->snapshot_was_disabled( $order ) ) {
+                return;
+            }
+            // A valid checkout snapshot may intentionally be zero (for
+            // example, a free order or a rounding result). Do not reinterpret
+            // that immutable decision as a new, current-settings award merely
+            // because the line totals or percentage changed before payment.
+            if ( $this->has_checkout_snapshot( $order ) ) {
+                return;
+            }
             // Admin-created/legacy pending orders have no checkout snapshot.
             // Only apply today's rule when cashback is currently enabled.
             if ( ! $this->service->enabled() ) {
@@ -451,5 +491,28 @@ final class Lifecycle {
 
     private function result_balance( $result, int $fallback ): int {
         return is_array( $result ) && isset( $result['balance_irr'] ) ? (int) $result['balance_irr'] : $fallback;
+    }
+
+    /** Whether checkout explicitly captured the disabled cashback state. */
+    private function snapshot_was_disabled( $order ): bool {
+        if ( ! is_object( $order ) || ! method_exists( $order, 'get_meta' ) ) {
+            return false;
+        }
+        $value = strtolower( trim( (string) $order->get_meta( self::META_SNAPSHOT_DISABLED, true ) ) );
+        return in_array( $value, [ '1', 'true', 'yes', 'on' ], true );
+    }
+
+    /** Whether checkout persisted any part of its immutable earning policy. */
+    private function has_checkout_snapshot( $order ): bool {
+        if ( ! is_object( $order ) || ! method_exists( $order, 'get_meta' ) ) {
+            return false;
+        }
+        foreach ( [ self::META_EXPECTED_IRR, self::META_PERCENT, self::META_ELIGIBLE_IRR, self::META_EXPIRY_DAYS ] as $key ) {
+            $value = $order->get_meta( $key, true );
+            if ( $value !== '' && $value !== null ) {
+                return true;
+            }
+        }
+        return false;
     }
 }

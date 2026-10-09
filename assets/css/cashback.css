@@ -1,12 +1,141 @@
-/* Nabz Cashback — free storefront wallet and its admin preview. */
 @font-face {
-    font-family: 'Vazirmatn';
-    src: url('../fonts/vazirmatn/Vazirmatn-Variable.woff2') format('woff2');
-    font-weight: 100 900;
-    font-style: normal;
-    font-display: swap;
+  font-family: "Peyda";
+  src: url("../fonts/peyda/PeydaWeb-Thin.woff2") format("woff2");
+  font-weight: 100;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/peydaWeb-extralight.woff2") format("woff2");
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/peydaWeb-light.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/PeydaWeb-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/PeydaWeb-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/PeydaWeb-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/PeydaWeb-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/PeydaWeb-ExtraBold.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/PeydaWeb-Black.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/PeydaWeb-Thin-Digits.woff2") format("woff2");
+  font-weight: 100;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/peydaWeb-extralight-Digits.woff2") format("woff2");
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/peydaWeb-light-Digits.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/PeydaWeb-Regular-Digits.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/PeydaWeb-Medium-Digits.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/PeydaWeb-SemiBold-Digits.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/PeydaWeb-Bold-Digits.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/PeydaWeb-ExtraBold-Digits.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/PeydaWeb-Black-Digits.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
 }
 
+/* Nabz Cashback — free storefront wallet and its admin preview. */
+/* Render digits in Persian without changing form values or copied data. */
 .nbz-cashback-offer,
 .nbz-cashback-badge,
 .nbz-cashback-wallet,
@@ -29,7 +158,7 @@
     box-sizing: border-box;
     direction: rtl;
     color: var(--nbz-cashback-ink);
-    font-family: 'Vazirmatn', 'IRANSans', Tahoma, system-ui, sans-serif;
+    font-family: 'NabzDigits', 'Peyda', 'IRANSans', Tahoma, system-ui, sans-serif;
     text-align: right;
 }
 
@@ -678,7 +807,7 @@
 
 /* Admin additions: base layout and controls remain owned by admin.css. */
 .nbz-cashback-admin {
-    font-family: 'Vazirmatn', 'IRANSans', Tahoma, system-ui, sans-serif;
+    font-family: 'NabzDigits', 'Peyda', 'IRANSans', Tahoma, system-ui, sans-serif;
 }
 
 .nbz-cashback-admin .ss-tabs-wrap {
@@ -713,6 +842,33 @@
     box-shadow: none;
 }
 
+.nbz-cashback-admin__dependent {
+    position: relative;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.nbz-cashback-admin__dependent.is-disabled {
+    opacity: 1;
+}
+
+.nbz-cashback-admin__dependent.is-locked > .ss-card__lock {
+    display: flex;
+}
+
+.nbz-cashback-admin__dependent > .ss-card__lock[hidden] {
+    display: none;
+}
+
+.nbz-cashback-admin__dependent.is-locked > .nbz-cashback-admin__dependent-content {
+    filter: blur(2px);
+    opacity: .6;
+    pointer-events: none;
+    user-select: none;
+}
+
 .nbz-cashback-admin__switch-row {
     display: flex;
     align-items: center;
@@ -743,13 +899,65 @@
     font-size: 11.5px;
 }
 
+.nbz-cashback-admin__switch-row .ss-switch input[type='checkbox']:disabled,
+.nbz-cashback-admin__widget-card .ss-switch input[type='checkbox']:disabled {
+    cursor: not-allowed;
+}
+
+/* A disabled dependent switch must not look enabled just because its saved
+ * value is still checked. Keep the configured value intact, but make the
+ * unavailable state unmistakable until the main cashback switch is enabled. */
+.nbz-cashback-admin .ss-switch input[type='checkbox']:disabled,
+.nbz-cashback-admin .ss-switch input[type='checkbox']:disabled:checked {
+    background: #e4e4e7 !important;
+    border-color: #d4d4d8 !important;
+    cursor: not-allowed;
+    opacity: .9;
+}
+
+.nbz-cashback-admin .ss-switch input[type='checkbox']:disabled::after {
+    background: #a1a1aa;
+    box-shadow: 0 0 0 1px rgba(63, 63, 70, .12);
+}
+
+.nbz-cashback-admin__dependent.is-disabled .ss-switch__label,
+.nbz-cashback-admin__widget-card.is-disabled .ss-switch__label {
+    color: #a1a1aa;
+}
+
+.nbz-cashback-admin .ss-field input:disabled,
+.nbz-cashback-admin .ss-field textarea:disabled {
+    color: #a1a1aa !important;
+    background: #f4f4f5 !important;
+    cursor: not-allowed;
+}
+
+.nbz-cashback-admin__dependent.is-disabled .ss-switch,
+.nbz-cashback-admin__dependent.is-disabled input:disabled,
+.nbz-cashback-admin__dependent.is-disabled select:disabled,
+.nbz-cashback-admin__dependent.is-disabled textarea:disabled,
+.nbz-cashback-admin__dependent.is-disabled .button:disabled {
+    cursor: not-allowed;
+}
+
+.nbz-cashback-admin__dependent.is-disabled .button:disabled {
+    pointer-events: none;
+}
+
+.nbz-cashback-admin__widget-card.is-disabled {
+    cursor: not-allowed;
+}
+
 .nbz-cashback-admin__input-suffix {
     display: flex;
+    align-items: stretch;
     width: min(100%, 280px);
+    min-height: 40px;
     overflow: hidden;
     background: #fff;
     border: 1px solid #d4d4d8;
     border-radius: 10px;
+    box-sizing: border-box;
 }
 
 .nbz-cashback-admin__input-suffix:focus-within {
@@ -758,16 +966,21 @@
 }
 
 .nbz-cashback-admin .nbz-cashback-admin__input-suffix input[type='number'] {
-    width: 100%;
+    flex: 1 1 auto;
+    width: 0 !important;
+    min-width: 0;
+    max-width: none;
     min-height: 40px;
-    margin: 0;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
+    margin: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
 }
 
 .nbz-cashback-admin__input-suffix > span {
     display: inline-grid;
+    flex: 0 0 auto;
     min-width: 48px;
     padding: 0 10px;
     place-items: center;
@@ -775,6 +988,10 @@
     background: #f4f4f5;
     border-inline-start: 1px solid #e4e4e7;
     font-size: 11px;
+}
+
+.nbz-cashback-admin__dependent.is-disabled .nbz-cashback-admin__input-suffix {
+    background: #f4f4f5;
 }
 
 .nbz-cashback-admin__calculator {

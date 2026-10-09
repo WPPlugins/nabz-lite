@@ -75,7 +75,7 @@ final class PremiumPreview {
         if ( function_exists( 'wp_doing_ajax' ) && wp_doing_ajax() ) {
             wp_send_json_error( [
                 'code'    => 'nabz_premium_required',
-                'message' => 'برای استفاده از این قابلیت، نبض پریمیوم و اشتراک فعال لازم است.',
+                'message' => 'برای استفاده از این قابلیت، افزونهٔ نبض پریمیوم را فعال کنید.',
                 'upgrade' => Features::upgrade_url( $feature ),
             ], 403 );
         }
@@ -90,11 +90,11 @@ final class PremiumPreview {
         $meta          = Features::meta( $feature );
         $addon_loaded  = Features::addon_loaded();
         $title         = $addon_loaded
-            ? 'اشتراک نبض پریمیوم را فعال کنید'
+            ? 'دسترسی این قابلیت محدود شده است'
             : 'این قابلیت در نبض پریمیوم فعال می‌شود';
-        $button        = $addon_loaded ? 'فعال‌سازی اشتراک پریمیوم' : 'دریافت نبض پریمیوم';
+        $button        = $addon_loaded ? 'وضعیت نبض' : 'دریافت نبض پریمیوم';
         $target_url    = $addon_loaded
-            ? add_query_arg( [ 'page' => 'nabz', 'premium_setup' => 1 ], admin_url( 'admin.php' ) )
+            ? admin_url( 'admin.php?page=nabz' )
             : Features::upgrade_url( $feature );
         $modifier      = $page ? ' nbz-premium-gate--page' : ' nbz-premium-gate--section';
         ?>

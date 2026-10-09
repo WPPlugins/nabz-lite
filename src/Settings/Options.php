@@ -10,6 +10,27 @@ defined( 'ABSPATH' ) || exit;
 class Options {
     private const OPTION = 'nabz_settings';
 
+    /** Remove obsolete product-license/keypair caches while preserving account and wallet data. */
+    public static function remove_legacy_licensing(): void {
+        $data = get_option( self::OPTION, [] );
+        if ( ! is_array( $data ) ) {
+            return;
+        }
+        $changed = false;
+        foreach ( [ 'license_key', 'license_hint', 'license_active', 'license_status',
+            'license_expires_at', 'license_grace_until', 'last_license_check', 'latest_plugin_version',
+            'installation_id', 'installation_public_key', 'installation_private_key',
+            'account_installation_error', 'account_site_status', 'account_site_active' ] as $key ) {
+            if ( array_key_exists( $key, $data ) ) {
+                unset( $data[ $key ] );
+                $changed = true;
+            }
+        }
+        if ( $changed ) {
+            update_option( self::OPTION, $data, false );
+        }
+    }
+
     /**
      * Default settings. Keep them flat — no nesting.
      *
@@ -17,18 +38,10 @@ class Options {
      */
     public static function defaults(): array {
         return [
-            // `license_key` is retained only for a one-shot migration of older
-            // installs. Runtime requests use the installation token below.
-            'license_key'              => '',
-            'license_hint'             => '',
-            'installation_id'          => '',
-            'installation_public_key'  => '',
-            'installation_private_key' => '',
-            'installation_token'       => '',
+            'installation_token'       => '', // historical option name for the account API token
+            'last_inventory_sync'      => 0,
+            'last_inventory_hash'      => '',
             'remote_secret'            => '',
-            // Starts false on purpose: the plugin stays inert until the backend
-            // verifies this site's license (set in the DB, no settings form).
-            'license_active'           => false,
             'active_message_types'     => [],
             'active_channels'          => [ 'sms' ],
             // Messenger routing: message_type => platform code. Absent means the
@@ -43,6 +56,7 @@ class Options {
             'default_messenger_channel' => '',
             'sms_credit_balance'       => 0,   // legacy backend: remaining message count
             'wallet_balance_irr'       => 0,   // nabz.business (v1): wallet balance in rials
+            'wallet_balance_unified'   => false,
             'site_name'                => '',
             // Optional administrator-confirmed business category used by smart
             // campaign analysis. Empty keeps the product-category inference.
@@ -82,18 +96,13 @@ class Options {
             // Which backend contract this site is talking to: 'v1' (nabz.business)
             // or 'legacy' (self-hosted nabz-server). Set on every successful announce.
             'api_flavor'               => '',
-            'license_status'           => '',
-            'license_expires_at'       => '',
-            'license_grace_until'      => '',
 
             // Backend connection telemetry (set by Client::announce()).
             'backend_connected'        => false,
             'last_sync'                => 0,        // unix ts of last successful announce
-            'last_license_check'       => 0,        // unix ts of last authoritative license response
             'last_customer_refresh'    => 0,        // unix ts of last completed RFM/customer snapshot
             'last_daily_refresh'       => 0,        // unix ts of the full daily maintenance pipeline
             'last_sync_error'          => '',       // last announce error (empty = healthy)
-            'latest_plugin_version'    => '',       // newest version advertised by the backend
 
             'tasks_per_minute'         => 60,
             'job_max_attempts'         => 5,
@@ -132,6 +141,18 @@ class Options {
 
             'sms_login_enabled'        => true,
             'sms_login_auto_register'  => true,
+
+            // ── حساب مرکزی نبض و اتصال دامنه ──
+            // The values below are used only by the admin-side Lite account
+            // connection. An authenticated account may receive the same
+            // installation token from the server without exposing a raw key.
+            'account_session_cookie'   => '',
+            'account_csrf_token'       => '',
+            'account_user_id'          => 0,
+            'account_phone'            => '',
+            'account_balance_irr'      => 0, // Compatibility alias of wallet_balance_irr.
+            'account_last_sync'        => 0,
+            'account_last_error'       => '',
 
             // Auth method: 'otp' | 'password' | 'both'
             'sms_login_auth_method'    => 'otp',
@@ -243,7 +264,75 @@ class Options {
         if ( ! is_array( $data ) ) {
             $data = [];
         }
-        return array_merge( self::defaults(), $data );
+        $defaults = self::defaults();
+
+        // A few older migrations and direct integrations persisted checkbox
+        // values as strings (for example, "false" or "0").  PHP treats any
+        // non-empty string as truthy, so a disabled feature could accidentally
+        // remain active at runtime even though the admin UI showed it off.
+        // Normalize only keys whose canonical default is boolean; all other
+        // settings retain their original scalar/list types.
+        foreach ( $defaults as $key => $default ) {
+            if ( ! is_bool( $default ) || ! array_key_exists( $key, $data ) ) {
+                continue;
+            }
+            $data[ $key ] = self::normalize_boolean( $data[ $key ], $default );
+        }
+
+        // Older versions cached the same wallet twice. Prefer the OTP account
+        // snapshot until the next authoritative wallet response reconciles it.
+        if ( empty( $data['wallet_balance_unified'] )
+            && ! empty( $data['account_session_cookie'] )
+            && ! empty( $data['account_last_sync'] )
+            && array_key_exists( 'account_balance_irr', $data ) ) {
+            $data['wallet_balance_irr'] = max( 0, (int) $data['account_balance_irr'] );
+        }
+        $data['account_balance_irr'] = max( 0, (int) ( $data['wallet_balance_irr'] ?? 0 ) );
+        return array_merge( $defaults, $data );
+    }
+
+    /**
+     * Normalize a persisted checkbox value without allowing malformed data to
+     * become truthy through PHP's ordinary `(bool)` cast.
+     *
+     * @param mixed $value
+     */
+    public static function normalize_boolean( $value, bool $default ): bool {
+        if ( is_bool( $value ) ) {
+            return $value;
+        }
+        if ( is_int( $value ) || is_float( $value ) ) {
+            if ( $value === 1 || $value === 1.0 ) {
+                return true;
+            }
+            if ( $value === 0 || $value === 0.0 ) {
+                return false;
+            }
+            return $default;
+        }
+        if ( ! is_string( $value ) ) {
+            return $default;
+        }
+
+        $value = strtolower( trim( $value ) );
+        if ( in_array( $value, [ '1', 'true', 'yes', 'on' ], true ) ) {
+            return true;
+        }
+        if ( in_array( $value, [ '', '0', 'false', 'no', 'off' ], true ) ) {
+            return false;
+        }
+        if ( is_numeric( $value ) ) {
+            $number = (float) $value;
+            if ( $number === 1.0 ) {
+                return true;
+            }
+            if ( $number === 0.0 ) {
+                return false;
+            }
+        }
+        // Invalid legacy values must never turn a disabled feature on merely
+        // because PHP casts a non-empty string to true.
+        return $default;
     }
 
     public static function get( string $key, $default = null ) {
@@ -252,15 +341,13 @@ class Options {
     }
 
     public static function set( string $key, $value ): void {
-        $all = self::all();
-        $all[ $key ] = $value;
-        update_option( self::OPTION, $all, false );
+        self::update( [ $key => $value ] );
     }
 
     /**
      * Customer-facing store name used in every SMS parameter set.
      *
-     * The backend's synced `site_name` may be the licensed domain, so the
+     * The backend's synced `site_name` may be the registered domain, so the
      * WordPress site title is authoritative. The synced value remains a safe
      * fallback for installations whose title has not been configured yet.
      */
@@ -273,6 +360,12 @@ class Options {
     }
 
     public static function update( array $partial ): void {
+        if ( array_key_exists( 'wallet_balance_irr', $partial ) || array_key_exists( 'account_balance_irr', $partial ) ) {
+            $balance = max( 0, (int) ( $partial['wallet_balance_irr'] ?? $partial['account_balance_irr'] ) );
+            $partial['wallet_balance_irr'] = $balance;
+            $partial['account_balance_irr'] = $balance;
+            $partial['wallet_balance_unified'] = true;
+        }
         $all = array_merge( self::all(), $partial );
         update_option( self::OPTION, $all, false );
     }
@@ -311,34 +404,15 @@ class Options {
         return ! empty( $enabled[ $type ] );
     }
 
-    public static function license_active(): bool {
-        if ( ! (bool) self::get( 'license_active', false )
-            || trim( (string) self::get( 'installation_token', '' ) ) === ''
-        ) {
-            return false;
-        }
+    /** API access is tied to the signed-in wallet account, not a product license. */
+    public static function delivery_connected(): bool {
+        return trim( (string) self::get( 'installation_token', '' ) ) !== ''
+            && trim( (string) self::get( 'account_session_cookie', '' ) ) !== ''
+            && (int) self::get( 'account_user_id', 0 ) > 0;
+    }
 
-        // A v1 response always carries an authoritative lifecycle status. Keep
-        // accepting an empty status for installations still migrating from the
-        // legacy API, but never let an explicitly inactive state remain Pro.
-        $status = sanitize_key( (string) self::get( 'license_status', '' ) );
-        if ( $status !== '' && ! in_array( $status, [ 'active', 'grace' ], true ) ) {
-            return false;
-        }
-
-        // Fail closed locally as soon as the last server-confirmed validity
-        // window ends, even if WP-Cron or the network cannot refresh the cache.
-        $grace_until = trim( (string) self::get( 'license_grace_until', '' ) );
-        $expires_at  = trim( (string) self::get( 'license_expires_at', '' ) );
-        $valid_until = $grace_until !== '' ? $grace_until : $expires_at;
-        if ( $valid_until !== '' ) {
-            $valid_until_ts = strtotime( $valid_until );
-            if ( $valid_until_ts !== false && $valid_until_ts < time() ) {
-                return false;
-            }
-        }
-
-        return true;
+    public static function connection_status_label(): string {
+        return self::delivery_connected() ? 'متصل' : 'متصل نیست';
     }
 
     public static function active_message_types(): array {
@@ -346,7 +420,7 @@ class Options {
         return is_array( $types ) ? $types : [];
     }
 
-    /** Delivery channels granted by the authoritative license response. */
+    /** Delivery channels available from the authenticated API account. */
     public static function active_channels(): array {
         $channels = self::get( 'active_channels', [ 'sms' ] );
         if ( ! is_array( $channels ) ) {

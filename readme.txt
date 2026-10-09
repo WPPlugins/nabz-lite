@@ -1,250 +1,217 @@
-=== نبض لایت (Nabz Lite) ===
+=== Nabz Lite ===
 Contributors: nabzbusiness
 Tags: woocommerce, crm, cashback, loyalty, sms
 Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.3.2
+Stable tag: 1.4.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-ابزار رایگان مدیریت مشتری، تحلیل فروش و باشگاه مشتریان برای فروشگاه‌های ووکامرسی؛ با امکان ارسال اختیاری پیام‌های تراکنشی از طریق سرویس نبض.
+Free WooCommerce CRM, sales analytics, customer segmentation and cashback, with optional transactional messaging through the Nabz service.
 
 == Description ==
 
-= نبض چیست؟ =
+Nabz Lite helps WooCommerce stores understand sales, organize customers and encourage repeat purchases. The interface is designed for Persian stores and supports right-to-left layouts and Persian numerals.
 
-نبض ابزار مدیریت فروش و ارتباط با مشتری برای فروشگاه‌های ووکامرسی است. با نبض می‌توانید وضعیت فروشگاه را ببینید، مشتریان ارزشمندتان را بشناسید، برای بازگشت مشتریان برنامه‌ریزی کنید و پیام‌های مهم سفارش را برای آن‌ها بفرستید.
+Read the [WordPress product page](https://nabz.business/wp) for features, edition differences and setup guidance.
 
-= نبض لایت چیست؟ =
+= Free features =
 
-نبض لایت نسخهٔ رایگان و متن‌باز نبض است. با نصب آن به امکانات زیر دسترسی دارید:
+* Local sales dashboard and WooCommerce sales metrics.
+* Customer search, filters, tags and RFM segmentation.
+* Cashback and a transactional customer wallet.
+* Optional order, payment, shipment and registration messages.
+* Local message queue, retries, operational logs and short-link click tracking.
+* WordPress privacy export, erasure and retention tools.
 
-* داشبورد فروش.
-* مدیریت، جست‌وجو، فیلتر و برچسب‌گذاری مشتریان.
-* دسته‌بندی خودکار مشتریان و شناسایی مشتریان وفادار یا غیرفعال.
-* کش‌بک و کیف پول مشتری.
-* ارسال اختیاری پیام‌های سفارش، پرداخت، ارسال مرسوله و ثبت‌نام.
+The local CRM, analytics, cashback and customer wallet work without a Nabz account or payment. Connecting an account is optional. If you enable message delivery, the external service charges each delivered message to the connected Nabz account wallet.
 
-همهٔ امکانات اصلی نبض لایت رایگان هستند و بدون حساب نبض هم کار می‌کنند. فقط در صورت استفاده از سرویس ارسال پیام، هزینهٔ هر پیام از اعتبار حساب نبض شما کم می‌شود.
+= Separate Premium add-on =
 
-= نبض پریمیوم چیست؟ =
+Nabz Premium is distributed separately. It provides smart campaigns, customer win-back, abandoned-cart recovery, advanced automation, message attribution, OTP login and checkout verification, messenger delivery and automatic cashback notifications. These executable implementations are not included in the Lite package. Premium preview pages in Lite are static, inert product previews.
 
-نبض پریمیوم نسخهٔ پیشرفتهٔ نبض برای فروشگاه‌هایی است که می‌خواهند فروش و ارتباط با مشتریان خود را حرفه‌ای‌تر مدیریت کنند. امکانات آن شامل موارد زیر است:
+The separate add-on can connect store-owned accounts on supported messenger platforms, including Bale, Eitaa, Soroush Plus, WhatsApp, Telegram, Rubika and Basalam. Availability depends on the connected service and platform.
 
-* ساخت کمپین‌های هوشمند و هدفمند.
-* بازگرداندن مشتریان غیرفعال و بازیابی سبدهای خرید رهاشده.
-* خودکارسازی ارتباط با مشتریان.
-* مشاهده و تحلیل نتیجهٔ پیام‌ها و کمپین‌ها.
-* ورود و تأیید پرداخت با رمز یک‌بارمصرف (OTP).
-* ارسال پیام از حساب خود فروشگاه در بله، ایتا، سروش‌پلاس، واتساپ، تلگرام، روبیکا و گفت‌وگوی باسلام.
-* اطلاع‌رسانی خودکار کش‌بک به مشتریان.
+Installing or removing Premium does not disable the free Lite features. To buy Premium, sign in to your [Nabz account](https://nabz.business/account), choose your site and create a purchase invoice. Review and pay the invoice through Zibal; the download becomes available after payment confirmation.
 
-نبض پریمیوم افزونه‌ای جداگانه و پولی است. نصب‌نکردن یا حذف آن، امکانات رایگان نبض لایت را غیرفعال نمی‌کند.
+= External service =
 
-= چطور نبض پریمیوم را تهیه کنم؟ =
+The local sales dashboard, CRM, RFM and cashback do not require an external service. Nabz Lite contacts `https://nabz.business` after an administrator explicitly requests OTP sign-in or connects a Nabz account. No message is sent merely by installing the plugin.
 
-وارد [وب‌سایت نبض](https://nabz.business/) شوید، حساب کاربری بسازید و فروشگاهتان را اضافه کنید. سپس از بخش «خرید و پرداخت»، اشتراک موردنظر را تهیه کنید. پس از تأیید خرید می‌توانید افزونهٔ پریمیوم را دریافت و روی فروشگاه خود نصب کنید.
+Account sign-in sends the administrator's mobile number to request a verification code. Verification sends that number and the entered code. The plugin stores the account session and installation connection token needed for subsequent authenticated requests. The connection identifies the current store and its WooCommerce, Lite and Premium versions.
 
-= چطور با پشتیبانی ارتباط بگیرم؟ =
+Connected-account operations synchronize connection status and wallet balance, retrieve server-owned message previews, create wallet top-up invoices and retrieve delivery logs. Message delivery sends the selected channel, event identifier, recipient mobile number, idempotency identifier and the minimum parameters for the event. These can include customer or store name, order number and total, payment or shipment status, tracking code and related URLs. Nabz renders the final message and passes the necessary recipient and message data to the configured delivery provider.
 
-برای پیگیری رسمی خرید، حساب کاربری یا درخواست‌های حریم خصوصی، از داخل [پنل کاربری نبض](https://nabz.business/account) تیکت ثبت کنید. برای پرسش‌های فنی و دریافت راهنمایی سریع نیز می‌توانید به [پشتیبانی نبض در تلگرام](https://t.me/nabz_support) پیام بدهید.
+Wallet top-ups use a one-use handoff into the Nabz account payment flow and are bound to the store and account that requested the invoice. The plugin may make a loopback request to the same WordPress installation to run its local queue; this is not a third-party service request.
+
+Service terms and privacy information: [Nabz account legal information](https://nabz.business/legal.html).
+Support: [Nabz support](https://nabz.business/contact/) and account support tickets.
 
 == Installation ==
 
-1. از بخش افزونه‌های وردپرس، «نبض لایت» را نصب و فعال کنید.
-2. مطمئن شوید WooCommerce نصب و فعال است.
-3. از منوی **نبض**، «داشبورد فروش» یا «مشتریان (CRM)» را باز کنید.
-4. در صفحهٔ مشتریان، یک‌بار به‌روزرسانی اولیهٔ RFM را اجرا کنید تا دسته‌بندی مشتریان ساخته شود.
-5. فقط اگر به ارسال پیام نیاز دارید، به «اتصال و اعتبار» بروید و حساب نبض را وصل کنید.
+1. Install and activate Nabz Lite from the WordPress Plugins screen.
+2. Install and activate WooCommerce.
+3. Open the Nabz sales dashboard or Customers (CRM) screen.
+4. Run the initial RFM refresh to build the customer segmentation snapshot.
+5. If you want message delivery, open Connection and Credit and explicitly sign in to your Nabz account with the verification code.
 
 == Frequently Asked Questions ==
 
-= آیا افزونه رایگان است؟ =
+= Is Nabz Lite free? =
 
-بله. نبض لایت تحت مجوز GPL است و داشبورد فروش، CRM، RFM، کش‌بک، کیف پول و تحلیل‌های محلی آن رایگان هستند. ارسال پیام اختیاری است و هزینهٔ سرویس ارسال از کیف پول حساب متصل نبض کسر می‌شود. امکانات پیشرفتهٔ بازاریابی در افزونهٔ جداگانهٔ نبض پریمیوم ارائه می‌شوند.
+Yes. The plugin is released under GPLv2 or later. Local CRM, RFM, cashback, the customer wallet and sales analytics are free. Optional message delivery is a metered external service. Advanced marketing features are delivered by the separate Premium add-on.
 
-= آیا بدون حساب نبض هم کار می‌کند؟ =
+= Can I use it without a Nabz account? =
 
-بله. داشبورد فروش، CRM، RFM، برچسب‌ها و کیف پول محلی بدون حساب نبض کار می‌کنند. حساب فقط برای ارسال پیام و امکاناتی که به سرویس نبض وابسته‌اند لازم است.
+Yes. Local analytics, segmentation, tags and the customer wallet work without an account. An account is needed for message delivery and other explicitly selected service operations.
 
-= سرویس خارجی (External Service) چه زمانی استفاده می‌شود؟ =
+= What personal data is stored in WordPress? =
 
-داشبورد فروش، CRM، امتیازدهی RFM و کش‌بک محلی بدون سرویس خارجی کار می‌کنند. ارتباط با `https://nabz.business` فقط بعد از واردکردن کلید اتصال توسط مدیر آغاز می‌شود و برای اتصال حساب، نمایش اعتبار، دریافت پیش‌نمایش، ارسال پیام و دریافت وضعیت تحویل به کار می‌رود.
+Depending on enabled features, `wp_options` stores connection and message settings, installation/account tokens, administrator recipients and worker state. Plugin-owned tables store queued event payloads, delivery logs, derived RFM/customer snapshots, short-link clicks and cashback transactions. Customer tags are stored in user metadata. WooCommerce order metadata stores cashback and shipment references. The first short-link click may include an IP address and user agent.
 
-در اتصال اولیه، کلید اتصال، دامنهٔ فروشگاه، شناسه و کلید عمومی همان نصب و نسخه‌های نبض، وردپرس و ووکامرس فرستاده می‌شوند. کلید اتصال با یک توکن مخصوص نصب مبادله و سپس از پایگاه‌دادهٔ وردپرس حذف می‌شود؛ کلید خصوصی Ed25519 فقط در همان وردپرس می‌ماند.
+Operational logs older than 90 days are removed. Personal identifiers on old short-link records are anonymized after 90 days. Completed or stopped jobs older than 365 days are removed. WordPress privacy export and erasure cover matching derived customer records. Source WooCommerce orders and records already processed by the external service follow their own lifecycle and are not deleted by those callbacks.
 
-پس از اتصال، درخواست‌های همگام‌سازی شامل توکن نصب، دامنه، نسخه‌های نرم‌افزار و رویدادهای فعال هستند. برای ارسال پیام نیز کانال، نوع رویداد، شمارهٔ موبایل گیرنده و فقط اطلاعات لازم همان رویداد، مانند نام مشتری، شماره و مبلغ سفارش یا لینک مرتبط، فرستاده می‌شود. متن نهایی در سرویس نبض ساخته می‌شود و ممکن است طبق سیاست حریم خصوصی نبض در اختیار ارائه‌دهندهٔ ارسال قرار بگیرد. [شرایط سرویس و سیاست حریم خصوصی نبض](https://nabz.business/legal.html) جزئیات کامل را توضیح می‌دهد.
+The store administrator chooses which events send messages and is responsible for the necessary recipient consent or other lawful basis. Lite does not automatically add a marketing-consent form or claim to keep consent evidence.
 
-افزونه برای اجرای صف ممکن است به همان نصب وردپرس یک درخواست داخلی بفرستد؛ این درخواست به سرویس شخص ثالث مربوط نیست.
+= How does cashback work? =
 
-= حریم خصوصی (Privacy): چه اطلاعاتی در وردپرس ذخیره می‌شود؟ =
+Cashback is store credit earned after a successful purchase and usable on a later purchase. The administrator selects the percentage and expiration period; `0` means no expiration. Eligible value is the discounted product total, excluding shipping and arbitrary fees. Credit already spent does not earn more cashback.
 
-بسته به امکانات فعال، نبض لایت ممکن است وضعیت اتصال و تنظیمات را در `wp_options`، رکوردهای صف و گزارش‌ها را در `nabz_jobs` و `nabz_logs`، نمای CRM را در `nabz_rfm`، برچسب‌ها را در متای کاربر و اطلاعات کیف پول و تراکنش‌ها را در جدول‌های اختصاصی کش‌بک ذخیره کند. خلاصهٔ کش‌بک و اطلاعات رهگیری نیز برای هماهنگی سفارش و بازپرداخت در متای سفارش ووکامرس نگه‌داری می‌شوند. اطلاعات اولین کلیک روی لینک کوتاه می‌تواند شامل IP و User-Agent باشد.
+Only registered customers earn or spend wallet credit. Failed or cancelled reservations are released. Partial or full refunds proportionally restore spent credit and reverse the earned cashback. The wallet and storefront displays are free. Automatic SMS cashback notifications belong to Premium and appear as a locked preview in Lite.
 
-گزارش‌های عملیاتی پس از ۹۰ روز حذف و اطلاعات شخصی لینک‌های قدیمی‌تر از ۹۰ روز ناشناس‌سازی می‌شوند. کارهای تکمیل‌شده یا متوقف‌شده پس از ۳۶۵ روز حذف می‌شوند. ابزارهای خروجی و حذف اطلاعات شخصی وردپرس داده‌های مشتری نبض را هم پوشش می‌دهند. حذف افزونه داده‌های محلی مخصوص نبض را پاک می‌کند، اما سفارش‌های اصلی ووکامرس یا داده‌ای را که قبلاً سرویس نبض پردازش کرده است حذف نمی‌کند.
+= Why are Premium pages visible? =
 
-مدیر فروشگاه مشخص می‌کند کدام رویدادها پیام بفرستند و مسئول دریافت رضایت یا داشتن مبنای قانونی لازم برای گیرندگان است. نبض لایت به‌صورت خودکار فرم رضایت بازاریابی اضافه نمی‌کند.
+They are static previews of the separately distributed product. The Lite ZIP contains no executable implementation of those paid features.
 
-= چرا صفحه‌های پریمیوم دیده می‌شوند؟ =
+= What happens when I delete the plugin? =
 
-این صفحه‌ها فقط پیش‌نمایش محصول هستند تا امکانات نسخهٔ پولی را ببینید. کد اجرایی قابلیت‌های پولی در لایت وجود ندارد و پیاده‌سازی آن‌ها فقط در افزونهٔ جداگانهٔ نبض پریمیوم توزیع می‌شود.
+The uninstaller removes Nabz-specific tables, options and metadata. It does not delete source WooCommerce orders, core WordPress records or data already retained by the external service. Deactivation alone does not erase Nabz data.
 
-= کش‌بک در نسخهٔ رایگان چگونه کار می‌کند؟ =
+= Which assets are bundled? =
 
-کش‌بک اعتبار فروشگاهی است که بعد از خرید موفق به کیف پول مشتری اضافه می‌شود و در خرید بعدی قابل استفاده است؛ تخفیف همان خرید نیست. مدیر درصد و مدت انقضا را تعیین می‌کند؛ مقدار `0` یعنی اعتبار منقضی نمی‌شود. مبلغ واجد شرایط، قیمت تخفیف‌خوردهٔ کالاهاست و هزینهٔ ارسال یا هزینه‌های دلخواه را شامل نمی‌شود. اعتبار مصرف‌شده دوباره کش‌بک نمی‌گیرد.
+Peyda font assets provide Persian typography and digit rendering. The source tree also includes Vazirmatn under SIL Open Font License 1.1. Admin icons are based on Feather Icons under the MIT License. Calendar conversion uses parts of jalaali-js under the MIT License. Bundled open-source license texts accompany those assets.
 
-فقط مشتریان ثبت‌نام‌شده صاحب کیف پول می‌شوند یا اعتبار خرج می‌کنند. رزرو ناموفق یا لغوشده برگردانده می‌شود و در بازپرداخت جزئی یا کامل، اعتبار خرج‌شده بر اساس سهم خود برمی‌گردد و اعتبار کسب‌شدهٔ سفارش لغو می‌شود. کیف پول و همهٔ نمایش‌های فروشگاه رایگان‌اند؛ اعلان خودکار پیامکی کش‌بک از امکانات پریمیوم است و در لایت فقط به‌صورت پیش‌نمایش قفل‌شده دیده می‌شود.
+= Where can I get help? =
 
-= با حذف افزونه چه چیزهایی پاک می‌شود؟ =
-
-حذف‌کنندهٔ افزونه جدول‌ها، گزینه‌ها و متادیتای مخصوص نبض را پاک می‌کند، اما سفارش‌ها و داده‌های اصلی ووکامرس یا داده‌هایی را که سرویس خارجی طبق سیاست خودش نگه داشته است حذف نمی‌کند.
-
-= نبض لایت از چه دارایی‌های شخص ثالثی استفاده می‌کند؟ =
-
-فونت Vazirmatn تحت مجوز SIL Open Font License 1.1 همراه افزونه است. آیکن‌های پیشخوان بر پایهٔ Feather Icons و تحت مجوز MIT هستند. انتخاب‌گر تاریخ نیز بخشی از توابع تبدیل تقویم jalaali-js را تحت مجوز MIT استفاده می‌کند. متن کامل مجوزها کنار فایل‌های مربوط قرار دارد.
+Use [Nabz support](https://nabz.business/contact/) for setup and technical help, and submit an account support ticket for purchase, account or privacy requests. The Persian user guide remains available on the Nabz website.
 
 == Screenshots ==
 
-1. صفحهٔ مشتریان و دسته‌بندی RFM با فیلترها، برچسب‌ها و شاخص‌های خرید.
-2. مدیریت پیام‌های تراکنشی و قالب‌های پیام قابل فعال‌سازی برای رویدادهای ووکامرس.
-3. گزارش صف و وضعیت پیام‌ها برای مشاهدهٔ پیام‌های در حال ارسال، تکمیل‌شده و ناموفق.
+1. Customer CRM and RFM segmentation with filters, tags and purchase metrics.
+2. Transactional message settings and supported WooCommerce events.
+3. Queue and delivery logs for queued, completed and failed messages.
 
 == Changelog ==
 
+= 1.4.5 =
+* Prepare the WordPress.org release with English directory documentation while retaining the original Persian readme in source documentation.
+* Escape the wallet top-up icon using the existing restricted SVG allowlist.
+
+= 1.4.4 =
+* Unify Peyda typography across plugin screens, wallets, dialogs and notifications, including Persian digit rendering.
+
+= 1.4.3 =
+* Track SMS short-link clicks in the store while preserving the original destination and retry-stable links.
+* Distinguish real sends from failed or simulated sends and preserve existing data during migration.
+
+= 1.4.2 =
+* Update account connection, six-digit verification, Persian notifications and dialogs.
+* Support custom wallet top-ups and improve message, messenger and account-gated screens.
+
+= 1.4.1 =
+* Synchronize wallet and account balances from one authoritative amount.
+* Bind top-up invoices and payment handoffs to the requesting site and account.
+
+= 1.4.0 =
+* Connect accounts through OTP sign-in and simplify access for the separately activated Premium add-on.
+
+= 1.3.6 =
+* Keep the BusinessAccount bootstrap dependency in the Lite package to prevent activation and upgrade failures.
+
+= 1.3.5 =
+* Count successful SMS sends consistently and show expired Premium license status.
+
+= 1.3.4 =
+* Preserve canonical login and payment handoff destinations when proxies normalize routes.
+
+= 1.3.3 =
+* Restore the previous page after login or registration and reject external redirect destinations.
+
 = 1.3.2 =
-* دامنهٔ ترجمه و مسیر بسته با نام رسمی `nabz-lite` هماهنگ شد.
-* خروجی‌های پویا در همهٔ صفحه‌های مدیریتی و فروشگاهی لایت با escape دیرهنگام و متناسب با context ایمن شدند.
+* Align the package and text domain with the official nabz-lite slug and strengthen contextual output escaping.
 
 = 1.3.1 =
-* فایل‌های CSS و JavaScript پیشخوان به assetهای ایستا و به‌درستی enqueueشده منتقل شدند.
-* اعتبارسنجی درخواست‌ها و escape دیرهنگام در صفحه‌های مدیریتی لایت و کش‌بک تقویت شد.
-* هوک‌ها، عملیات و داده‌های ذخیره‌شده به پیشوند چهارحرفی `nabz_` منتقل شدند و داده‌های نصب‌های قدیمی حفظ شدند.
-* صفحه‌های مدیریتی در صورت نصب پریمیوم بدون اشتراک فعال، ایمن باقی می‌مانند.
-* عملیات پاک‌سازی عمدی پایگاه‌داده مستند شد.
+* Use correctly enqueued static admin assets, strengthen validation and preserve data while migrating legacy prefixes.
 
 = 1.3.0 =
-* نسخهٔ پایه به افزونهٔ رایگان و GPL نبض لایت تبدیل شد.
-* پیاده‌سازی‌های اجرایی پولی، از جمله کنترل‌های ارسال و شرکت حمل، به افزونهٔ جداگانهٔ نبض پریمیوم منتقل شدند.
-* پیش‌نمایش‌های غیرعملیاتی پریمیوم اضافه شد و عملیات پولی در لایت fail-closed باقی ماند.
-* ابزارهای حریم خصوصی وردپرس و فونت Vazirmatn تحت SIL OFL 1.1 اضافه شدند.
-* کش‌بک درصدی رایگان، کیف پول تراکنشی و مدیریت امن بازپرداخت و تلاش مجدد اضافه شد.
+* Separate the free GPL Lite implementation from the Premium runtime, add privacy tools and free transactional cashback.
 
 = 1.1.13 =
-* انتخاب روش ارسال (خودکار، پست، تیپاکس، پیک یا سفارشی) به صفحهٔ سفارش اضافه شد.
-* نام روش سفارشی و لینک رهگیری دلخواه همراه کد رهگیری در پیام ارسال مرسوله پشتیبانی می‌شود.
-* پیام کددار از الگوی تأییدشدهٔ 2144 استفاده می‌کند و تغییرات job صف‌شده را بدون ارسال تکراری به‌روز می‌کند.
+* Add automatic, postal, Tipax, courier and custom shipment methods and tracking details.
 
 = 1.1.12 =
-* فیلدهای ساخت حساب و گذرواژهٔ ووکامرس از پرداخت حذف شدند و مدیریت حساب فقط در اختیار نبض است.
-* در حالت ورود از سبد یا صفحهٔ پرداخت، ایمیل فقط طبق تنظیمات فرم ورود نبض دریافت می‌شود.
-* پرداخت کلاسیک و Checkout Block ایمیل حساب را داخلی و بدون نمایش دوباره به مشتری استفاده می‌کنند.
+* Consolidate account fields and OTP registration with WooCommerce checkout.
 
 = 1.1.11 =
-* مدیر می‌تواند ورود مشتری را هنگام ثبت سفارش، ورود به سبد خرید یا ورود به صفحهٔ پرداخت اجباری کند.
-* گیت ورود از فرم پیامکی موجود استفاده می‌کند، مقصد کاربر را بعد از ورود حفظ می‌کند و پرداخت مهمان را سمت سرور هم می‌بندد.
+* Allow login enforcement at order submission, cart entry or checkout entry.
 
 = 1.1.10 =
-* رابط پیام‌ها و پیام‌رسان‌ها ساده‌تر شد و مدیریت کمپین، مسیر ارسال و هزینه خواناتر نمایش داده می‌شود.
+* Simplify message, messenger and campaign administration.
 
 = 1.1.9 =
-* اتصال، تأیید و مسیریابی در صورت در دسترس‌نبودن فهرست پیام‌رسان یا وضعیت حساب، همیشه به‌صورت fail-closed انجام می‌شود.
-* محدودیت ارسال در دقیقه و روز برای هر شماره در مدیریت پیام‌رسان شفاف شد.
-* تست‌های رگرسیون صف برای ارسال وابسته به حساب به‌روزرسانی شدند.
+* Fail closed when messenger connection or routing is unavailable and clarify delivery limits.
 
 = 1.1.8 =
-* مدیریت متمرکز اتصال و حساب پیام‌رسان با لوگوهای محلی پلتفرم‌ها اضافه شد.
-* مسیریابی ارسال از حساب پیام‌رسان متصل خود فروشگاه اضافه شد.
-* اعتبارهای مجوز از query string حذف و بررسی سلامت اتصال اضافه شد.
+* Add centralized messenger connections, local platform logos and account-based routing.
 
 = 1.1.7 =
-* رتبه‌های نسبی Recency با چرخهٔ خرید مجدد مشتری و فروشگاه سازگار شدند.
-* خریداران تک‌خریدی روی F=1 باقی می‌مانند و رتبه‌های برابر Frequency/Monetary قطعی شدند.
-* اولویت‌بندی بخش مشتریان ارزشمندِ دیرکرده اصلاح و ارزش بازپرداخت‌شده از RFM حذف شد.
+* Improve adaptive RFM scoring, tie handling and refund-aware monetary values.
 
 = 1.1.6 =
-* ارسال کمپین همیشه در دسترس است و دیگر کلید رویداد جداگانه ندارد.
-* jobهای تکمیل‌شده متن نهایی SMS ساخته‌شده در سرور را نگه می‌دارند و نشان می‌دهند.
-* گزارش پیامک هزینهٔ واقعی دریافت‌شده به تومان و شناسهٔ پیام ارائه‌دهنده را نمایش می‌دهد.
+* Preserve final SMS text, provider identifiers and actual delivery costs in logs.
 
 = 1.1.5 =
-* پشتیبانی دقیق از Meta Keyهای فارسی و دارای فاصله برای Digits در کشف، ثبت، شمارش مخاطب و هدف‌گیری کمپین اضافه شد.
-* شناسهٔ داخلی امن برای فرم‌های غیرلاتین اضافه شد، بدون تغییر کلید ذخیره‌شدهٔ user-meta.
-* روشن شد که تغییر نام Digits Meta Key داده‌های قبلی را مهاجرت نمی‌دهد.
+* Improve custom registration fields and metadata compatibility.
 
 = 1.1.4 =
-* ارسال کمپین هدفمند با انتخاب مخاطب، شمارهٔ دستی یا CSV، متغیرهای شخصی‌سازی و گزارش ردیف‌های ناقص اضافه شد.
-* قالب‌های پیام کمپین با امکان ویرایش، حذف و بارگذاری مجدد اضافه شدند.
-* کشف و واردکردن انتخابی مقادیر user-meta موجود هنگام تنظیم Meta Key سفارشی اضافه شد.
-* ذخیرهٔ فیلد ویرایش‌شده و فرم اصلی تنظیمات در پنجرهٔ فیلد سفارشی اصلاح شد.
-* متن فعال/غیرفعال همهٔ کلیدهای تنظیمات بلافاصله بعد از تغییر به‌روز می‌شود.
-* برچسب‌های زندهٔ دسترس‌پذیر و metadata یکسان روشن/خاموش برای همهٔ کلیدها اضافه شد.
-* محدودیت نرخ درخواست و تأیید OTP تقویت و دادهٔ شخصی گزارش‌های امنیتی با fingerprint برگشت‌ناپذیر جایگزین شد.
-* حداقل PHP پشتیبانی‌شده به 7.4 کاهش و ماتریس اعتبارسنجی انتشار هماهنگ شد.
+* Add targeted campaigns, CSV recipients, reusable templates and improved registration-field editing; strengthen OTP rate limits and support PHP 7.4.
 
 = 1.1.3 =
-* نرخ dispatch صف وردپرس به ۶۰ درخواست در دقیقه افزایش یافت.
-* هر تیک Cron می‌تواند تا ۲۵ پیام صف‌شده را در بودجهٔ امن ۲۵ ثانیه ارسال کند.
-* قفل worker مبتنی بر پایگاه‌داده اضافه شد تا Cron، heartbeat پیشخوان و watchdog هم‌زمان صف را تخلیه نکنند.
-* ثبت و خودترمیم رویداد Cron یک‌دقیقه‌ای اصلاح شد.
-* نصب‌های موجود به‌صورت خودکار به نرخ dispatch جدید منتقل می‌شوند.
+* Improve queue throughput, worker locking and one-minute scheduling.
 
 = 1.1.2 =
-* تنظیم اختیاری/اجباری برای هر فیلد ثبت‌نام سفارشی اضافه شد.
-* فیلدهای اجباری هم در رابط ثبت‌نام و هم در اعتبارسنجی سمت سرور اعمال شدند.
-* فیلدهای قدیمی برای سازگاری معکوس اختیاری باقی ماندند.
+* Support optional and required custom registration fields with server-side validation.
 
 = 1.1.1 =
-* جمع RFM ده‌برابری هنگام نمایش سفارش‌های ریالی در فروشگاه تومانی اصلاح شد.
-* هر سفارش با ارز ذخیره‌شدهٔ خودش پیش از محاسبهٔ مجموع و امتیاز پولی نرمال شد.
-* بازسازی پس‌زمینهٔ یک‌باره برای اصلاح مجموع‌های نادرست قبلی اضافه شد.
+* Normalize each order's stored currency before RFM calculation and backfill existing snapshots.
 
 = 1.1.0 =
-* پیامک پیگیری سفارش با تشخیص شرکت/روش و لینک رهگیری برای WooCommerce Shipment Tracking، AST، تاپین/پست، تیپاکس، چاپار و ماهکس اضافه شد.
-* متاباکس رهگیری دستی سازگار با HPOS و صف‌کردن خودکار هنگام ذخیرهٔ رکورد رهگیری اضافه شد.
-* بخش پیشنهادهای هوشمند کمپین در صفحهٔ CRM مشتری پیش‌فرض باز شد.
-* صفحهٔ ورود مجوز وسط‌چین شد و اندازهٔ آن با حفظ محدودیت responsive تنظیم شد.
-* فیلدهای رضایت بازاریابی مشتری و همگام‌سازی آن‌ها از افزونه حذف شدند.
-* پیام‌های مشتری که مدیر فعال می‌کند بدون دروازهٔ رضایت ارسال و صف می‌شوند.
-* jobهای اخیری که فقط به‌دلیل قانون حذف‌شدهٔ marketing_consent_required شکست خورده بودند دوباره صف شدند.
-* فیلدهای ثبت‌نام selectای در user meta اضافه شد.
-* ویرایشگر پنجره‌ای فیلد سفارشی با افزودن گزینه با Enter و کنترل ویرایش/حذف هر گزینه اضافه شد.
-* نبزک، دستیار متحرک پیشخوان با خلاصهٔ روزانه و فعالیت هفت‌روزهٔ فروشگاه اضافه شد.
-* سازگاری مستقیم با Digits از طریق کلیدهای متای مشترک و فیلدهای شمارهٔ متداول اضافه شد.
-* هدف‌گیری کمپین بر اساس پاسخ ثبت‌نام سفارشی با شمارش زندهٔ گزینه‌ها اضافه شد.
-* مخاطب‌های محصول برای اعلان موجودی و محصول اضافه شدند.
-* حساب‌های کارکنان حذف و شماره‌های موبایل نرمال‌شده در ارسال هدفمند یکتا شدند.
+* Add shipment tracking, campaign audiences, custom registration fields and the Nabzak admin assistant.
 
 = 1.0.2 =
-* انتخاب رسانهٔ وردپرس و پیش‌نمایش کامل و وسط‌چین برای تصاویر برند ورود اضافه شد.
-* نام، نام خانوادگی و ایمیل اختیاری شدند و موبایل تنها هویت اجباری ورود باقی ماند.
-* پیش‌نمایش‌های کامل و قفل‌کردن وابستهٔ وضعیت برای تنظیمات CTA پرداخت و ورود اضافه شد.
-* دکمهٔ کپی برای کد تخفیف ساخته‌شدهٔ مشتری احراز‌شده اضافه شد.
-* پشتیبانی مطمئن OTP پرداخت برای پرداخت کلاسیک و Checkout Block اضافه شد.
-* Checkout Block با store پرداخت ووکامرس ادامه می‌دهد، سفارش را تخصیص می‌دهد و پس از ساخت سفارش مشتری را وارد می‌کند.
-* پوشش‌های redirect دائمی با مدیریت چرخهٔ پرداخت و timeout امن جلوگیری شدند.
-* سند کامل معماری امنیت نبض اضافه شد.
+* Improve OTP checkout, registration options, login branding and discount-code copying.
 
 = 1.0.1 =
-* لینک‌های راهنمای contextدار به همهٔ بخش‌های مهم افزونه اضافه شد.
-* مقاله‌های راهنما با برچسب دسترس‌پذیر و focus صفحه‌کلید، ایمن در تب جدید باز می‌شوند.
-* بستهٔ انتشار بازتولیدپذیر و اعتبارسنجی‌شده و خط لولهٔ انتشار GitHub/Nabz اضافه شد.
-* نیازمندی PHP با ماتریس انتشار آزمایش‌شده و پشتیبانی‌شده هماهنگ شد.
+* Add contextual help links and reproducible validated release packaging.
 
 = 1.0.0 =
-* انتشار اولیه.
+* Initial release.
 
 == Upgrade Notice ==
 
-= 1.3.2 =
+= 1.4.5 =
+Includes current account, wallet, click-tracking and typography updates plus the WordPress.org release checks. Existing store records and settings are retained.
 
-هماهنگی text-domain با WordPress.org و تقویت escape خروجی‌ها.
+= 1.3.3 =
+Fix return destinations after login and registration.
+
+= 1.3.2 =
+Align the text domain with WordPress.org and strengthen output escaping.
 
 = 1.3.1 =
-
-تقویت امنیت و سازگاری بستهٔ لایت با استانداردهای WordPress.org.
+Strengthen Lite security and WordPress.org package compatibility.
 
 = 1.3.0 =
-
-نبض اکنون افزونهٔ پایهٔ رایگان است؛ قابلیت‌های پولی در افزونهٔ جداگانهٔ نبض پریمیوم ارائه می‌شوند.
+Nabz is now a free base plugin. Paid features are distributed in the separate Nabz Premium add-on.

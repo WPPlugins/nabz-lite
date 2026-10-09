@@ -201,7 +201,9 @@ final class Frontend {
         $title = (string) $this->option( 'cashback_account_title', [], 'کیف پول کش‌بک' );
 
         if ( ! is_user_logged_in() ) {
-            $login = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'myaccount' ) : wp_login_url( $this->current_url() );
+            $login = function_exists( 'wc_get_page_permalink' )
+                ? add_query_arg( 'redirect_to', $this->current_url(), wc_get_page_permalink( 'myaccount' ) )
+                : wp_login_url( $this->current_url() );
             return '<section class="nbz-cashback-wallet nbz-cashback-wallet--' . esc_attr( $context_class ) . ' nbz-cashback-wallet--guest" role="region" aria-label="کش‌بک فروشگاه">'
                 . '<span class="nbz-cashback-wallet__mark">' . Icons::get( 'gift' ) . '</span>'
                 . '<div class="nbz-cashback-wallet__main"><strong>' . esc_html( $title ) . '</strong><p>' . $copy . '</p><small>برای دیدن موجودی و استفاده از اعتبار وارد حساب شوید.</small></div>'
@@ -280,17 +282,22 @@ final class Frontend {
 
     /** @return array<string,mixed> */
     public function store_api_data(): array {
+        $enabled  = $this->enabled();
         $user_id  = get_current_user_id();
-        $balance  = $user_id > 0 ? $this->balance( $user_id ) : 0;
-        $estimate = $this->estimate_cart();
+        // Keep the disabled state authoritative for Blocks as well as classic
+        // templates. Existing ledger grants remain untouched, but a disabled
+        // program must not advertise a spendable balance or a pending wallet
+        // request through a stale Store API response.
+        $balance  = $enabled && $user_id > 0 ? $this->balance( $user_id ) : 0;
+        $estimate = $enabled ? $this->estimate_cart() : 0;
         return [
-            'enabled'            => $this->enabled(),
-            'percent'            => $this->percent(),
+            'enabled'            => $enabled,
+            'percent'            => $enabled ? $this->percent() : 0,
             'balance_irr'        => $balance,
             'balance_formatted'  => $this->format_plain( $balance ),
             'estimate_irr'       => $estimate,
             'estimate_formatted' => $this->format_plain( $estimate ),
-            'wallet_requested'   => $this->wallet_requested(),
+            'wallet_requested'   => $enabled ? $this->wallet_requested() : false,
         ];
     }
 
@@ -502,12 +509,25 @@ final class Frontend {
         check_admin_referer( 'nabz_cashback_toggle_wallet' );
         $fallback = function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : home_url( '/' );
         if ( ! is_user_logged_in() ) {
-            $login = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'myaccount' ) : wp_login_url( $fallback );
+            $login = function_exists( 'wc_get_page_permalink' )
+                ? add_query_arg( 'redirect_to', $fallback, wc_get_page_permalink( 'myaccount' ) )
+                : wp_login_url( $fallback );
             wp_safe_redirect( $login );
             exit;
         }
         if ( function_exists( 'wc_load_cart' ) && ( ! function_exists( 'WC' ) || ! WC()->session ) ) {
             wc_load_cart();
+        }
+        // The detached classic-checkout form can outlive the admin setting
+        // that rendered it.  Do not let a stale POST re-enable wallet use (or
+        // fire the wallet-toggled action) while the cashback program is off.
+        if ( ! $this->enabled() ) {
+            if ( function_exists( 'wc_add_notice' ) ) {
+                wc_add_notice( 'کش‌بک در حال حاضر فعال نیست.', 'error' );
+            }
+            $redirect = isset( $_POST['redirect_to'] ) ? esc_url_raw( wp_unslash( (string) $_POST['redirect_to'] ) ) : $fallback;
+            wp_safe_redirect( wp_validate_redirect( $redirect, $fallback ) );
+            exit;
         }
         $apply = isset( $_POST['apply'] )
             && '1' === sanitize_text_field( wp_unslash( (string) $_POST['apply'] ) );
@@ -695,7 +715,23 @@ final class Frontend {
         $uri = isset( $_SERVER['REQUEST_URI'] )
             ? esc_url_raw( wp_unslash( (string) $_SERVER['REQUEST_URI'] ) )
             : '/';
-        return home_url( '/' . ltrim( $uri, '/' ) );
+        if ( $uri === '' || $uri[0] !== '/' ) {
+            $uri = '/';
+        }
+
+        $request_path = (string) wp_parse_url( $uri, PHP_URL_PATH );
+        $home_path    = trim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' );
+        if ( $home_path !== '' ) {
+            $prefix = '/' . $home_path;
+            if ( $request_path === $prefix || strpos( $request_path, $prefix . '/' ) === 0 ) {
+                $uri = substr( $uri, strlen( $prefix ) );
+                if ( $uri === '' || $uri[0] !== '/' ) {
+                    $uri = '/' . ltrim( $uri, '/' );
+                }
+            }
+        }
+
+        return home_url( $uri );
     }
 
     /** Read explicitly stored canonical values first, then migration aliases. */
@@ -703,14 +739,22 @@ final class Frontend {
         $stored = get_option( 'nabz_settings', [] );
         if ( is_array( $stored ) ) {
             if ( array_key_exists( $key, $stored ) ) {
-                return $stored[ $key ];
+                return $this->normalize_option_value( $stored[ $key ], $default );
             }
             foreach ( $aliases as $alias ) {
                 if ( array_key_exists( $alias, $stored ) ) {
-                    return $stored[ $alias ];
+                    return $this->normalize_option_value( $stored[ $alias ], $default );
                 }
             }
         }
         return Options::get( $key, $default );
+    }
+
+    /** Keep legacy checkbox values fail-closed in storefront accessors. */
+    private function normalize_option_value( $value, $default ) {
+        if ( ! is_bool( $default ) ) {
+            return $value;
+        }
+        return Options::normalize_boolean( $value, $default );
     }
 }

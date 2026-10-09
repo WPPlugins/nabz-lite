@@ -20,6 +20,7 @@ use Nabz\Crm\Schema as CrmSchema;
 use Nabz\Crm\UserProfile;
 use Nabz\Events\CustomerEvents;
 use Nabz\Events\OrderEvents;
+use Nabz\Auth\BusinessAccount;
 use Nabz\Jobs\Dispatcher;
 use Nabz\Jobs\JobManager;
 use Nabz\Jobs\Schema;
@@ -120,24 +121,12 @@ class Plugin {
         // One-shot migration for installs that miss the analytics table / short-link rewrite.
         $this->maybe_migrate();
 
-        // Existing releases stored the raw license key in wp_options. Exchange it
-        // once for a signed installation binding, then erase the raw key.
-        $this->maybe_bind_legacy_license();
+        Options::remove_legacy_licensing();
 
-        // rest_url() depends on WordPress's rewrite globals, which are not ready
-        // yet while this plugin boots on plugins_loaded. Defer the catch-up
-        // announce until init so the first request after 24 hours cannot fatally
-        // fail before wp-admin renders.
+        // Defer inventory reporting until WordPress finishes its initialization.
         add_action( 'init', function (): void {
-            $this->maybe_daily_license_check();
+            $this->maybe_daily_inventory_sync();
         } );
-
-        // A local boolean is only a UI/performance cache. Without a server-issued
-        // installation token, outbound messaging and Premium stay inert; local
-        // local analysis and CRM continue to work.
-        if ( (string) Options::get( 'installation_token', '' ) === '' ) {
-            Options::set( 'license_active', false );
-        }
 
         add_filter( 'cron_schedules', [ self::class, 'cron_schedules' ] );
         // Self-heal installs upgraded before the custom schedule was registered,
@@ -154,8 +143,8 @@ class Plugin {
         add_action( 'wp_ajax_nopriv_nabz_tick', [ $this, 'handle_tick' ] );
         add_action( 'wp_ajax_nabz_tick', [ $this, 'handle_tick' ] );
 
-        // Daily license refresh.
-        add_action( 'nabz_daily_refresh', [ $this, 'refresh_license' ] );
+        // Daily inventory heartbeat.
+        add_action( 'nabz_daily_refresh', [ $this, 'refresh_inventory' ] );
         add_action( 'nabz_rfm_recompute', [ self::class, 'run_rfm_recompute' ] );
 
         // Optional server-cron endpoint. It uses the same per-install secret as
@@ -175,10 +164,10 @@ class Plugin {
             ] );
         } );
 
-        // Connection/subscription state must never hide or stop the free plugin. Keep the
+        // Account connection state must never hide or stop the free plugin. Keep the
         // throttled verification so an existing installation can reconnect and
         // resume its worker without requiring a second admin action.
-        if ( ! Options::license_active() ) {
+        if ( ! Options::delivery_connected() ) {
             if ( is_admin() ) {
                 $this->maybe_verify();
             }
@@ -191,6 +180,11 @@ class Plugin {
             ( new \Nabz\Admin\Onboarding() )->register();
             ( new UserProfile() )->register();
         }
+
+        // Central Nabz account authentication is available in Lite as well as
+        // Premium. It is deliberately independent of the installation/license
+        // identity, so changing one never silently logs out the other.
+        ( new BusinessAccount( $this->container ) )->register();
 
         // Shared short links must continue resolving for previously sent messages,
         // even when Premium is removed or its subscription expires.
@@ -272,12 +266,12 @@ class Plugin {
             wp_die();
         }
         // Backend heartbeat — keeps the site marked "online" and refreshes cached
-        // license state. Throttled to ~10 min so the per-minute tick stays cheap.
+        // connection settings. Throttled to ~10 min so the per-minute tick stays cheap.
         $this->maybe_heartbeat();
 
-        if ( ! Options::license_active() ) {
+        if ( ! Options::delivery_connected() ) {
             if ( wp_doing_ajax() ) {
-                wp_send_json_success( [ 'ok' => true, 'license_active' => false ] );
+                wp_send_json_success( [ 'ok' => true, 'delivery_connected' => false ] );
             }
             return;
         }
@@ -308,7 +302,7 @@ class Plugin {
 
     private function maybe_migrate(): void {
         $current = (int) Options::get( 'db_version', 0 );
-        if ( $current >= 16 ) return;
+        if ( $current >= 17 ) return;
 
         if ( $current < 11 ) {
             if ( $current < 3 ) {
@@ -397,6 +391,11 @@ class Plugin {
             update_option( 'nabz_flush_rewrite_rules', '1', false );
             Options::set( 'db_version', 16 );
         }
+
+        // v17: associate tracking links with one idempotent send. A pending
+        // link has no sent_at until the backend accepts the actual message.
+        AnalyticsSchema::install();
+        Options::set( 'db_version', 17 );
     }
 
     public static function repair_rfm_currency_units(): void {
@@ -525,20 +524,14 @@ class Plugin {
         $this->daily_refresh_lock_token = null;
     }
 
-    public function refresh_license(): void {
+    public function refresh_inventory(): void {
         /** @var Client $client */
         $client = $this->container->get( Client::class );
-        // announce() registers the remote callback + reports liveness AND returns
-        // the license state, so it supersedes the old validate-only refresh.
+        // Report liveness and package inventory; refresh delivery and wallet settings.
         $client->announce();
     }
 
-    /**
-     * One throttled verification attempt while the site is still unverified.
-     * Lets a license configured directly in the DB activate on the next admin
-     * load without any manual step. Throttled so a wrong/absent license doesn't
-     * hammer the backend on every request; the CircuitBreaker is a further guard.
-     */
+    /** Retry connection telemetry after a transient backend failure. */
     private function maybe_verify(): void {
         if ( (string) Options::get( 'installation_token', '' ) === '' ) {
             return;
@@ -570,34 +563,17 @@ class Plugin {
         $client->announce();
     }
 
-    private function maybe_bind_legacy_license(): void {
-        $raw = trim( (string) Options::get( 'license_key', '' ) );
-        if ( $raw === '' || (string) Options::get( 'installation_token', '' ) !== '' ) {
-            return;
-        }
-        $last = (int) Options::get( 'last_installation_bind_attempt', 0 );
-        if ( ( time() - $last ) < 2 * MINUTE_IN_SECONDS ) {
-            return;
-        }
-        Options::set( 'last_installation_bind_attempt', time() );
-        /** @var Client $client */
-        $client = $this->container->get( Client::class );
-        $resp   = $client->bind_installation( $raw, Client::current_domain() );
-        if ( ! empty( $resp['ok'] ) ) {
-            Options::set( 'license_key', '' );
-        }
-    }
-
     /** Catch up a missed daily cron on the first request after 24 hours. */
-    private function maybe_daily_license_check(): void {
+    private function maybe_daily_inventory_sync(): void {
         if ( (string) Options::get( 'installation_token', '' ) === '' ) {
             return;
         }
-        $last = (int) Options::get( 'last_license_check', 0 );
-        if ( $last > 0 && ( time() - $last ) < DAY_IN_SECONDS ) {
+        $last = (int) Options::get( 'last_inventory_sync', 0 );
+        $changed = (string) Options::get( 'last_inventory_hash', '' ) !== md5( (string) wp_json_encode( Client::inventory() ) );
+        if ( ! $changed && $last > 0 && ( time() - $last ) < DAY_IN_SECONDS ) {
             return;
         }
-        Options::set( 'last_license_check', time() );
+        Options::set( 'last_inventory_sync', time() );
         /** @var Client $client */
         $client = $this->container->get( Client::class );
         $client->announce();

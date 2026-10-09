@@ -3,14 +3,12 @@ namespace Nabz\Product;
 
 defined( 'ABSPATH' ) || exit;
 
-use Nabz\Settings\Options;
-
 /**
  * One authoritative feature catalogue for the base plugin and Premium add-on.
  *
  * The base plugin owns the shared data model and renders every screen. Premium declares
- * that its add-on is present and boots the paid runtime only when the backend
- * also confirms an active subscription for this installation.
+ * that its add-on is active. Marketplace licensing belongs to the encoded
+ * add-on; account authentication and the delivery wallet are independent.
  */
 final class Features {
     public const SMART_CAMPAIGNS     = 'smart_campaigns';
@@ -67,16 +65,14 @@ final class Features {
     }
 
     /**
-     * Premium requires both pieces: the add-on and a server-confirmed account.
-     * Filters may narrow access (for staged rollouts or emergency shutdowns),
-     * but they must never elevate an inactive license into a paid entitlement.
+     * An active Premium add-on grants every paid feature for its lifetime.
+     * Filters may narrow access but cannot unlock features without the add-on.
      */
     public static function premium_active(): bool {
         if ( ! self::addon_loaded() ) {
             return false;
         }
-        $entitled = Options::license_active();
-        return $entitled && (bool) apply_filters( 'nabz_premium_entitled', true );
+        return true;
     }
 
     public static function available( string $feature ): bool {
@@ -105,7 +101,7 @@ final class Features {
             'utm_medium'   => 'wordpress-plugin',
             'utm_campaign' => 'premium-upgrade',
             'feature'      => sanitize_key( $feature ),
-        ], 'https://nabz.business/account' ) . '#purchase';
+        ], 'https://www.rtl-theme.com/' );
 
         return (string) apply_filters( 'nabz_premium_upgrade_url', $url, $feature );
     }

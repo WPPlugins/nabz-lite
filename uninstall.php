@@ -74,6 +74,7 @@ $nabz_post_meta_keys = [
     '_nabz_cashback_expiry_days',
     '_nabz_cashback_eligible_irr',
     '_nabz_cashback_expected_irr',
+    '_nabz_cashback_snapshot_disabled',
     '_nabz_cashback_earned_irr',
     '_nabz_cashback_earn_generation',
     '_nabz_cashback_expires_at',

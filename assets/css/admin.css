@@ -1,30 +1,142 @@
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/PeydaWeb-Thin.woff2") format("woff2");
+  font-weight: 100;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/peydaWeb-extralight.woff2") format("woff2");
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/peydaWeb-light.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/PeydaWeb-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/PeydaWeb-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/PeydaWeb-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/PeydaWeb-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/PeydaWeb-ExtraBold.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/PeydaWeb-Black.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/PeydaWeb-Thin-Digits.woff2") format("woff2");
+  font-weight: 100;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/peydaWeb-extralight-Digits.woff2") format("woff2");
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/peydaWeb-light-Digits.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/PeydaWeb-Regular-Digits.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/PeydaWeb-Medium-Digits.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/PeydaWeb-SemiBold-Digits.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/PeydaWeb-Bold-Digits.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/PeydaWeb-ExtraBold-Digits.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/PeydaWeb-Black-Digits.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+
 /* Nabz — Admin UI
  * تم سیاه و سفید مدرن با فونت پلاک
  * ------------------------------------------------------------------ */
-
-@font-face {
-    font-family: 'Vazirmatn';
-    src: url('../fonts/vazirmatn/Vazirmatn-Variable.woff2') format('woff2');
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'Vazirmatn';
-    src: url('../fonts/vazirmatn/Vazirmatn-Variable.woff2') format('woff2');
-    font-weight: 600;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'Vazirmatn';
-    src: url('../fonts/vazirmatn/Vazirmatn-Variable.woff2') format('woff2');
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-}
 
 /* ============== متغیرها ============== */
 .nabz-wrap {
@@ -55,7 +167,7 @@
 .nabz-wrap,
 .nabz-wrap * {
     box-sizing: border-box;
-    font-family: 'Vazirmatn', 'IRANSans', 'Tahoma', system-ui, -apple-system, sans-serif !important;
+    font-family: 'NabzDigits', 'Peyda', 'IRANSans', 'Tahoma', system-ui, -apple-system, sans-serif !important;
 }
 
 /* استایل آیتم منوی نبض به assets/css/admin-menu.css منتقل شد
@@ -71,23 +183,6 @@
     padding-inline: 24px;
 }
 
-/* License-entry step: size the surface to its content and center it. */
-.nabz-wrap.nabz-wrap--license-entry {
-    width: max-content;
-    max-width: 100%;
-    margin-inline: auto !important;
-}
-
-.nabz-wrap.nabz-wrap--license-entry input.nbz-license-key-input[type="text"] {
-    width: 100%;
-    max-width: none;
-}
-
-.nabz-wrap.nabz-wrap--license-entry input.nbz-license-key-input[type="text"]::placeholder {
-    direction: rtl;
-    text-align: right;
-}
-
 /* WP پیش‌فرض‌ها را مهار می‌کنیم */
 .nabz-wrap .wp-heading-inline,
 .nabz-wrap h1,
@@ -98,6 +193,39 @@
     margin: 0;
     padding: 0;
 }
+
+.nabz-wrap .nbz-account-gate {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    min-height: 400px;
+    padding: 40px 24px;
+    text-align: center;
+    background: linear-gradient(180deg, var(--ss-surface-2), var(--ss-surface));
+}
+
+.nabz-wrap .nbz-account-gate__icon {
+    display: grid;
+    place-items: center;
+    width: 76px;
+    height: 76px;
+    margin-bottom: 6px;
+    border: 1px solid var(--ss-border);
+    border-radius: 50%;
+    background: var(--ss-surface);
+    box-shadow: var(--ss-shadow-sm);
+}
+
+.nabz-wrap .nbz-account-gate__icon .nbz-icon {
+    width: 32px;
+    height: 32px;
+}
+
+.nabz-wrap .nbz-account-gate h2 { font-size: 22px; }
+.nabz-wrap .nbz-account-gate p { margin: 0 0 6px; color: var(--ss-text-2); }
+.nabz-wrap .nbz-account-gate--section { min-height: 280px; }
 
 /* ============== هدر صفحه ============== */
 .ss-header {
@@ -256,7 +384,7 @@
     text-align: right;
 }
 .ss-cust-sel__val strong { font-size: 13px; color: var(--ss-text); }
-.ss-cust-sel__hint { font-size: 11px; color: var(--ss-text-3); font-family: monospace; }
+.ss-cust-sel__hint { font-size: 11px; color: var(--ss-text-3); font-family: 'NabzDigits', monospace; }
 .ss-cust-sel__chevron {
     width: 16px; height: 16px;
     color: var(--ss-text-3);
@@ -272,7 +400,7 @@
     border-radius: 8px;
     box-shadow: 0 10px 30px rgba(0,0,0,.08), 0 4px 10px rgba(0,0,0,.05);
     overflow: hidden;
-    font-family: 'Vazirmatn', 'IRANSans', 'Tahoma', system-ui, sans-serif;
+    font-family: 'NabzDigits', 'Peyda', 'IRANSans', 'Tahoma', system-ui, sans-serif;
     direction: rtl;
 }
 .ss-cust-sel__item {
@@ -285,7 +413,7 @@
     border: none;
     border-bottom: 1px solid #e4e4e7;
     cursor: pointer;
-    font-family: 'Vazirmatn', 'IRANSans', 'Tahoma', system-ui, sans-serif;
+    font-family: 'NabzDigits', 'Peyda', 'IRANSans', 'Tahoma', system-ui, sans-serif;
     text-align: right;
     transition: background 200ms ease;
 }
@@ -300,8 +428,8 @@
     gap: 2px;
     text-align: right;
 }
-.ss-cust-sel__item-body strong { font-size: 13px; color: #0a0a0a; font-family: 'Vazirmatn', 'IRANSans', 'Tahoma', system-ui, sans-serif; }
-.ss-cust-sel__item-hint { font-size: 11px; color: #71717a; font-family: monospace; }
+.ss-cust-sel__item-body strong { font-size: 13px; color: #0a0a0a; font-family: 'NabzDigits', 'Peyda', 'IRANSans', 'Tahoma', system-ui, sans-serif; }
+.ss-cust-sel__item-hint { font-size: 11px; color: #71717a; font-family: 'NabzDigits', monospace; }
 #ss-cust-sel-tip {
     position: absolute;
     z-index: 100000;
@@ -310,7 +438,7 @@
     background: #0a0a0a;
     color: #fff;
     font-size: 12px;
-    font-family: 'Vazirmatn', 'IRANSans', 'Tahoma', system-ui, sans-serif;
+    font-family: 'NabzDigits', 'Peyda', 'IRANSans', 'Tahoma', system-ui, sans-serif;
     line-height: 1.6;
     border-radius: 6px;
     pointer-events: none;
@@ -494,6 +622,50 @@
     height: 22px;
 }
 
+.nbz-wallet-stat__heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.nbz-wallet-stat__heading .ss-stat__label { margin: 0; }
+.nbz-wallet-stat .ss-stat__value { margin-top: 6px; }
+.nbz-wallet-topup {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 32px;
+    margin-inline-start: auto;
+    padding: 4px 9px;
+    border: 1px solid var(--ss-border-2);
+    border-radius: var(--ss-radius-sm);
+    background: var(--ss-surface);
+    color: var(--ss-text);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.nbz-wallet-topup .nbz-icon { width: 14px; height: 14px; }
+.nbz-wallet-topup:hover { background: var(--ss-surface-2); border-color: var(--ss-accent); color: var(--ss-accent); }
+.nbz-wallet-topup:focus-visible { outline: 2px solid var(--ss-accent); outline-offset: 2px; }
+.nbz-wallet-topup { cursor: pointer; font-family: inherit; }
+body.nbz-wallet-modal-open { overflow: hidden; }
+.nbz-wallet-modal .nbz-modal__box { max-width: 520px; }
+.nbz-wallet-domain { color: var(--ss-text); font-weight: 600; text-align: center; overflow-wrap: anywhere; }
+.nbz-wallet-presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 20px 0; }
+.nbz-wallet-presets button { padding: 14px 8px; border: 1px solid var(--ss-border-2); border-radius: var(--ss-radius-sm); background: var(--ss-surface); color: var(--ss-text); cursor: pointer; font: inherit; font-weight: 600; }
+.nbz-wallet-presets button span { font-size: 12px; font-weight: 400; }
+.nbz-wallet-presets button[aria-pressed="true"] { border-color: var(--ss-accent); background: var(--ss-surface-2); color: var(--ss-accent); box-shadow: inset 0 0 0 1px var(--ss-accent); }
+.nbz-wallet-presets button:focus-visible { outline: 2px solid var(--ss-accent); outline-offset: 2px; }
+.nbz-wallet-presets button:disabled { opacity: .5; cursor: default; }
+.nbz-wallet-modal [data-nbz-wallet-submit] { width: 100%; min-height: 42px; justify-content: center; text-align: center; }
+.nbz-wallet-modal .ss-status.is-error { color: var(--ss-danger); }
+
 .ss-stat--success .ss-stat__value {
     color: var(--ss-success);
 }
@@ -561,7 +733,7 @@
     border-radius: 14px;
     box-shadow: 0 16px 40px rgba(0, 0, 0, .16);
     direction: rtl;
-    font-family: 'Vazirmatn', 'IRANSans', 'Tahoma', system-ui, sans-serif;
+    font-family: 'NabzDigits', 'Peyda', 'IRANSans', 'Tahoma', system-ui, sans-serif;
     transform: translateX(-50%) translateY(180%);
     transition: transform .32s cubic-bezier(.4, 0, .2, 1);
 }
@@ -674,7 +846,7 @@
     line-height: 1.5;
     width: 100%;
     max-width: 480px;
-    font-family: 'Vazirmatn', sans-serif !important;
+    font-family: 'NabzDigits', 'Peyda', sans-serif !important;
 }
 
 .nabz-wrap input[type=number] {
@@ -852,7 +1024,7 @@
     text-shadow: none !important;
     cursor: pointer;
     transition: all var(--ss-transition);
-    font-family: 'Vazirmatn', sans-serif !important;
+    font-family: 'NabzDigits', 'Peyda', sans-serif !important;
     min-height: 40px;
     display: inline-flex;
     align-items: center;
@@ -1028,7 +1200,7 @@
     box-shadow: 0 8px 24px rgba(0, 0, 0, .2);
     font-size: 11px;
     font-weight: 600;
-    font-family: 'Vazirmatn', 'IRANSans', 'Tahoma', system-ui, -apple-system, sans-serif !important;
+    font-family: 'NabzDigits', 'Peyda', 'IRANSans', 'Tahoma', system-ui, -apple-system, sans-serif !important;
     line-height: 1.5;
     direction: rtl;
     text-align: right;
@@ -1167,7 +1339,7 @@
     padding: 3px 8px;
     border-radius: 6px;
     font-size: 12px;
-    font-family: 'JetBrains Mono', 'Cascadia Code', 'Vazir', monospace !important;
+    font-family: 'NabzDigits', 'JetBrains Mono', 'Cascadia Code', 'Vazir', monospace !important;
     direction: ltr;
     display: inline-block;
 }
@@ -1177,7 +1349,7 @@
     color: #fff;
     padding: 8px 14px;
     border-radius: var(--ss-radius-sm);
-    font-family: 'JetBrains Mono', monospace !important;
+    font-family: 'NabzDigits', 'JetBrains Mono', monospace !important;
     font-size: 13px;
     direction: ltr;
     display: inline-block;
@@ -1317,34 +1489,6 @@
     border-radius: 9px;
 }
 .nbz-message-preview-button--small .nbz-icon { width: 16px; height: 16px; }
-
-/* ============== Toast کپی ============== */
-.nbz-toast {
-    position: fixed;
-    bottom: 28px;
-    left: 50%;
-    transform: translateX(-50%) translateY(16px);
-    z-index: 100000;
-    direction: rtl;
-    font-family: 'Vazirmatn', 'IRANSans', 'Tahoma', system-ui, sans-serif;
-    font-size: 13px;
-    color: #fff;
-    background: #0a0a0a;
-    padding: 10px 18px;
-    border-radius: 999px;
-    box-shadow: var(--ss-shadow-lg);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--ss-transition), transform var(--ss-transition);
-}
-
-.nbz-toast.is-visible {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-}
-
-.nbz-toast--success { background: #0a7a4a; }
-.nbz-toast--error   { background: #b00020; }
 
 /* ============== تب‌های اطلاعات ============== */
 .ss-info-grid {
@@ -2129,7 +2273,7 @@
     background: #fff;
     box-shadow: 0 12px 34px rgba(0, 0, 0, .16), 0 4px 10px rgba(0, 0, 0, .06);
     color: #18181b;
-    font-family: 'Vazirmatn', 'Tahoma', sans-serif;
+    font-family: 'NabzDigits', 'Peyda', 'Tahoma', sans-serif;
 }
 
 .ss-cta-preview__box.is-right { right: 24px; }
@@ -3226,7 +3370,7 @@ body.nbz-custom-modal-open {
     width: 34px;
     height: 34px;
     flex: none;
-    font-family: Arial, sans-serif;
+    font-family: 'NabzDigits', Arial, sans-serif;
     font-size: 24px;
     line-height: 1;
 }
@@ -4545,7 +4689,7 @@ body.nbz-custom-modal-open {
 #campaign_numbers {
     direction: ltr;
     text-align: left;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+    font-family: 'NabzDigits', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
 }
 .nbz-recipient-stats {
     display: flex;
@@ -4661,7 +4805,7 @@ body.nbz-custom-modal-open {
     background: var(--ss-surface);
     color: var(--ss-text);
     direction: ltr;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-family: 'NabzDigits', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     font-size: 11px;
 }
 .nbz-campaign-data-token:first-child {
@@ -4680,14 +4824,14 @@ body.nbz-custom-modal-open {
     border-radius: 7px;
     background: #0f172a;
     color: #e2e8f0;
-    font: 11px/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font: 11px/1.7 'NabzDigits', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     white-space: pre;
 }
 .nabz-wrap .nbz-campaign-variables .button {
     min-height: 28px;
     padding: 1px 8px;
     direction: ltr;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+    font-family: 'NabzDigits', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
     font-size: 11px;
 }
 .nabz-wrap .nbz-campaign-variables small {
@@ -5620,7 +5764,7 @@ body.nbz-message-preview-modal-open { overflow: hidden; }
     background: transparent;
     border: 0;
     direction: rtl;
-    font-family: 'Vazirmatn', 'IRANSans', 'Tahoma', system-ui, sans-serif;
+    font-family: 'NabzDigits', 'Peyda', 'IRANSans', 'Tahoma', system-ui, sans-serif;
     font-size: 14px;
     line-height: 2;
     text-align: right;
@@ -5677,7 +5821,7 @@ body.nbz-message-preview-modal-open { overflow: hidden; }
     border: 0;
     border-top: 1px solid var(--ss-border);
     direction: rtl;
-    font-family: 'Vazirmatn', 'IRANSans', 'Tahoma', system-ui, sans-serif;
+    font-family: 'NabzDigits', 'Peyda', 'IRANSans', 'Tahoma', system-ui, sans-serif;
     font-size: 12px;
     line-height: 1.9;
 }
@@ -5696,3 +5840,56 @@ body.nbz-message-preview-modal-open { overflow: hidden; }
     .nbz-message-preview-modal__body { padding: 16px; }
     .nbz-message-preview-meta { align-items: flex-start; flex-direction: column; }
 }
+
+/* ── حساب مرکزی نبض ── */
+[data-nbz-account-details][hidden] { display: none !important; }
+.nbz-account-card .ss-card__header { align-items: flex-start; }
+.nbz-account-card[data-authenticated="0"] .ss-card__header { justify-content: center; text-align: center; }
+.nbz-account-card[data-authenticated="0"] .ss-card__title { justify-content: center; }
+.nbz-account-card .ss-card__body { max-width: 720px; margin-inline: auto; }
+.nbz-account-status-card > .ss-card__body { max-width: none; margin-inline: 0; }
+.nbz-account-status-card > .ss-card__body > [data-nbz-account-details] { margin-top: 8px; }
+.nbz-account-status-card .nbz-server-status-card { margin-top: 28px; }
+.nbz-server-status-actions { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
+.nbz-server-status-actions .button { white-space: nowrap; }
+.nbz-server-status-actions form { margin: 0 !important; }
+.nbz-account-login { max-width: 460px; margin-inline: auto; }
+.nbz-account-login[hidden],
+.nbz-account-summary[hidden],
+.nbz-account-otp[hidden],
+.nbz-account-card [hidden] { display: none !important; }
+.nbz-account-summary .ss-status:empty { display: none; }
+.nbz-account-otp { margin: 0; }
+.nbz-account-otp__heading { margin-bottom: 20px; }
+.nbz-account-otp__heading h3 { margin: 0 0 4px !important; font-size: 16px; }
+.nbz-account-otp__heading .ss-field__hint { margin: 0; }
+.nbz-account-otp__mobile { display: flex; align-items: center; gap: 6px; }
+.nbz-account-edit-mobile { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--ss-text-2); cursor: pointer; }
+.nbz-account-edit-mobile .nbz-icon { width: 16px; height: 16px; }
+.nbz-account-edit-mobile:hover { background: var(--ss-surface-2); color: var(--ss-text); }
+.nbz-account-edit-mobile:disabled { opacity: .5; cursor: not-allowed; }
+.nbz-account-edit-mobile:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.nbz-account-otp .nbz-account-code-input { max-width: 260px; font-size: 24px !important; font-weight: 700; letter-spacing: .35em; text-align: center; }
+.nbz-account-otp__resend { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.nbz-account-otp__resend [data-nbz-account-resend-countdown] { color: var(--ss-text-3); font-size: 12px; }
+.nbz-account-phone-value { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.nbz-account-phone-value .nbz-account-logout-button { flex: none; }
+.nbz-account-card .ss-status { min-height: 24px; margin: 12px 0; }
+.nbz-account-login > [data-nbz-account-mobile-form] > .ss-field { margin-bottom: 16px; }
+.nbz-account-card [data-nbz-account-mobile-status]:empty { min-height: 0; margin: 0; }
+.nbz-account-card [data-nbz-account-otp-status]:empty { min-height: 0; margin: 0; }
+.nbz-account-otp > .button-primary { margin-top: 16px; margin-inline-end: max(0px, calc((100% - 420px) / 2)); }
+.nbz-account-card .ss-status.is-error { color: #b42318; }
+.nbz-account-card .ss-status.is-success { color: #137333; }
+.nbz-account-login > form > .button-primary { display: flex; width: max-content; margin-inline-start: auto; }
+.nbz-account-card .button-link { padding: 0; border: 0; background: transparent; color: var(--ss-text-2); cursor: pointer; font: inherit; text-decoration: none; }
+.nbz-account-card .button-link:hover { color: var(--ss-text); }
+.nbz-account-card .button-link:disabled { opacity: .5; cursor: not-allowed; text-decoration: none; }
+.nbz-account-card .ss-input { width: 100%; max-width: 460px; }
+.nbz-inline-spinner { display: none; width: 14px; height: 14px; margin-right: 6px; border: 2px solid currentColor; border-left-color: transparent; border-radius: 50%; vertical-align: -2px; animation: nbz-account-spin .7s linear infinite; }
+.nbz-account-card .is-loading .nbz-inline-spinner { display: inline-block; }
+@keyframes nbz-account-spin { to { transform: rotate(360deg); } }
+body.nbz-account-logout-modal-open { overflow: hidden; }
+.nbz-account-logout-modal__box { max-width: 460px; }
+.nbz-account-logout-modal__actions { display: flex; align-items: center; justify-content: flex-start; gap: 10px; margin-top: 18px; }
+.nbz-account-logout-modal__actions .button-primary { display: inline-flex; align-items: center; }

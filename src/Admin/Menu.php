@@ -11,13 +11,13 @@ use Nabz\Admin\Pages\LicensePage;
 use Nabz\Admin\Pages\LogsPage;
 use Nabz\Admin\Pages\MessagesPage;
 use Nabz\Admin\Pages\MessengersPage;
-use Nabz\Admin\Pages\RegisterPage;
 use Nabz\Admin\Pages\SalesPage;
 use Nabz\Admin\Pages\SmsLoginPage;
 use Nabz\Admin\Pages\WinbackPage;
 use Nabz\Admin\Pages\TimingPage;
 use Nabz\Container;
 use Nabz\Product\Features;
+use Nabz\Support\LogFormatter;
 
 class Menu {
     private Container $c;
@@ -75,7 +75,6 @@ class Menu {
         // runs and the browser is left sitting on /wp-admin/admin-post.php.
         $premium_active = Features::premium_active();
         $license   = new LicensePage( $this->c );
-        $connection = new RegisterPage( $this->c );
         $messages  = $premium_active ? new MessagesPage( $this->c ) : new FreeMessagesPage( $this->c );
         $timing    = $premium_active ? new TimingPage( $this->c ) : null;
         $smslogin  = $premium_active ? new SmsLoginPage( $this->c ) : null;
@@ -85,8 +84,6 @@ class Menu {
         $messengers = $premium_active ? new MessengersPage( $this->c ) : null;
 
         add_action( 'admin_post_nabz_sync_now',      [ $license,  'sync_now' ] );
-        add_action( 'admin_post_nabz_reg_activate_license', [ $connection, 'activate_license' ] );
-        add_action( 'admin_post_nabz_reg_resync',          [ $connection, 'resync' ] );
         add_action( 'admin_post_nabz_save_messages', [ $messages, 'save' ] );
         add_action( 'admin_post_nabz_save_cashback', [ $cashback, 'save' ] );
         add_action( 'admin_post_nabz_save_cashback_sms', [ $cashback, 'save_sms' ] );
@@ -113,6 +110,7 @@ class Menu {
             add_action( 'admin_post_nabz_delete_campaign_template', [ $messages, 'delete_campaign_template' ] );
         }
         add_action( 'admin_post_nabz_rfm_recompute', [ $customers, 'recompute' ] );
+        AccountGate::register();
     }
 
     public function register_pages(): void {
@@ -159,20 +157,20 @@ class Menu {
             PremiumPreview::menu_title( 'بازگشت مشتری', Features::WINBACK_AUTOMATION ),
             $cap,
             'nabz-winback',
-            static function () use ( $winback ): void {
+            AccountGate::page( 'بازگشت مشتری', 'users', static function () use ( $winback ): void {
                 PremiumPreview::render_page( Features::WINBACK_AUTOMATION, $winback ? [ $winback, 'render' ] : null );
-            }
+            } )
         );
-        add_submenu_page( 'nabz', 'مدیریت پیام‌ها',   'مدیریت پیام‌ها',   $cap, 'nabz-messages', [ $messages,  'render' ] );
+        add_submenu_page( 'nabz', 'مدیریت پیام‌ها', 'مدیریت پیام‌ها', $cap, 'nabz-messages', AccountGate::page( 'مدیریت پیام‌ها', 'chat', [ $messages, 'render' ] ) );
         add_submenu_page(
             'nabz',
             'پیام‌رسان‌ها',
             PremiumPreview::menu_title( 'پیام‌رسان‌ها', Features::MESSENGERS ),
             $cap,
             'nabz-messengers',
-            static function () use ( $messengers ): void {
+            AccountGate::page( 'پیام‌رسان‌ها', 'chat', static function () use ( $messengers ): void {
                 PremiumPreview::render_page( Features::MESSENGERS, $messengers ? [ $messengers, 'render' ] : null );
-            }
+            } )
         );
         add_submenu_page(
             'nabz',
@@ -180,9 +178,9 @@ class Menu {
             PremiumPreview::menu_title( 'زمان‌بندی و اتوماسیون', Features::ADVANCED_AUTOMATION ),
             $cap,
             'nabz-timing',
-            static function () use ( $timing ): void {
+            AccountGate::page( 'زمان‌بندی و اتوماسیون', 'clock', static function () use ( $timing ): void {
                 PremiumPreview::render_page( Features::ADVANCED_AUTOMATION, $timing ? [ $timing, 'render' ] : null );
-            }
+            } )
         );
         add_submenu_page(
             'nabz',
@@ -190,9 +188,9 @@ class Menu {
             PremiumPreview::menu_title( 'ورود و پرداخت OTP', Features::SMS_LOGIN ),
             $cap,
             'nabz-login',
-            static function () use ( $smslogin ): void {
+            AccountGate::page( 'ورود و پرداخت OTP', 'smartphone', static function () use ( $smslogin ): void {
                 PremiumPreview::render_page( Features::SMS_LOGIN, $smslogin ? [ $smslogin, 'render' ] : null );
-            }
+            } )
         );
         add_submenu_page( 'nabz', 'گزارش‌ها و لاگ',     'گزارش‌ها و لاگ',     $cap, 'nabz-logs',     [ $logs,      'render' ] );
     }
@@ -228,13 +226,45 @@ class Menu {
             wp_enqueue_media();
         }
         wp_enqueue_style( 'nabz-admin', NABZ_URL . 'assets/css/admin.css', [], self::asset_ver( 'assets/css/admin.css' ) );
+        wp_enqueue_style( 'nabz-confirm-modal', NABZ_URL . 'assets/css/confirm-modal.css', [], self::asset_ver( 'assets/css/confirm-modal.css' ) );
+        wp_enqueue_script( 'nabz-confirm-modal', NABZ_URL . 'assets/js/confirm-modal.js', [], self::asset_ver( 'assets/js/confirm-modal.js' ), true );
+        wp_enqueue_style( 'nabz-toast', NABZ_URL . 'assets/css/toast.css', [], self::asset_ver( 'assets/css/toast.css' ) );
+        wp_enqueue_script( 'nabz-toast', NABZ_URL . 'assets/js/toast.js', [], self::asset_ver( 'assets/js/toast.js' ), true );
+        wp_enqueue_script( 'nabz-admin-toast', NABZ_URL . 'assets/js/admin-toast.js', [ 'nabz-toast' ], self::asset_ver( 'assets/js/admin-toast.js' ), true );
+        $request_error = $_GET['nabz_error'] ?? '';
+        $request_error = is_string( $request_error ) ? trim( sanitize_text_field( rawurldecode( wp_unslash( $request_error ) ) ) ) : '';
+        wp_localize_script( 'nabz-admin-toast', 'NabzAdminToast', [
+            'errorMessage' => $request_error !== '' ? LogFormatter::error( $request_error ) : '',
+        ] );
         $admin_script_url = $premium_active
             ? self::premium_asset_url( 'assets/js/admin.js' )
             : NABZ_URL . 'assets/js/admin-lite.js';
         $admin_script_ver = $premium_active
             ? self::premium_asset_ver( 'assets/js/admin.js' )
             : self::asset_ver( 'assets/js/admin-lite.js' );
-        wp_enqueue_script( 'nabz-admin', $admin_script_url, [], $admin_script_ver, true );
+        wp_enqueue_script( 'nabz-admin', $admin_script_url, [ 'nabz-admin-toast', 'nabz-confirm-modal' ], $admin_script_ver, true );
+        if ( strpos( $hook, 'toplevel_page_nabz' ) !== false ) {
+            wp_enqueue_style( 'nabz-otp-input', NABZ_URL . 'assets/css/otp-input.css', [], self::asset_ver( 'assets/css/otp-input.css' ) );
+            wp_enqueue_script( 'nabz-otp-input', NABZ_URL . 'assets/js/otp-input.js', [], self::asset_ver( 'assets/js/otp-input.js' ), true );
+            wp_enqueue_script(
+                'nabz-account-auth',
+                NABZ_URL . 'assets/js/account-auth.js',
+                [ 'nabz-otp-input', 'nabz-toast' ],
+                self::asset_ver( 'assets/js/account-auth.js' ),
+                true
+            );
+            wp_localize_script( 'nabz-account-auth', 'NabzAccount', [
+                'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+                'nonce'   => \Nabz\Auth\BusinessAccount::nonce(),
+            ] );
+            wp_enqueue_script(
+                'nabz-wallet-topup',
+                NABZ_URL . 'assets/js/wallet-topup.js',
+                [ 'nabz-account-auth' ],
+                self::asset_ver( 'assets/js/wallet-topup.js' ),
+                true
+            );
+        }
         if ( strpos( $hook, 'nabz-customers' ) !== false ) {
             wp_enqueue_script(
                 'nabz-customers',
@@ -275,7 +305,7 @@ class Menu {
             wp_enqueue_script(
                 'nabz-messenger-picker',
                 self::premium_asset_url( 'assets/js/messenger-picker.js' ),
-                [],
+                [ 'nabz-admin-toast', 'nabz-confirm-modal' ],
                 self::premium_asset_ver( 'assets/js/messenger-picker.js' ),
                 true
             );

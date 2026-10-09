@@ -84,6 +84,46 @@ final class LogFormatter {
         return $type !== '' && $label !== $type ? $label : 'پیام سیستمی';
     }
 
+    /** Persian explanation for a known error code; empty for an unknown code. */
+    public static function error_code_message( string $code ): string {
+        $exact = [
+            'connection_invalid'               => 'اعتبار اتصال حساب نامعتبر است؛ دوباره وارد حساب نبض شوید.',
+            'account_connection_required'       => 'برای ارسال پیام ابتدا وارد حساب نبض شوید.',
+            'service_disabled'                  => 'سرویس ارسال این سایت غیرفعال است؛ وضعیت حساب نبض را بررسی کنید.',
+
+            'installation_already_bound'        => 'این سایت به نصب دیگری متصل است؛ ابتدا از پنل نبض انتقال نصب را انجام دهید.',
+            'installation_transfer_required'    => 'برای اتصال این نصب جدید، ابتدا انتقال نصب را در پنل نبض تأیید کنید.',
+            'installation_revoked'              => 'اتصال این نصب در پنل نبض لغو یا به نصب دیگری منتقل شده است.',
+            'installation_not_found'            => 'نصب فعال این افزونه در سرور نبض پیدا نشد یا اطلاعات آن کامل نیست.',
+            'installation_token_invalid'        => 'اعتبار اتصال امن این نصب نامعتبر است؛ دوباره وارد حساب نبض شوید.',
+            'installation_id_invalid'           => 'شناسه این نصب معتبر نیست؛ وضعیت اتصال افزونه را در پنل نبض بررسی کنید.',
+            'installation_key_invalid'          => 'کلید امنیتی این نصب معتبر نیست؛ وضعیت اتصال افزونه را در پنل نبض بررسی کنید.',
+            'installation_mismatch'             => 'هویت نصب فعلی با نصب ثبت‌شده در نبض مطابقت ندارد.',
+            'domain_mismatch'                   => 'دامنه فعلی سایت با دامنه ثبت‌شده در نبض مطابقت ندارد.',
+            'license_inactive'                  => 'مجوز ارسال این سایت فعال نیست؛ وضعیت سرویس را در پنل نبض بررسی کنید.',
+            'license_expired'                   => 'مهلت اعتبار مجوز سرویس این سایت تمام شده است.',
+            'license_revoked'                   => 'مجوز سرویس این سایت لغو شده است.',
+            'license_not_found'                 => 'مجوز سرویس این سایت در نبض پیدا نشد.',
+            'request_signature_invalid'         => 'تأیید امنیتی درخواست ناموفق بود؛ اتصال امن افزونه را بررسی کنید.',
+            'request_expired'                   => 'مهلت اعتبار درخواست تمام شده است؛ ساعت سرور سایت را بررسی کنید و دوباره تلاش کنید.',
+            'request_replayed'                  => 'این درخواست قبلاً پردازش شده است؛ وضعیت عملیات را بررسی کنید.',
+            'request_body_invalid'              => 'اطلاعات درخواست معتبر نیست؛ افزونه را به‌روز کنید و دوباره تلاش کنید.',
+            'no_license'                        => 'سرویس ارسال این سایت هنوز متصل نشده است؛ ابتدا وارد حساب نبض شوید.',
+            'breaker_open'                       => 'ارتباط با سرور موقتاً متوقف شده است؛ کمی بعد دوباره تلاش می‌شود.',
+            'unknown_error'                      => 'خطای نامشخصی رخ داد؛ دوباره تلاش کنید.',
+            'unknown'                            => 'خطای نامشخصی رخ داد.',
+            'array'                              => 'پاسخ نامعتبر از سرویس دریافت شد.',
+            'unknown_job_type'                   => 'نوع کار صف شناخته‌شده نیست.',
+            'license inactive'                   => 'لایسنس غیرفعال است.',
+            'message type not entitled'          => 'این نوع پیام در لایسنس فعال نیست.',
+            'message pattern not registered'     => 'الگوی این پیام روی سرور ثبت نشده است.',
+            'message pattern not approved'       => 'الگوی این پیام هنوز تأیید نشده است.',
+            'insufficient wallet balance'        => 'اعتبار کیف پول برای ارسال کافی نیست.',
+            'retired: legacy rendered SMS payload' => 'این پیام مربوط به ساختار قدیمی صف بود و ارسال نشد.',
+        ];
+        return $exact[ strtolower( trim( $code ) ) ] ?? '';
+    }
+
     /** Turn provider/network output into a short Persian operator message. */
     public static function error( string $error, int $http_status = 0 ): string {
         $error = trim( $error );
@@ -98,21 +138,9 @@ final class LogFormatter {
             return self::http_error( $http_status );
         }
 
-        $exact = [
-            'breaker_open'                       => 'ارتباط با سرور موقتاً متوقف شده است؛ کمی بعد دوباره تلاش می‌شود.',
-            'unknown'                            => 'خطای نامشخصی رخ داد.',
-            'array'                              => 'پاسخ نامعتبر از سرویس دریافت شد.',
-            'unknown_job_type'                   => 'نوع کار صف شناخته‌شده نیست.',
-            'license inactive'                   => 'لایسنس غیرفعال است.',
-            'message type not entitled'          => 'این نوع پیام در لایسنس فعال نیست.',
-            'message pattern not registered'     => 'الگوی این پیام روی سرور ثبت نشده است.',
-            'message pattern not approved'       => 'الگوی این پیام هنوز تأیید نشده است.',
-            'insufficient wallet balance'        => 'اعتبار کیف پول برای ارسال کافی نیست.',
-            'retired: legacy rendered SMS payload' => 'این پیام مربوط به ساختار قدیمی صف بود و ارسال نشد.',
-        ];
-        $exact_key = strtolower( $error );
-        if ( isset( $exact[ $exact_key ] ) ) {
-            return $exact[ $exact_key ];
+        $code_message = self::error_code_message( $error );
+        if ( $code_message !== '' ) {
+            return $code_message;
         }
 
         if ( preg_match( '/(?:cURL error 28|timed?\s*out|timeout)/i', $error ) ) {

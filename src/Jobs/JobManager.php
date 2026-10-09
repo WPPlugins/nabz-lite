@@ -297,6 +297,38 @@ class JobManager {
         return $row;
     }
 
+    /** Add log text without changing job status, timestamps or send identity. */
+    public function record_message_text( int $id, array $entry ): bool {
+        global $wpdb;
+        $message = $entry['message'] ?? '';
+        $source = $entry['source'] ?? '';
+        if ( ! is_string( $message ) || trim( $message ) === '' || ! in_array( $source, [ 'delivery', 'preview' ], true ) ) {
+            return false;
+        }
+        $row = $this->find( $id );
+        $payload = $row ? json_decode( (string) $row['payload'], true ) : null;
+        if ( ! is_array( $payload ) || (string) ( $payload['idempotency_key'] ?? '' ) !== (string) ( $entry['idempotency_key'] ?? '' ) ) {
+            return false;
+        }
+        if ( $source === 'delivery' ) {
+            $delivery = is_array( $payload['delivery'] ?? null ) ? $payload['delivery'] : [];
+            $payload['delivery'] = array_merge( $delivery, [ 'message' => $message ] );
+        } elseif ( \Nabz\Support\MessageText::resolve( $payload )['source'] !== 'delivery' ) {
+            $payload['message_preview'] = [ 'message' => $message ];
+        } else {
+            return false;
+        }
+        $encoded = wp_json_encode( $payload );
+        if ( ! is_string( $encoded ) ) {
+            return false;
+        }
+        // Compare the original payload so a worker's concurrent delivery update
+        // can never be overwritten by a read-only log refresh.
+        return $wpdb->update( $this->table(), [ 'payload' => $encoded ],
+            [ 'id' => $id, 'payload' => $row['payload'] ], [ '%s' ], [ '%d', '%s' ]
+        ) === 1;
+    }
+
     /** Persist the authoritative backend outcome before completing the job. */
     public function complete( int $id, array $result = [] ): void {
         global $wpdb;
@@ -321,6 +353,9 @@ class JobManager {
                     if ( isset( $result[ $key ] ) && is_numeric( $result[ $key ] ) ) {
                         $delivery[ $key ] = (int) $result[ $key ];
                     }
+                }
+                if ( ! empty( $result['simulated'] ) ) {
+                    $delivery['simulated'] = true;
                 }
                 if ( $delivery ) {
                     $payload['delivery'] = $delivery;
@@ -438,16 +473,16 @@ class JobManager {
         );
     }
 
-    /** Permanently stop unsent SMS jobs after an authoritative license rejection. */
-    public function retire_for_inactive_license( string $reason ): int {
+    /** Retire unsent jobs so a new account cannot pay for the previous account’s queue. */
+    public function retire_for_disconnected_account( string $reason ): int {
         global $wpdb;
         $table = $this->table();
-        $error = 'لغو شد: لایسنس نبض غیرفعال است. ' . LogFormatter::error( $reason );
+        $error = 'لغو شد: اتصال حساب نبض قطع شد. ' . LogFormatter::error( $reason );
         return (int) $wpdb->query( $wpdb->prepare(
             "UPDATE {$table}
              SET status='dead', lock_key=NULL, locked_at=NULL,
                  last_error=%s, updated_at=UTC_TIMESTAMP()
-             WHERE job_type='sms_send' AND status IN ('queued','running')",
+             WHERE job_type IN ('sms_send','messenger_send') AND status IN ('queued','running')",
             mb_substr( $error, 0, 1000 )
         ) );
     }

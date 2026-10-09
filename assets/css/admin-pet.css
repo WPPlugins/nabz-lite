@@ -1,19 +1,141 @@
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/PeydaWeb-Thin.woff2") format("woff2");
+  font-weight: 100;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/peydaWeb-extralight.woff2") format("woff2");
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/peydaWeb-light.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/PeydaWeb-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/PeydaWeb-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/PeydaWeb-SemiBold.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/PeydaWeb-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/PeydaWeb-ExtraBold.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Peyda";
+  src: url("../fonts/peyda/PeydaWeb-Black.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/PeydaWeb-Thin-Digits.woff2") format("woff2");
+  font-weight: 100;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/peydaWeb-extralight-Digits.woff2") format("woff2");
+  font-weight: 200;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/peydaWeb-light-Digits.woff2") format("woff2");
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/PeydaWeb-Regular-Digits.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/PeydaWeb-Medium-Digits.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/PeydaWeb-SemiBold-Digits.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/PeydaWeb-Bold-Digits.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/PeydaWeb-ExtraBold-Digits.woff2") format("woff2");
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+@font-face {
+  font-family: "NabzDigits";
+  src: url("../fonts/peyda/PeydaWeb-Black-Digits.woff2") format("woff2");
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
+}
+
 /* «نبضک» — companion and daily-report drawer. Kept independent from admin.css
  * because it also appears on the native WordPress dashboard. */
-@font-face {
-    font-family: 'Vazirmatn';
-    src: url('../fonts/vazirmatn/Vazirmatn-Variable.woff2') format('woff2');
-    font-weight: 400;
-    font-style: normal;
-    font-display: swap;
-}
-@font-face {
-    font-family: 'Vazirmatn';
-    src: url('../fonts/vazirmatn/Vazirmatn-Variable.woff2') format('woff2');
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-}
 body.nbz-pet-panel-open { overflow: hidden; }
 .nbz-pet,
 .nbz-pet-panel {
@@ -24,7 +146,7 @@ body.nbz-pet-panel-open { overflow: hidden; }
     --pet-soft: #f4f4f5;
     --pet-lime: #b9f227;
     --pet-pink: #ff8eaa;
-    font-family: 'Vazirmatn', Tahoma, Arial, sans-serif;
+    font-family: 'NabzDigits', 'Peyda', Tahoma, Arial, sans-serif;
     color: var(--pet-ink);
     box-sizing: border-box;
 }
@@ -164,7 +286,7 @@ body.nbz-pet-panel-open { overflow: hidden; }
     border: 0;
     background: transparent;
     color: #a1a1aa;
-    font: 18px/22px Arial, sans-serif;
+    font: 18px/22px 'NabzDigits', Arial, sans-serif;
     cursor: pointer;
 }
 
@@ -203,7 +325,7 @@ body.nbz-pet-panel-open { overflow: hidden; }
 .nbz-pet-panel__mini .nbz-pet__svg { filter: drop-shadow(0 5px 7px rgba(0,0,0,.35)); }
 .nbz-pet-panel__mini .nbz-pet__shadow { opacity: .2; }
 .nbz-pet-panel__eyebrow { display: block; margin-bottom: 3px; color: var(--pet-lime); font-size: 10px; }
-.nbz-pet-panel__header h2 { margin: 0; color: #fff; font: 700 23px/1.35 'Vazirmatn', Tahoma, sans-serif; }
+.nbz-pet-panel__header h2 { margin: 0; color: #fff; font: 700 23px/1.35 'NabzDigits', 'Peyda', Tahoma, sans-serif; }
 .nbz-pet-panel__header p { margin: 5px 0 0; color: #d4d4d8; font-size: 11px; line-height: 1.7; }
 .nbz-pet-panel__close {
     align-self: start;
@@ -214,7 +336,7 @@ body.nbz-pet-panel-open { overflow: hidden; }
     border-radius: 10px;
     background: #18181b;
     color: #fff;
-    font: 24px/34px Arial, sans-serif;
+    font: 24px/34px 'NabzDigits', Arial, sans-serif;
     cursor: pointer;
 }
 .nbz-pet-panel__body { flex: 1; overflow: auto; padding: 20px 20px 28px; }
@@ -232,7 +354,7 @@ body.nbz-pet-panel-open { overflow: hidden; }
     border-radius: 9px;
     background: #fff;
     color: #3f3f46;
-    font: 10px 'Vazirmatn', Tahoma, sans-serif;
+    font: 10px 'NabzDigits', 'Peyda', Tahoma, sans-serif;
     cursor: pointer;
 }
 .nbz-pet-panel__refresh-icon {
@@ -267,7 +389,7 @@ body.nbz-pet-panel-open { overflow: hidden; }
 .nbz-pet-summary__item--win .nbz-pet-summary__icon { background: #ecfccb; color: #3f6212; }
 .nbz-pet-summary__item--cart .nbz-pet-summary__icon { background: #fff7ed; color: #c2410c; }
 .nbz-pet-tabs { display: flex; gap: 4px; margin: 21px 0 10px; padding: 4px; border-radius: 11px; background: #e9e9ec; }
-.nbz-pet-tabs button { flex: 1; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; color: #71717a; font: 11px 'Vazirmatn', Tahoma, sans-serif; cursor: pointer; }
+.nbz-pet-tabs button { flex: 1; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; color: #71717a; font: 11px 'NabzDigits', 'Peyda', Tahoma, sans-serif; cursor: pointer; }
 .nbz-pet-tabs button[aria-selected="true"] { background: #fff; color: var(--pet-ink); font-weight: 700; box-shadow: 0 1px 4px rgba(15,23,42,.09); }
 .nbz-pet-reports { display: grid; gap: 8px; }
 .nbz-pet-report {

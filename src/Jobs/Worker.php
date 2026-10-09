@@ -28,7 +28,7 @@ class Worker {
     }
 
     public function run( int $max_jobs = 25, int $time_budget_seconds = 25 ): void {
-        if ( ! Options::license_active() || (string) Options::get( 'installation_token', '' ) === '' ) {
+        if ( ! Options::delivery_connected() || (string) Options::get( 'installation_token', '' ) === '' ) {
             return;
         }
         if ( ! $this->jobs->acquire_worker_lock() ) {
@@ -43,7 +43,7 @@ class Worker {
             $min_gap = (int) ceil( 60.0 / $rate );
 
             for ( $i = 0; $i < $max_jobs; $i++ ) {
-                if ( ! Options::license_active() || (string) Options::get( 'installation_token', '' ) === '' ) {
+                if ( ! Options::delivery_connected() || (string) Options::get( 'installation_token', '' ) === '' ) {
                     break;
                 }
                 if ( time() - $started >= $time_budget_seconds ) {
