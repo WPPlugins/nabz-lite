@@ -212,7 +212,7 @@ class CustomersPage {
                 </div>
             </div>
 
-            <?php PremiumPreview::render_section( Features::SMART_CAMPAIGNS ); ?>
+            <?php PremiumPreview::render_section( Features::SMART_CAMPAIGNS, 'customers' ); ?>
 
             <!-- ============== فیلترها: بازه زمانی + تگ + جستجو (آکاردئون) ============== -->
             <?php

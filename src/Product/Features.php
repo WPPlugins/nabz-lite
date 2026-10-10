@@ -101,7 +101,7 @@ final class Features {
             'utm_medium'   => 'wordpress-plugin',
             'utm_campaign' => 'premium-upgrade',
             'feature'      => sanitize_key( $feature ),
-        ], 'https://www.rtl-theme.com/' );
+        ], 'https://nabz.business/wp/' );
 
         return (string) apply_filters( 'nabz_premium_upgrade_url', $url, $feature );
     }

@@ -218,13 +218,13 @@ class Menu {
         if ( ! $is_nabz ) {
             return;
         }
-        $has_premium_addon = Features::addon_loaded();
         $premium_active    = Features::premium_active();
         if ( $premium_active && strpos( $hook, 'nabz-login' ) !== false ) {
             // The login-branding screen uses WordPress' native media modal for
             // its logo/background fields; users never need to paste image URLs.
             wp_enqueue_media();
         }
+        wp_enqueue_script( 'nabz-premium-preview', NABZ_URL . 'assets/js/premium-preview.js', [], self::asset_ver( 'assets/js/premium-preview.js' ), true );
         wp_enqueue_style( 'nabz-admin', NABZ_URL . 'assets/css/admin.css', [], self::asset_ver( 'assets/css/admin.css' ) );
         wp_enqueue_style( 'nabz-confirm-modal', NABZ_URL . 'assets/css/confirm-modal.css', [], self::asset_ver( 'assets/css/confirm-modal.css' ) );
         wp_enqueue_script( 'nabz-confirm-modal', NABZ_URL . 'assets/js/confirm-modal.js', [], self::asset_ver( 'assets/js/confirm-modal.js' ), true );
@@ -243,6 +243,9 @@ class Menu {
             ? self::premium_asset_ver( 'assets/js/admin.js' )
             : self::asset_ver( 'assets/js/admin-lite.js' );
         wp_enqueue_script( 'nabz-admin', $admin_script_url, [ 'nabz-admin-toast', 'nabz-confirm-modal' ], $admin_script_ver, true );
+        if ( strpos( $hook, 'nabz-messages' ) !== false ) {
+            wp_enqueue_script( 'nabz-admin-recipients', NABZ_URL . 'assets/js/admin-recipients.js', [ 'nabz-admin' ], self::asset_ver( 'assets/js/admin-recipients.js' ), true );
+        }
         if ( strpos( $hook, 'toplevel_page_nabz' ) !== false ) {
             wp_enqueue_style( 'nabz-otp-input', NABZ_URL . 'assets/css/otp-input.css', [], self::asset_ver( 'assets/css/otp-input.css' ) );
             wp_enqueue_script( 'nabz-otp-input', NABZ_URL . 'assets/js/otp-input.js', [], self::asset_ver( 'assets/js/otp-input.js' ), true );
@@ -291,7 +294,7 @@ class Menu {
         }
         // Route controls share the messenger visual language on the messages
         // screen; the picker script itself still belongs only to messengers.
-        if ( $has_premium_addon && ( strpos( $hook, 'nabz-messengers' ) !== false || strpos( $hook, 'nabz-messages' ) !== false ) ) {
+        if ( ( strpos( $hook, 'nabz-messengers' ) !== false || strpos( $hook, 'nabz-messages' ) !== false ) ) {
             wp_enqueue_style(
                 'nabz-messengers',
                 self::premium_asset_url( 'assets/css/messengers.css' ),

@@ -118,9 +118,14 @@ class LicensePage {
             <div class="ss-stats">
                 <div class="ss-stat ss-stat--success">
                     <p class="ss-stat__label">نسخهٔ در حال استفاده:</p>
-                    <div class="ss-stat__value">
-                        <?php echo wp_kses( \Nabz\Support\Icons::get( 'yes-alt' ), \Nabz\Support\Icons::allowed_html() ); ?>
-                        <?php echo $premium_active ? 'پریمیوم' : 'لایت'; ?>
+                    <div class="nbz-edition-stat__body">
+                        <div class="ss-stat__value">
+                            <?php echo wp_kses( \Nabz\Support\Icons::get( 'yes-alt' ), \Nabz\Support\Icons::allowed_html() ); ?>
+                            <?php echo $premium_active ? 'پریمیوم' : 'لایت'; ?>
+                        </div>
+                        <?php if ( ! $premium_active ) : ?>
+                            <a class="button button-primary" href="<?php echo esc_url( 'https://nabz.business/wp' ); ?>" target="_blank" rel="noopener noreferrer">خرید پریمیوم</a>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <div class="ss-stat nbz-wallet-stat">
@@ -217,7 +222,7 @@ class LicensePage {
                         <p id="nbz-wallet-description">مبلغ شارژ را انتخاب کنید. فاکتور همین سایت در نبض باز می‌شود و پس از پرداخت، اعتبار به کیف پول متصل آن اضافه می‌شود.</p>
                         <p class="nbz-wallet-domain" dir="ltr"><?php echo esc_html( Client::current_domain() ); ?></p>
                         <div class="nbz-wallet-presets" role="group" aria-label="مبلغ‌های پیشنهادی">
-                            <?php foreach ( [ 10000, 300000, 500000, 1000000 ] as $preset ) : ?>
+                            <?php foreach ( [ 100000, 300000, 500000, 1000000 ] as $preset ) : ?>
                             <button type="button" data-nbz-wallet-preset="<?php echo esc_attr( $preset ); ?>" aria-pressed="false"><?php echo esc_html( number_format_i18n( $preset ) ); ?> <span>تومان</span></button>
                             <?php endforeach; ?>
                         </div>

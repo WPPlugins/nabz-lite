@@ -3,6 +3,7 @@ namespace Nabz\Admin\Pages;
 
 defined( 'ABSPATH' ) || exit;
 
+use Nabz\Admin\AdminRecipients;
 use Nabz\Admin\PremiumPreview;
 use Nabz\Api\Client;
 use Nabz\Container;
@@ -29,17 +30,6 @@ final class FreeMessagesPage {
         $enabled_admin = (array) Options::get( 'enabled_admin_messages', [] );
         $free_types    = array_fill_keys( MessageGroups::free_types(), true );
         $groups        = MessageGroups::groups();
-        foreach ( $groups as $key => $group ) {
-            $groups[ $key ]['types'] = array_values( array_filter(
-                $group['types'],
-                static function ( string $type ) use ( $free_types ): bool {
-                    return isset( $free_types[ $type ] );
-                }
-            ) );
-        }
-        $groups = array_filter( $groups, static function ( array $group ): bool {
-            return ! empty( $group['types'] );
-        } );
 
         $previews = [];
         if ( (string) Options::get( 'installation_token', '' ) !== '' ) {
@@ -51,7 +41,7 @@ final class FreeMessagesPage {
         ?>
         <div class="wrap">
             <hr class="wp-header-end">
-            <div class="nabz-wrap">
+            <div class="nabz-wrap nbz-lite-messages">
                 <div class="ss-header">
                     <div>
                         <h1 class="ss-header__title">
@@ -59,7 +49,7 @@ final class FreeMessagesPage {
                             مدیریت پیام‌ها
                             <?php echo wp_kses( HelpLink::get( 'message-types', 'مدیریت پیام‌ها' ), HelpLink::allowed_html() ); ?>
                         </h1>
-                        <p class="ss-header__subtitle">پیام‌های تراکنشی سفارش و پرداخت را مدیریت کنید. هزینهٔ ارسال از کیف پول سرویس نبض کسر می‌شود.</p>
+                        <p class="ss-header__subtitle">همهٔ رویدادهای پیام را ببینید و پیام‌های رایگان را مدیریت کنید. رویدادهای قفل‌شده با نبض پریمیوم فعال می‌شوند. هزینهٔ ارسال از کیف پول سرویس نبض کسر می‌شود.</p>
                     </div>
                     <span class="ss-header__badge"><?php echo esc_html( number_format_i18n( count( $free_types ) ) ); ?> نوع پیام رایگان</span>
                 </div>
@@ -76,13 +66,13 @@ final class FreeMessagesPage {
 
                     <div class="ss-card">
                         <div class="ss-card__header"><div>
-                            <h2 class="ss-card__title"><?php echo wp_kses( Icons::get( 'email-alt2' ), Icons::allowed_html() ); ?> رویدادهای تراکنشی</h2>
-                            <p class="ss-card__desc">برای هر رویداد مشخص کنید مشتری و در صورت وجود مدیر فروشگاه پیام دریافت کنند یا نه.</p>
+                            <h2 class="ss-card__title"><?php echo wp_kses( Icons::get( 'email-alt2' ), Icons::allowed_html() ); ?> رویدادهای پیام</h2>
+                            <p class="ss-card__desc">برای رویدادهای رایگان، دریافت پیام مشتری و مدیر را تنظیم کنید. کنترل‌های دارای قفل فقط در نبض پریمیوم قابل تغییرند.</p>
                         </div></div>
                         <div class="ss-card__body ss-tabs-wrap">
-                            <div class="ss-tabs" role="tablist">
+                            <div class="ss-tabs" role="tablist" aria-label="دسته‌های رویداد پیام">
                                 <?php $first = true; foreach ( $groups as $key => $group ) : ?>
-                                    <button type="button" class="ss-tab<?php echo $first ? ' is-active' : ''; ?>" data-tab-target="<?php echo esc_attr( $key ); ?>" role="tab" aria-selected="<?php echo $first ? 'true' : 'false'; ?>">
+                                    <button type="button" id="nbz-message-tab-<?php echo esc_attr( $key ); ?>" class="ss-tab<?php echo $first ? ' is-active' : ''; ?>" data-tab-target="<?php echo esc_attr( $key ); ?>" role="tab" aria-controls="nbz-message-panel-<?php echo esc_attr( $key ); ?>" aria-selected="<?php echo $first ? 'true' : 'false'; ?>" tabindex="<?php echo $first ? '0' : '-1'; ?>">
                                         <?php echo wp_kses( Icons::get( (string) $group['icon'] ), Icons::allowed_html() ); ?>
                                         <?php echo esc_html( (string) $group['label'] ); ?>
                                         <span class="ss-tab__count"><?php echo esc_html( number_format_i18n( count( $group['types'] ) ) ); ?></span>
@@ -90,20 +80,23 @@ final class FreeMessagesPage {
                                 <?php $first = false; endforeach; ?>
                             </div>
                             <?php $first = true; foreach ( $groups as $key => $group ) : ?>
-                                <div class="ss-tab-panel<?php echo $first ? ' is-active' : ''; ?>" data-tab-panel="<?php echo esc_attr( $key ); ?>" role="tabpanel">
+                                <div id="nbz-message-panel-<?php echo esc_attr( $key ); ?>" class="ss-tab-panel<?php echo $first ? ' is-active' : ''; ?>" data-tab-panel="<?php echo esc_attr( $key ); ?>" role="tabpanel" aria-labelledby="nbz-message-tab-<?php echo esc_attr( $key ); ?>">
+                                    <?php if ( $key === 'cashback' ) : ?><p class="ss-field__hint">کش‌بک و کیف پول در لایت فعال است. ارسال خودکار پیام‌های این بخش به نبض پریمیوم نیاز دارد.</p><?php endif; ?>
                                     <div class="ss-msg-grid">
                                         <?php foreach ( $group['types'] as $type ) : ?>
-                                            <?php $this->render_event_item( $type, ! empty( $enabled[ $type ] ), ! empty( $enabled_admin[ $type ] ), $previews ); ?>
+                                            <?php $this->render_event_item( $type, ! empty( $enabled[ $type ] ), ! empty( $enabled_admin[ $type ] ), $previews, ! isset( $free_types[ $type ] ) ); ?>
                                         <?php endforeach; ?>
                                     </div>
                                 </div>
                             <?php $first = false; endforeach; ?>
                         </div>
-                        <div class="ss-card__footer"><button type="submit" class="button button-primary"><?php echo wp_kses( Icons::get( 'saved' ), Icons::allowed_html() ); ?> ذخیره تغییرات</button></div>
+                        <div class="ss-card__footer nbz-message-actions">
+                            <button type="submit" class="button button-primary"><?php echo wp_kses( Icons::get( 'saved' ), Icons::allowed_html() ); ?> ذخیره تغییرات</button>
+                            <a href="<?php echo esc_url( Features::upgrade_url() ); ?>" target="_blank" rel="noopener noreferrer">فعال‌سازی رویدادهای قفل‌شده با نبض پریمیوم</a>
+                        </div>
                     </div>
                 </form>
 
-                <?php $this->render_cashback_sms_preview(); ?>
                 <?php PremiumPreview::render_section( Features::MESSENGERS ); ?>
                 <?php PremiumPreview::render_section( Features::SMART_CAMPAIGNS ); ?>
                 <?php $this->render_preview_data( $previews ); ?>
@@ -169,7 +162,6 @@ final class FreeMessagesPage {
     private function render_recipients_card(): void {
         $notify_customers = (bool) Options::get( 'notify_customers_enabled', true );
         $notify_admin     = (bool) Options::get( 'notify_admin_enabled', false );
-        $recipients       = Options::admin_recipients();
         ?>
         <div class="ss-card nbz-acc is-open">
             <div class="ss-card__header nbz-acc__header" role="button" tabindex="0" aria-expanded="true"><div>
@@ -179,13 +171,7 @@ final class FreeMessagesPage {
             <div class="ss-card__body nbz-acc__body">
                 <div class="ss-msg-item"><div class="ss-msg-item__head"><div><h3 class="ss-msg-item__title">ارسال برای مشتریان</h3></div><label class="ss-switch"><input type="checkbox" name="notify_customers_enabled" value="1" <?php checked( $notify_customers ); ?>><span class="ss-switch__label"><?php echo $notify_customers ? 'فعال' : 'غیرفعال'; ?></span></label></div></div>
                 <div class="ss-msg-item"><div class="ss-msg-item__head"><div><h3 class="ss-msg-item__title">ارسال برای مدیران</h3><p class="ss-field__hint">اعلان‌های مدیریتی به شماره‌های زیر ارسال می‌شوند.</p></div><label class="ss-switch"><input type="checkbox" name="notify_admin_enabled" value="1" <?php checked( $notify_admin ); ?>><span class="ss-switch__label"><?php echo $notify_admin ? 'فعال' : 'غیرفعال'; ?></span></label></div>
-                    <div class="nbz-admins" data-admin-list>
-                        <?php foreach ( array_values( $recipients ) as $index => $recipient ) : ?>
-                            <div class="nbz-admin-row" data-admin-row><input type="text" name="admin_recipients[<?php echo (int) $index; ?>][name]" value="<?php echo esc_attr( $recipient['name'] ); ?>" placeholder="نام مدیر"><input type="text" dir="ltr" name="admin_recipients[<?php echo (int) $index; ?>][phone]" value="<?php echo esc_attr( $recipient['phone'] ); ?>" placeholder="09xxxxxxxxx"><button type="button" class="button" data-admin-remove>حذف</button></div>
-                        <?php endforeach; ?>
-                    </div>
-                    <template data-admin-tpl><div class="nbz-admin-row" data-admin-row><input type="text" name="admin_recipients[__i__][name]" placeholder="نام مدیر"><input type="text" dir="ltr" name="admin_recipients[__i__][phone]" placeholder="09xxxxxxxxx"><button type="button" class="button" data-admin-remove>حذف</button></div></template>
-                    <div class="nbz-admin-add" data-admin-next="<?php echo (int) count( $recipients ); ?>"><input type="text" id="nbz-admin-new-name" placeholder="نام مدیر"><input type="text" dir="ltr" id="nbz-admin-new-phone" placeholder="09xxxxxxxxx"><button type="button" class="button" data-admin-add>افزودن مدیر</button></div>
+                    <?php AdminRecipients::render(); ?>
                 </div>
             </div>
         </div>
@@ -193,66 +179,49 @@ final class FreeMessagesPage {
     }
 
     /** @param array<string,array<string,mixed>> $previews */
-    private function render_event_item( string $type, bool $customer_on, bool $admin_on, array $previews ): void {
+    private function render_event_item( string $type, bool $customer_on, bool $admin_on, array $previews, bool $locked ): void {
         $has_admin = MessageGroups::has_admin( $type );
-        ?>
-        <div class="ss-msg-item ss-msg-item--event">
-            <div class="ss-msg-item__head"><div class="ss-msg-item__identity"><h3 class="ss-msg-item__title"><?php echo esc_html( MessageGroups::label( $type ) ); ?></h3>
-                <?php if ( isset( $previews[ $type ] ) ) : ?><button type="button" class="nbz-message-preview-button" data-nbz-message-preview="<?php echo esc_attr( $type ); ?>" title="مشاهده نمونه پیام"><?php echo wp_kses( Icons::get( 'eye' ), Icons::allowed_html() ); ?></button><?php endif; ?>
-            </div><label class="ss-switch"><input type="checkbox" name="enabled[<?php echo esc_attr( $type ); ?>]" value="1" <?php checked( $customer_on ); ?>><span class="ss-switch__label"><?php echo $customer_on ? 'مشتری: فعال' : 'مشتری: غیرفعال'; ?></span></label></div>
-            <?php if ( $has_admin ) : ?><div class="nbz-admin-variant"><label class="ss-switch ss-switch--sm">اعلان مدیر <input type="checkbox" name="enabled_admin[<?php echo esc_attr( $type ); ?>]" value="1" <?php checked( $admin_on ); ?>></label></div><?php endif; ?>
-            <?php if ( $type === 'order_shipped' ) : ?><div class="nbz-admin-variant"><label><input type="checkbox" name="order_tracking_auto_send" value="1" <?php checked( (bool) Options::get( 'order_tracking_auto_send', true ) ); ?>> ارسال خودکار پس از ثبت کد رهگیری</label></div><?php endif; ?>
-        </div>
-        <?php
-    }
-
-    /**
-     * A static Lite-safe preview of Premium cashback notifications.
-     *
-     * This screen is rendered only when the Premium add-on is absent. It does
-     * not fetch provider templates, register switches or submit any paid data.
-     */
-    private function render_cashback_sms_preview(): void {
-        $upgrade = Features::upgrade_url( 'cashback_sms' );
-        $examples = [
+        $label     = MessageGroups::label( $type );
+        $examples  = [
             'cashback_earned'   => '۵٪، معادل ۱۲۰٬۰۰۰ تومان به کیف پولت اضافه شد؛ تا ۱۴۰۵/۰۷/۳۰ فرصت داری استفاده کنی.',
             'cashback_redeemed' => '۸۰٬۰۰۰ تومان از اعتبارت برای این سفارش استفاده شد؛ موجودی جدیدت ۴۰٬۰۰۰ تومان است.',
             'cashback_expiring' => '۱۲۰٬۰۰۰ تومان از اعتبارت به‌زودی منقضی می‌شود؛ همین حالا برای خرید بعدی استفاده کن.',
         ];
         ?>
-        <section class="nbz-premium-preview-section nbz-cashback-sms-preview">
-            <div class="nbz-premium-gate nbz-premium-gate--section" role="note">
-                <span class="nbz-premium-gate__mark" aria-hidden="true">PRO</span>
-                <div class="nbz-premium-gate__copy">
-                    <strong>اعلان پیامکی کش‌بک با نبض پریمیوم</strong>
-                    <span>خودِ کش‌بک و کیف پول در نسخهٔ رایگان فعال است. با نسخهٔ Pro بعد از خرید دقیقاً به مشتری بگویید چند درصد و چه مبلغی به کیف پولش اضافه شده و تا چه تاریخی فرصت استفاده دارد.</span>
-                    <small>نمونهٔ نمایشی: «۵٪، معادل ۱۲۰٬۰۰۰ تومان به کیف پولت اضافه شد؛ تا ۱۴۰۵/۰۷/۳۰ فرصت داری استفاده کنی.» متن واقعی و الگوی تأییدشده فقط از سرویس نبض دریافت می‌شود.</small>
+        <div class="ss-msg-item ss-msg-item--event<?php echo $has_admin ? ' ss-msg-item--has-admin' : ''; ?><?php echo $locked ? ' ss-msg-item--locked' : ''; ?>" data-message-type="<?php echo esc_attr( $type ); ?>">
+            <div class="ss-msg-item__head">
+                <div class="ss-msg-item__identity">
+                    <h3 class="ss-msg-item__title"><?php echo esc_html( $label ); ?></h3>
+                    <?php if ( $locked ) : ?>
+                        <span class="nbz-message-premium-badge"><?php echo wp_kses( Icons::get( 'lock' ), Icons::allowed_html() ); ?> پریمیوم</span>
+                    <?php elseif ( isset( $previews[ $type ] ) ) : ?>
+                        <button type="button" class="nbz-message-preview-button" data-nbz-message-preview="<?php echo esc_attr( $type ); ?>" aria-label="<?php echo esc_attr( 'مشاهده نمونه پیام ' . $label ); ?>" title="مشاهده نمونه پیام"><?php echo wp_kses( Icons::get( 'eye' ), Icons::allowed_html() ); ?></button>
+                    <?php endif; ?>
                 </div>
-                <a class="button button-primary nbz-premium-gate__cta" href="<?php echo esc_url( $upgrade ); ?>" target="_blank" rel="noopener noreferrer">دریافت نبض پریمیوم</a>
+                <label class="ss-switch">
+                    <?php if ( $locked ) : ?>
+                        <input type="checkbox" disabled aria-label="<?php echo esc_attr( $label . ' برای مشتری — نیازمند نبض پریمیوم' ); ?>">
+                    <?php else : ?>
+                        <input type="checkbox" name="enabled[<?php echo esc_attr( $type ); ?>]" value="1" aria-label="<?php echo esc_attr( $label . ' برای مشتری' ); ?>" data-switch-label-on="مشتری: فعال" data-switch-label-off="مشتری: غیرفعال" <?php checked( $customer_on ); ?>>
+                    <?php endif; ?>
+                    <span class="ss-switch__label"><?php echo $locked ? 'قفل در لایت' : ( $customer_on ? 'مشتری: فعال' : 'مشتری: غیرفعال' ); ?></span>
+                </label>
             </div>
-
-            <div class="nbz-premium-preview__surface" inert aria-hidden="true">
-                <div class="ss-card">
-                    <div class="ss-card__header"><div>
-                        <h2 class="ss-card__title"><?php echo wp_kses( Icons::get( 'gift' ), Icons::allowed_html() ); ?> پیام‌های کش‌بک و کیف پول</h2>
-                        <p class="ss-card__desc">سه اتوماسیون پیامکی برای کسب اعتبار، مصرف اعتبار و نزدیک‌شدن تاریخ انقضا</p>
-                    </div><span class="nabz-pro-menu-badge">نمونه نمایشی</span></div>
-                    <div class="ss-card__body">
-                        <div class="ss-msg-grid">
-                            <?php foreach ( $examples as $type => $example ) : ?>
-                                <div class="ss-msg-item ss-msg-item--event">
-                                    <div class="ss-msg-item__head">
-                                        <div class="ss-msg-item__identity"><h3 class="ss-msg-item__title"><?php echo esc_html( MessageGroups::label( $type ) ); ?></h3></div>
-                                        <label class="ss-switch"><input type="checkbox" checked disabled><span class="ss-switch__label">خودکار</span></label>
-                                    </div>
-                                    <p class="ss-field__hint"><?php echo esc_html( $example ); ?></p>
-                                </div>
-                            <?php endforeach; ?>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
+            <?php if ( $has_admin ) : ?>
+                <div class="nbz-admin-variant"><label class="ss-switch ss-switch--sm">
+                    اعلان مدیر
+                    <?php if ( $locked ) : ?>
+                        <input type="checkbox" disabled aria-label="<?php echo esc_attr( $label . ' برای مدیر — نیازمند نبض پریمیوم' ); ?>">
+                        <span class="ss-switch__label">قفل در لایت</span>
+                    <?php else : ?>
+                        <input type="checkbox" name="enabled_admin[<?php echo esc_attr( $type ); ?>]" value="1" aria-label="<?php echo esc_attr( $label . ' برای مدیر' ); ?>" <?php checked( $admin_on ); ?>>
+                    <?php endif; ?>
+                </label></div>
+            <?php endif; ?>
+            <?php if ( $locked && isset( $examples[ $type ] ) ) : ?>
+                <p class="ss-field__hint">نمونهٔ نمایشی: <?php echo esc_html( $examples[ $type ] ); ?></p>
+            <?php endif; ?>
+        </div>
         <?php
     }
 

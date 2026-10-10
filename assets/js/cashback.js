@@ -64,7 +64,7 @@
         });
 
         var cashbackToggle = root.querySelector('[name="cashback_enabled"]');
-        var dependentSections = Array.prototype.slice.call(root.querySelectorAll('[data-nbz-cashback-dependent]'));
+        var dependentSections = Array.prototype.slice.call(root.querySelectorAll('[data-nbz-cashback-dependent]:not([data-nbz-preview-dependent])'));
         var widgetCards = Array.prototype.slice.call(root.querySelectorAll('.nbz-cashback-admin__widget-card'));
 
         function syncSwitchLabels() {

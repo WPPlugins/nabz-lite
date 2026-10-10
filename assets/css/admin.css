@@ -622,6 +622,14 @@
     height: 22px;
 }
 
+.nbz-edition-stat__body {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
 .nbz-wallet-stat__heading {
     display: flex;
     align-items: center;
@@ -1450,6 +1458,37 @@ body.nbz-wallet-modal-open { overflow: hidden; }
 .ss-msg-item__identity code {
     display: inline-block;
     margin-top: 5px;
+}
+
+/* Lite shows the complete event catalogue without enabling paid controls. */
+.nbz-lite-messages .ss-msg-item__identity { flex-wrap: wrap; }
+.nbz-lite-messages .ss-msg-item__head > .ss-switch { flex-shrink: 0; }
+.nbz-lite-messages .ss-msg-item--locked {
+    border-color: #ddd6fe;
+    background: #faf7ff;
+}
+.nbz-message-premium-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    color: #5b21b6;
+    background: #ede9fe;
+    font-size: 11px;
+    font-weight: 700;
+}
+.nbz-message-premium-badge .nbz-icon { width: 14px; height: 14px; }
+.nbz-lite-messages .ss-msg-item--locked .ss-switch,
+.nbz-lite-messages .ss-msg-item--locked input:disabled { cursor: not-allowed; }
+.nbz-lite-messages .ss-msg-item--locked input:disabled { opacity: .55; }
+.nbz-message-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; }
+.nbz-lite-messages .ss-tab:focus-visible { outline: 2px solid #5b21b6; outline-offset: 2px; }
+@media (max-width: 600px) {
+    .nbz-lite-messages .ss-msg-item__head { align-items: flex-start; flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .nbz-lite-messages .ss-tab-panel.is-active { animation: none; }
 }
 
 .nbz-message-preview-button {
@@ -2796,16 +2835,19 @@ body.nbz-wallet-modal-open { overflow: hidden; }
 }
 
 .nbz-admins__empty {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     padding: 14px;
     border: 1px dashed var(--ss-border, #e4e4e7);
     border-radius: 10px;
     color: #71717a;
     font-size: 13px;
-    text-align: center;
+    text-align: start;
 }
 
-.nbz-admin-row,
-.nbz-admin-add {
+.nbz-admin-row {
     display: flex;
     gap: 8px;
     align-items: center;
@@ -2817,18 +2859,32 @@ body.nbz-wallet-modal-open { overflow: hidden; }
     margin: 0;
 }
 
-.nbz-admin-row > input[dir=ltr],
-.nbz-admin-add > input[dir=ltr] {
+.nbz-admin-row > input[dir=ltr] {
     flex: 0 0 180px;
 }
 
-.nbz-admin-row__del {
+.nbz-admin-row__actions {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+}
+
+.nbz-admins .nbz-admin-row__del,
+.nbz-admins .nbz-admin-row__add {
     flex: 0 0 auto;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    color: #b91c1c;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 8px;
 }
+.nbz-admin-row__del { color: #b91c1c; }
+.nbz-admin-row__actions .nbz-icon,
+.nbz-admin-row__add .nbz-icon { width: 20px; height: 20px; }
+.nbz-admin-row [data-admin-add][hidden],
+.nbz-admins__empty[hidden] { display: none; }
 
 .nbz-admin-row__del:hover {
     color: #fff;
@@ -2836,18 +2892,16 @@ body.nbz-wallet-modal-open { overflow: hidden; }
     border-color: #dc2626;
 }
 
-.nbz-admin-add {
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid var(--ss-border, #e4e4e7);
-}
 .notice{
     display: none;
 }
-.nbz-admin-add > input[type=text] {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
+@media (max-width: 600px) {
+    .nbz-admin-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .nbz-admin-row > input[type=text] { grid-column: 1; width: 100%; }
+    .nbz-admin-row__actions { grid-column: 2; grid-row: 1 / span 2; }
 }
 
 /* ============== CRM / RFM (مشتریان و کمپین هدف‌مند) ============== */

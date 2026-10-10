@@ -58,6 +58,10 @@ final class Frontend {
         }
         $css = NABZ_PATH . 'assets/css/cashback.css';
         $js  = NABZ_PATH . 'assets/js/cashback.js';
+        $confirm_css = NABZ_PATH . 'assets/css/confirm-modal.css';
+        $confirm_js  = NABZ_PATH . 'assets/js/confirm-modal.js';
+        wp_enqueue_style( 'nabz-confirm-modal', NABZ_URL . 'assets/css/confirm-modal.css', [], is_readable( $confirm_css ) ? (string) filemtime( $confirm_css ) : NABZ_VERSION );
+        wp_enqueue_script( 'nabz-confirm-modal', NABZ_URL . 'assets/js/confirm-modal.js', [], is_readable( $confirm_js ) ? (string) filemtime( $confirm_js ) : NABZ_VERSION, true );
         wp_enqueue_style(
             'nabz-cashback',
             NABZ_URL . 'assets/css/cashback.css',
@@ -67,7 +71,7 @@ final class Frontend {
         wp_enqueue_script(
             'nabz-cashback',
             NABZ_URL . 'assets/js/cashback.js',
-            [],
+            [ 'nabz-confirm-modal' ],
             is_readable( $js ) ? (string) filemtime( $js ) : NABZ_VERSION,
             true
         );
@@ -466,7 +470,11 @@ final class Frontend {
             return;
         }
         foreach ( [ 'apply' => 1, 'remove' => 0 ] as $name => $apply ) {
-            echo '<form id="nbz-cashback-' . esc_attr( $name ) . '-form" class="nbz-cashback-detached-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+            echo '<form id="nbz-cashback-' . esc_attr( $name ) . '-form" class="nbz-cashback-detached-form" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"';
+            if ( ! $apply ) {
+                echo ' data-nbz-confirm="اعتبار کش‌بک از این سفارش حذف شود؟ موجودی کیف پول شما حفظ می‌شود." data-nbz-confirm-title="حذف اعتبار از سفارش" data-nbz-confirm-button="حذف اعتبار" data-nbz-confirm-danger="true"';
+            }
+            echo '>';
             wp_nonce_field( 'nabz_cashback_toggle_wallet' );
             echo '<input type="hidden" name="action" value="nabz_cashback_toggle_wallet"><input type="hidden" name="apply" value="' . (int) $apply . '"><input type="hidden" name="redirect_to" value="' . esc_url( $this->current_url() ) . '"></form>';
         }

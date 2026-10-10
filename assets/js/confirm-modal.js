@@ -7,6 +7,20 @@
     var active = null;
     var approvedForms = new WeakSet();
     var pendingForms = new WeakSet();
+    var approvedButtons = new WeakSet();
+    var pendingButtons = new WeakSet();
+
+    function confirmationOptions(element) {
+        return {
+            title: element.getAttribute('data-nbz-confirm-title'),
+            confirmText: element.getAttribute('data-nbz-confirm-button'),
+            danger: element.getAttribute('data-nbz-confirm-danger') === 'true'
+        };
+    }
+
+    function unavailable(button) {
+        return !button.isConnected || button.matches(':disabled, [aria-disabled="true"]') || button.closest('[inert]');
+    }
 
     function ensureDialog() {
         if (dialog) return;
@@ -36,6 +50,15 @@
         });
         dialog.addEventListener('keydown', function (event) {
             if (event.key === 'Escape') event.stopPropagation();
+            if (event.key === 'Tab') {
+                // Keep keyboard focus on the two choices, including when this
+                // dialog opens above another editor with its own focus handling.
+                event.preventDefault();
+                event.stopPropagation();
+                var next = document.activeElement === cancel ? accept : cancel;
+                if (document.activeElement !== cancel && document.activeElement !== accept) next = event.shiftKey ? accept : cancel;
+                next.focus();
+            }
         });
         dialog.addEventListener('close', function () {
             var request = active;
@@ -66,6 +89,27 @@
         });
     };
 
+    // Gate local row/image/option deletions before their ordinary click handlers.
+    // Submit buttons are gated by their form below, so they never prompt twice.
+    document.addEventListener('click', function (event) {
+        var button = event.target.closest && event.target.closest('button[type="button"][data-nbz-confirm]');
+        if (!button) return;
+        if (approvedButtons.has(button)) { approvedButtons.delete(button); return; }
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (unavailable(button) || pendingButtons.has(button)) return;
+        pendingButtons.add(button);
+        window.NabzConfirm(button.getAttribute('data-nbz-confirm'), confirmationOptions(button)).then(function (accepted) {
+            if (!accepted || unavailable(button)) return;
+            approvedButtons.add(button);
+            try {
+                button.click();
+            } finally {
+                approvedButtons.delete(button);
+            }
+        }).finally(function () { pendingButtons.delete(button); });
+    }, true);
+
     // Capture before the AJAX/form handlers. Re-submit through the ordinary
     // validation/submit path only after consent, preserving the clicked button.
     document.addEventListener('submit', function (event) {
@@ -77,15 +121,14 @@
         if (pendingForms.has(form)) return;
         pendingForms.add(form);
         var submitter = event.submitter;
-        window.NabzConfirm(form.getAttribute('data-nbz-confirm'), {
-            title: form.getAttribute('data-nbz-confirm-title'),
-            confirmText: form.getAttribute('data-nbz-confirm-button'),
-            danger: form.getAttribute('data-nbz-confirm-danger') === 'true'
-        }).then(function (accepted) {
+        window.NabzConfirm(form.getAttribute('data-nbz-confirm'), confirmationOptions(form)).then(function (accepted) {
             if (!accepted || !form.isConnected) return;
+            // A live cart or replaced UI can disable or move the original button
+            // while the dialog is open. Consent belongs to that original action.
+            if (submitter && (unavailable(submitter) || submitter.form !== form)) return;
             approvedForms.add(form);
             try {
-                form.requestSubmit(submitter && submitter.form === form ? submitter : undefined);
+                form.requestSubmit(submitter || undefined);
             } finally {
                 approvedForms.delete(form);
             }

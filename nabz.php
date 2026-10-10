@@ -3,7 +3,7 @@
  * Plugin Name: نبض لایت (Nabz Lite)
  * Plugin URI:  https://nabz.business/
  * Description: نسخهٔ رایگان نبض برای تحلیل فروش، CRM مشتریان و پیام‌های تراکنشی ووکامرس.
- * Version:     1.4.5
+ * Version:     1.4.6
  * Author:      Ali Beheshti
  * Author URI:  https://abeheshti.ir/
  * Text Domain: nabz-lite
@@ -16,7 +16,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'NABZ_VERSION', '1.4.5' );
+define( 'NABZ_VERSION', '1.4.6' );
 define( 'NABZ_EDITION', 'lite' );
 define( 'NABZ_FILE', __FILE__ );
 define( 'NABZ_PATH', plugin_dir_path( __FILE__ ) );

@@ -5,7 +5,7 @@ Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.4.5
+Stable tag: 1.4.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,7 +22,7 @@ Read the [WordPress product page](https://nabz.business/wp) for features, editio
 * Local sales dashboard and WooCommerce sales metrics.
 * Customer search, filters, tags and RFM segmentation.
 * Cashback and a transactional customer wallet.
-* Optional order, payment, shipment and registration messages.
+* Optional order, payment and registration messages, with all Premium message events shown as locked controls.
 * Local message queue, retries, operational logs and short-link click tracking.
 * WordPress privacy export, erasure and retention tools.
 
@@ -30,7 +30,7 @@ The local CRM, analytics, cashback and customer wallet work without a Nabz accou
 
 = Separate Premium add-on =
 
-Nabz Premium is distributed separately. It provides smart campaigns, customer win-back, abandoned-cart recovery, advanced automation, message attribution, OTP login and checkout verification, messenger delivery and automatic cashback notifications. These executable implementations are not included in the Lite package. Premium preview pages in Lite are static, inert product previews.
+Nabz Premium is distributed separately. It provides shipment messages, smart campaigns, customer win-back, abandoned-cart recovery, advanced automation, message attribution, OTP login and checkout verification, messenger delivery and automatic cashback notifications. These executable implementations are not included in the Lite package. Lite shows the actual Premium settings interface as a read-only preview: controls are disabled, execution and saving are unavailable, and any sample data is labelled.
 
 The separate add-on can connect store-owned accounts on supported messenger platforms, including Bale, Eitaa, Soroush Plus, WhatsApp, Telegram, Rubika and Basalam. Availability depends on the connected service and platform.
 
@@ -83,7 +83,7 @@ Only registered customers earn or spend wallet credit. Failed or cancelled reser
 
 = Why are Premium pages visible? =
 
-They are static previews of the separately distributed product. The Lite ZIP contains no executable implementation of those paid features.
+They show the settings interface of the separately distributed product, with all paid actions and settings locked. You can browse tabs and explanations, and sample data is labelled. The Lite ZIP contains no executable implementation of those paid features.
 
 = What happens when I delete the plugin? =
 
@@ -104,6 +104,14 @@ Use [Nabz support](https://nabz.business/contact/) for setup and technical help,
 3. Queue and delivery logs for queued, completed and failed messages.
 
 == Changelog ==
+
+= 1.4.6 =
+* Show the complete 35-event message catalogue while keeping Premium controls and forged submissions locked.
+* Preview the real Premium settings screens with disabled controls and clearly labelled sample data.
+* Link Premium purchase controls to the Nabz WordPress product page.
+* Add administrator recipients with a plus button on the last row, without a permanent empty input.
+* Confirm deletion and wallet-credit removal in an accessible modal, with cancellation, keyboard focus and protection against repeated clicks.
+* Start wallet top-up presets at 100,000 tomans. Preserve existing settings and records without a new database migration.
 
 = 1.4.5 =
 * Prepare the WordPress.org release with English directory documentation while retaining the original Persian readme in source documentation.
@@ -200,6 +208,9 @@ Use [Nabz support](https://nabz.business/contact/) for setup and technical help,
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.4.6 =
+Adds the complete locked message catalogue, real Premium setting previews and deletion confirmations. Existing account settings, customer records and wallet balances are retained.
 
 = 1.4.5 =
 Includes current account, wallet, click-tracking and typography updates plus the WordPress.org release checks. Existing store records and settings are retained.

@@ -5,11 +5,14 @@ defined( 'ABSPATH' ) || exit;
 
 use Nabz\Product\Features;
 
-/** Render paid screens inside the free base plugin without allowing interaction. */
+/** Render the shared Premium interfaces with only navigation available in Lite. */
 final class PremiumPreview {
     private function __construct() {}
 
     public static function render_page( string $feature, ?callable $renderer = null ): void {
+        if ( ! current_user_can( 'manage_options' ) ) {
+            return;
+        }
         if ( Features::available( $feature ) && $renderer !== null ) {
             $renderer();
             return;
@@ -18,21 +21,27 @@ final class PremiumPreview {
         echo '<div class="wrap nbz-premium-preview-page">';
         echo '<hr class="wp-header-end">';
         self::render_gate( $feature, true );
-        echo '<div class="nbz-premium-preview__surface" inert aria-hidden="true">';
-        self::render_mockup( $feature );
+        echo '<div class="nbz-premium-preview__surface" data-nbz-premium-preview>';
+        ob_start();
+        PremiumPreviewData::render( $feature );
+        // First-party views escape each value; locking changes controls without stripping SVG or static CSS.
+        echo self::lock_markup( (string) ob_get_clean() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped shared view output, never user HTML.
         echo '</div></div>';
     }
 
-    /** Render a non-functional product mockup; no paid implementation is loaded. */
-    public static function render_section( string $feature ): void {
+    /** Render real shared settings without loading paid data providers or handlers. */
+    public static function render_section( string $feature, string $context = '' ): void {
         if ( Features::available( $feature ) ) {
             do_action( 'nabz_render_premium_section_' . sanitize_key( $feature ) );
             return;
         }
         echo '<section class="nbz-premium-preview-section">';
         self::render_gate( $feature, false );
-        echo '<div class="nbz-premium-preview__surface" inert aria-hidden="true">';
-        self::render_mockup( $feature );
+        echo '<div class="nbz-premium-preview__surface" data-nbz-premium-preview>';
+        ob_start();
+        PremiumPreviewData::render( $feature, true, $context );
+        // First-party views escape each value; locking changes controls without stripping SVG or static CSS.
+        echo self::lock_markup( (string) ob_get_clean() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped shared view output, never user HTML.
         echo '</div></section>';
     }
 
@@ -42,13 +51,16 @@ final class PremiumPreview {
         }
         echo '<section class="nbz-premium-preview-section">';
         self::render_gate( $feature, false );
-        echo '<div class="nbz-premium-preview__surface" inert aria-hidden="true">';
+        echo '<div class="nbz-premium-preview__surface" data-nbz-premium-preview>';
+        ob_start();
     }
 
     public static function close_section( string $feature ): void {
         if ( Features::available( $feature ) ) {
             return;
         }
+        // First-party views escape each value; locking changes controls without stripping SVG or static CSS.
+        echo self::lock_markup( (string) ob_get_clean() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped shared view output, never user HTML.
         echo '</div></section>';
     }
 
@@ -92,18 +104,18 @@ final class PremiumPreview {
         $title         = $addon_loaded
             ? 'دسترسی این قابلیت محدود شده است'
             : 'این قابلیت در نبض پریمیوم فعال می‌شود';
-        $button        = $addon_loaded ? 'وضعیت نبض' : 'دریافت نبض پریمیوم';
+        $button        = $addon_loaded ? 'وضعیت نبض' : 'خرید پریمیوم';
         $target_url    = $addon_loaded
             ? admin_url( 'admin.php?page=nabz' )
             : Features::upgrade_url( $feature );
         $modifier      = $page ? ' nbz-premium-gate--page' : ' nbz-premium-gate--section';
         ?>
         <div class="nbz-premium-gate<?php echo esc_attr( $modifier ); ?>" role="note">
-            <span class="nbz-premium-gate__mark" aria-hidden="true">PRO</span>
+            <span class="nbz-premium-gate__mark"><?php echo wp_kses( \Nabz\Support\Icons::get( 'lock' ), \Nabz\Support\Icons::allowed_html() ); ?> پریمیوم</span>
             <div class="nbz-premium-gate__copy">
                 <strong><?php echo esc_html( $title ); ?></strong>
                 <span><b><?php echo esc_html( $meta['label'] ); ?>:</b> <?php echo esc_html( $meta['description'] ); ?></span>
-                <small>رابط کامل قابلیت پایین همین صفحه قابل مشاهده است؛ پس از فعال‌سازی بدون تغییر تنظیمات باز می‌شود.</small>
+                <small>همهٔ تنظیمات قابل مشاهده‌اند؛ تغییر، ذخیره و اجرا در نسخهٔ پریمیوم فعال می‌شود. تب‌ها و توضیحات را می‌توانید مرور کنید.</small>
             </div>
             <a class="button button-primary nbz-premium-gate__cta" href="<?php echo esc_url( $target_url ); ?>"<?php echo $addon_loaded ? '' : ' target="_blank" rel="noopener noreferrer"'; ?>>
                 <?php echo esc_html( $button ); ?>
@@ -112,46 +124,48 @@ final class PremiumPreview {
         <?php
     }
 
-    /** Static HTML only: it demonstrates the product without containing paid logic. */
-    private static function render_mockup( string $feature ): void {
-        $meta = Features::meta( $feature );
-        $cards = [
-            Features::SMART_CAMPAIGNS => [ 'انتخاب مخاطب', 'پیشنهاد هوشمند', 'برآورد هزینه' ],
-            Features::MESSAGE_ANALYTICS => [ 'پیام‌های ارسال‌شده', 'نرخ کلیک', 'تبدیل به سفارش' ],
-            Features::WINBACK_AUTOMATION => [ 'مشتریان در حال بازگشت', 'درآمد بازیافته', 'مراحل دنباله' ],
-            Features::ADVANCED_AUTOMATION => [ 'سبد رهاشده', 'یادآور خرید مجدد', 'هشدارهای مدیر' ],
-            Features::SMS_LOGIN => [ 'ورود با موبایل', 'تأیید پرداخت', 'برندینگ فرم' ],
-            Features::MESSENGERS => [ 'حساب‌های متصل', 'کانال پیش‌فرض', 'مسیر هر پیام' ],
-        ];
-        $items = $cards[ $feature ] ?? [ 'تنظیمات', 'وضعیت اجرا', 'گزارش عملکرد' ];
-        ?>
-        <div class="nabz-wrap nbz-premium-static-mockup">
-            <div class="ss-header">
-                <div>
-                    <h1 class="ss-header__title"><?php echo esc_html( $meta['label'] ); ?></h1>
-                    <p class="ss-header__subtitle"><?php echo esc_html( $meta['description'] ); ?></p>
-                </div>
-                <span class="ss-header__badge">پیش‌نمایش</span>
-            </div>
-            <div class="ss-stats">
-                <?php foreach ( $items as $index => $label ) : ?>
-                    <div class="ss-stat<?php echo $index === 1 ? ' ss-stat--success' : ''; ?>">
-                        <p class="ss-stat__label"><?php echo esc_html( $label ); ?></p>
-                        <div class="ss-stat__value"><?php echo esc_html( $index === 0 ? '۱۲۸' : ( $index === 1 ? '۲۴٪' : '۳ فعال' ) ); ?></div>
-                    </div>
-                <?php endforeach; ?>
-            </div>
-            <div class="ss-card">
-                <div class="ss-card__header"><div><h2 class="ss-card__title">نمای کلی تنظیمات</h2><p class="ss-card__desc">این ماکاپ فقط شکل و کاربرد قابلیت را نشان می‌دهد و هیچ داده‌ای را پردازش یا ذخیره نمی‌کند.</p></div></div>
-                <div class="ss-card__body">
-                    <table class="widefat striped"><tbody>
-                        <?php foreach ( $items as $label ) : ?>
-                            <tr><td><?php echo esc_html( $label ); ?></td><td><span class="button button-small">پیکربندی</span></td></tr>
-                        <?php endforeach; ?>
-                    </tbody></table>
-                </div>
-            </div>
-        </div>
-        <?php
+    /**
+     * These tags are produced by our escaped PHP views, never by user HTML.
+     * Parse only opening controls, respecting quoted attributes (including >).
+     * Native disabled controls work without JS; forms become non-submitting
+     * containers. Keep the existing server entitlement guards independently.
+     */
+    public static function lock_markup( string $html ): string {
+        $html = preg_replace( '~</form\s*>~i', '</div>', $html );
+        return (string) preg_replace_callback(
+            '~<(input|textarea|select|button|a|form|fieldset|div)\b(?:[^>\"\']|\"[^\"]*\"|\'[^\']*\')*>~i',
+            static function ( array $match ): string {
+                $tag = strtolower( $match[1] );
+                $attrs = wp_kses_hair( substr( $match[0], strlen( $match[1] ) + 1, -1 ), wp_allowed_protocols() );
+                if ( $tag === 'div' ) {
+                    unset( $attrs['inert'] );
+                } elseif ( $tag === 'fieldset' ) {
+                    $attrs['disabled'] = [ 'value' => 'disabled' ];
+                    $attrs['data-nbz-preview-dependent'] = [ 'value' => '' ];
+                } elseif ( $tag === 'form' ) {
+                    $tag = 'div';
+                    unset( $attrs['action'], $attrs['method'], $attrs['enctype'], $attrs['onsubmit'] );
+                } elseif ( $tag === 'a' ) {
+                    $classes = ' ' . ( $attrs['class']['value'] ?? '' ) . ' ';
+                    if ( strpos( $classes, ' nbz-help-link ' ) !== false || isset( $attrs['data-nbz-preview-nav'] ) ) {
+                        return $match[0];
+                    }
+                    unset( $attrs['href'], $attrs['target'] );
+                    $attrs['role'] = [ 'value' => 'link' ];
+                    $attrs['tabindex'] = [ 'value' => '-1' ];
+                    $attrs['aria-disabled'] = [ 'value' => 'true' ];
+                } elseif ( $tag !== 'button' || ( ! isset( $attrs['data-tab-target'] ) && ! isset( $attrs['data-campaign-mode'] ) ) ) {
+                    $attrs['disabled'] = [ 'value' => 'disabled' ];
+                    $attrs['aria-disabled'] = [ 'value' => 'true' ];
+                    $attrs['title'] = [ 'value' => 'قفل است — ویژهٔ نبض پریمیوم' ];
+                }
+                $out = '<' . $tag;
+                foreach ( $attrs as $name => $attr ) {
+                    $out .= ' ' . $name . '="' . esc_attr( $attr['value'] ) . '"';
+                }
+                return $out . '>';
+            },
+            $html
+        );
     }
 }
