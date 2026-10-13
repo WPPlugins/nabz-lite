@@ -127,7 +127,7 @@ class MessageGroups {
         return array_values( array_diff( self::all_types(), [ 'campaign' ] ) );
     }
 
-    /** Transactional event switches included in the free base plugin. */
+    /** Transactional and cart-recovery switches included in the free plugin. */
     public static function free_types(): array {
         return [
             'order_processing',
@@ -139,6 +139,11 @@ class MessageGroups {
             'payment_success',
             'payment_failed',
             'user_registered',
+            'order_shipped',
+            'abandoned_cart',
+            'cashback_earned',
+            'cashback_redeemed',
+            'cashback_expiring',
         ];
     }
 

@@ -1,0 +1,37 @@
+.nbz-shipping-method-control {
+    margin: 14px 0 10px;
+    padding-top: 2px;
+    border-top: 1px solid #dcdcde;
+}
+
+.nbz-shipping-method-control__row {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+}
+
+.nbz-shipping-method-control__row select {
+    min-width: 0;
+}
+
+.nbz-shipping-method-control__custom-button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.nbz-shipping-method-control__custom-fields {
+    margin-top: 10px;
+    padding: 1px 10px 6px;
+    border-right: 3px solid #2271b1;
+    background: #f6f7f7;
+}
+
+.nbz-shipping-method-control__custom-fields[hidden] {
+    display: none;
+}
+
+@media (max-width: 782px) {
+    .nbz-shipping-method-control__row {
+        flex-direction: column;
+    }
+}

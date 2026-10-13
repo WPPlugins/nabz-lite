@@ -5,7 +5,7 @@ Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.4.6
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,9 +20,14 @@ Read the [WordPress product page](https://nabz.business/wp) for features, editio
 = Free features =
 
 * Local sales dashboard and WooCommerce sales metrics.
+* Complete real message-send and click analytics, with date and category filters.
 * Customer search, filters, tags and RFM segmentation.
 * Cashback and a transactional customer wallet.
-* Optional order, payment and registration messages, with all Premium message events shown as locked controls.
+* Optional order, payment, shipment and registration messages.
+* Abandoned-cart recovery with configurable delay and signed one-click cart restoration.
+* SMS login, branded login forms, custom registration fields and checkout phone verification.
+* Shipment controls with automatic, Iran Post, Tipax, courier and custom carriers and tracking codes.
+* Automatic earned, redeemed and expiring cashback notifications. Other Premium message events remain locked.
 * Local message queue, retries, operational logs and short-link click tracking.
 * WordPress privacy export, erasure and retention tools.
 
@@ -30,7 +35,7 @@ The local CRM, analytics, cashback and customer wallet work without a Nabz accou
 
 = Separate Premium add-on =
 
-Nabz Premium is distributed separately. It provides shipment messages, smart campaigns, customer win-back, abandoned-cart recovery, advanced automation, message attribution, OTP login and checkout verification, messenger delivery and automatic cashback notifications. These executable implementations are not included in the Lite package. Lite shows the actual Premium settings interface as a read-only preview: controls are disabled, execution and saving are unavailable, and any sample data is labelled.
+Nabz Premium is distributed separately. It provides smart campaigns, customer win-back, advanced automation, message attribution and messenger delivery. These executable implementations are not included in the Lite package. Lite shows the actual Premium settings interface as a preview. Paid controls are disabled, and any sample data is labelled. Cart recovery settings and all login, checkout, shipment and cashback notification settings can be saved and executed in Lite.
 
 The separate add-on can connect store-owned accounts on supported messenger platforms, including Bale, Eitaa, Soroush Plus, WhatsApp, Telegram, Rubika and Basalam. Availability depends on the connected service and platform.
 
@@ -41,6 +46,8 @@ Installing or removing Premium does not disable the free Lite features. To buy P
 The local sales dashboard, CRM, RFM and cashback do not require an external service. Nabz Lite contacts `https://nabz.business` after an administrator explicitly requests OTP sign-in or connects a Nabz account. No message is sent merely by installing the plugin.
 
 Account sign-in sends the administrator's mobile number to request a verification code. Verification sends that number and the entered code. The plugin stores the account session and installation connection token needed for subsequent authenticated requests. The connection identifies the current store and its WooCommerce, Lite and Premium versions.
+
+When SMS login or checkout phone verification is enabled, a customer's explicit request sends their mobile number to the connected service. Verification sends the challenge identifier, entered code and mobile number. The store's existing connection token authenticates these requests; delivery uses the connected account wallet.
 
 Connected-account operations synchronize connection status and wallet balance, retrieve server-owned message previews, create wallet top-up invoices and retrieve delivery logs. Message delivery sends the selected channel, event identifier, recipient mobile number, idempotency identifier and the minimum parameters for the event. These can include customer or store name, order number and total, payment or shipment status, tracking code and related URLs. Nabz renders the final message and passes the necessary recipient and message data to the configured delivery provider.
 
@@ -69,7 +76,7 @@ Yes. Local analytics, segmentation, tags and the customer wallet work without an
 
 = What personal data is stored in WordPress? =
 
-Depending on enabled features, `wp_options` stores connection and message settings, installation/account tokens, administrator recipients and worker state. Plugin-owned tables store queued event payloads, delivery logs, derived RFM/customer snapshots, short-link clicks and cashback transactions. Customer tags are stored in user metadata. WooCommerce order metadata stores cashback and shipment references. The first short-link click may include an IP address and user agent.
+Depending on enabled features, `wp_options` stores connection and message settings, installation/account tokens, administrator recipients and worker state. Plugin-owned tables store queued event payloads, delivery logs, derived RFM/customer snapshots, recoverable cart contents, short-link clicks and cashback transactions. Customer tags and configured registration fields are stored in user metadata. WooCommerce order metadata stores cashback and shipment references. The first short-link click may include an IP address and user agent.
 
 Operational logs older than 90 days are removed. Personal identifiers on old short-link records are anonymized after 90 days. Completed or stopped jobs older than 365 days are removed. WordPress privacy export and erasure cover matching derived customer records. Source WooCommerce orders and records already processed by the external service follow their own lifecycle and are not deleted by those callbacks.
 
@@ -79,11 +86,11 @@ The store administrator chooses which events send messages and is responsible fo
 
 Cashback is store credit earned after a successful purchase and usable on a later purchase. The administrator selects the percentage and expiration period; `0` means no expiration. Eligible value is the discounted product total, excluding shipping and arbitrary fees. Credit already spent does not earn more cashback.
 
-Only registered customers earn or spend wallet credit. Failed or cancelled reservations are released. Partial or full refunds proportionally restore spent credit and reverse the earned cashback. The wallet and storefront displays are free. Automatic SMS cashback notifications belong to Premium and appear as a locked preview in Lite.
+Only registered customers earn or spend wallet credit. Failed or cancelled reservations are released. Partial or full refunds proportionally restore spent credit and reverse the earned cashback. The wallet and storefront displays are free. Automatic SMS cashback notifications are included in Lite; sending uses the connected Nabz account wallet.
 
 = Why are Premium pages visible? =
 
-They show the settings interface of the separately distributed product, with all paid actions and settings locked. You can browse tabs and explanations, and sample data is labelled. The Lite ZIP contains no executable implementation of those paid features.
+They show the settings interface of the separately distributed product. You can browse tabs and explanations. Paid actions remain locked, and sample data is labelled. Login, checkout verification, cart recovery, shipment controls and cashback notifications are free executable features. The Lite ZIP contains no executable implementation of the remaining Premium features.
 
 = What happens when I delete the plugin? =
 
@@ -104,6 +111,15 @@ Use [Nabz support](https://nabz.business/contact/) for setup and technical help,
 3. Queue and delivery logs for queued, completed and failed messages.
 
 == Changelog ==
+
+= 1.5.0 =
+* Move abandoned-cart recovery, SMS login and checkout verification, shipment controls and automatic cashback notifications into Lite.
+* Preserve existing settings, wallets, tracking codes and cart reminders while upgrading.
+* Keep advanced automation, smart campaigns, messenger delivery and win-back locked without Premium.
+
+= 1.4.7 =
+* Show real message-send and click analytics in Lite, with every category selected by default.
+* Enable offline login previews and transient login-method, display-mode and login-box choices; keep paid saving and execution locked.
 
 = 1.4.6 =
 * Show the complete 35-event message catalogue while keeping Premium controls and forged submissions locked.

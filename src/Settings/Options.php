@@ -89,7 +89,7 @@ class Options {
             'cashback_modal_title'             => 'از هر خرید کش‌بک بگیرید',
             'cashback_modal_text'              => 'با تکمیل این خرید، {percent}٪ از مبلغ واجد شرایط به کیف پول شما برمی‌گردد و در خرید بعدی قابل استفاده است.',
             'cashback_modal_button_text'       => 'مشاهده سبد خرید',
-            // Premium may send one reminder this many days before a grant
+            // Lite may send one reminder this many days before a grant
             // expires. The earning/redemption engine itself always stays free.
             'cashback_expiry_reminder_days'    => 3,
 

@@ -380,6 +380,28 @@ class Client {
         return $result;
     }
 
+    /** Customer login OTP uses the connected wallet in both editions. */
+    public function otp_send( string $mobile, string $idempotency_key = '' ): array {
+        $idempotency_key = $idempotency_key !== '' ? $idempotency_key : wp_generate_uuid4();
+        return $this->post( '/api/v1/plugin/otp/send',
+            array_merge( $this->connection_payload(), [ 'mobile' => $mobile ] ),
+            12.0, [ 'Idempotency-Key' => $idempotency_key ] );
+    }
+
+    public function otp_retry( string $challenge_id, string $idempotency_key = '' ): array {
+        $idempotency_key = $idempotency_key !== '' ? $idempotency_key : wp_generate_uuid4();
+        return $this->post( '/api/v1/plugin/otp/retry',
+            array_merge( $this->connection_payload(), [ 'challenge_id' => $challenge_id ] ),
+            12.0, [ 'Idempotency-Key' => $idempotency_key ] );
+    }
+
+    public function otp_verify( string $challenge_id, string $code, string $mobile ): array {
+        return $this->post( '/api/v1/plugin/otp/verify',
+            array_merge( $this->connection_payload(), [
+                'challenge_id' => $challenge_id, 'code' => $code, 'mobile' => $mobile,
+            ] ), 12.0 );
+    }
+
     /** Request a central Nabz OTP without using a site's installation token. */
     public function account_request_otp( string $mobile ): array {
         return $this->post( '/api/v1/auth/otp/request', [ 'mobile' => $mobile ], 12.0 );

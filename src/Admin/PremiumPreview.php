@@ -5,7 +5,7 @@ defined( 'ABSPATH' ) || exit;
 
 use Nabz\Product\Features;
 
-/** Render the shared Premium interfaces with only navigation available in Lite. */
+/** Render shared Premium interfaces as locked previews in Lite. */
 final class PremiumPreview {
     private function __construct() {}
 
@@ -25,7 +25,7 @@ final class PremiumPreview {
         ob_start();
         PremiumPreviewData::render( $feature );
         // First-party views escape each value; locking changes controls without stripping SVG or static CSS.
-        echo self::lock_markup( (string) ob_get_clean() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped shared view output, never user HTML.
+        echo self::lock_markup( (string) ob_get_clean(), $feature === Features::SMS_LOGIN ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped shared view output, never user HTML.
         echo '</div></div>';
     }
 
@@ -130,11 +130,11 @@ final class PremiumPreview {
      * Native disabled controls work without JS; forms become non-submitting
      * containers. Keep the existing server entitlement guards independently.
      */
-    public static function lock_markup( string $html ): string {
+    public static function lock_markup( string $html, bool $interactive_login = false ): string {
         $html = preg_replace( '~</form\s*>~i', '</div>', $html );
         return (string) preg_replace_callback(
             '~<(input|textarea|select|button|a|form|fieldset|div)\b(?:[^>\"\']|\"[^\"]*\"|\'[^\']*\')*>~i',
-            static function ( array $match ): string {
+            static function ( array $match ) use ( $interactive_login ): string {
                 $tag = strtolower( $match[1] );
                 $attrs = wp_kses_hair( substr( $match[0], strlen( $match[1] ) + 1, -1 ), wp_allowed_protocols() );
                 if ( $tag === 'div' ) {
@@ -154,7 +154,13 @@ final class PremiumPreview {
                     $attrs['role'] = [ 'value' => 'link' ];
                     $attrs['tabindex'] = [ 'value' => '-1' ];
                     $attrs['aria-disabled'] = [ 'value' => 'true' ];
-                } elseif ( $tag !== 'button' || ( ! isset( $attrs['data-tab-target'] ) && ! isset( $attrs['data-campaign-mode'] ) ) ) {
+                } elseif ( $interactive_login && $tag === 'input'
+                    && in_array( $attrs['type']['value'] ?? '', [ 'radio', 'checkbox' ], true )
+                    && in_array( $attrs['name']['value'] ?? '', [ 'sms_login_auth_method', 'sms_login_display_mode', 'product_login_cta_enabled', 'product_login_cta_pages[]' ], true )
+                ) {
+                    $attrs['data-nbz-preview-control'] = [ 'value' => '' ];
+                } elseif ( $tag !== 'button' || ( ! isset( $attrs['data-tab-target'] ) && ! isset( $attrs['data-campaign-mode'] )
+                    && ! ( $interactive_login && ( isset( $attrs['data-ss-preview'] ) || isset( $attrs['data-ss-close'] ) || isset( $attrs['data-nbz-demo-tab'] ) ) ) ) ) {
                     $attrs['disabled'] = [ 'value' => 'disabled' ];
                     $attrs['aria-disabled'] = [ 'value' => 'true' ];
                     $attrs['title'] = [ 'value' => 'قفل است — ویژهٔ نبض پریمیوم' ];

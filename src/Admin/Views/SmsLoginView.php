@@ -74,30 +74,41 @@ class SmsLoginView {
         string $url,
         int $attachment_id,
         string $title,
-        string $description
+        string $description,
+        ?string $default_url = null
     ): void {
         $path     = (string) wp_parse_url( $url, PHP_URL_PATH );
         $filename = $path !== '' ? wp_basename( $path ) : '';
+        $preview_url = $url !== '' ? $url : ( $default_url ?? '' );
+        $default_label = 'لوگوی پیش‌فرض سایت';
+        $remove_label = $default_url !== null ? 'بازگشت به لوگوی سایت' : 'حذف تصویر';
+        $confirmation = $default_url !== null
+            ? 'لوگوی انتخابی کنار گذاشته شود و لوگوی سایت به‌صورت خودکار نمایش داده شود؟ فایل در کتابخانهٔ رسانه باقی می‌ماند.'
+            : 'این تصویر از تنظیمات ورود حذف شود؟ فایل در کتابخانهٔ رسانه باقی می‌ماند.';
         ?>
         <div
-            class="nbz-media-picker<?php echo $url !== '' ? ' has-image' : ''; ?>"
+            class="nbz-media-picker<?php echo $preview_url !== '' ? ' has-image' : ''; ?>"
             data-nbz-media-field
             data-media-title="<?php echo esc_attr( $title ); ?>"
             data-media-button="انتخاب این تصویر"
+            <?php if ( $default_url !== null ) : ?>
+                data-nbz-media-default-url="<?php echo esc_url( $default_url ); ?>"
+                data-nbz-media-default-label="<?php echo esc_attr( $default_label ); ?>"
+            <?php endif; ?>
         >
             <input type="hidden" id="<?php echo esc_attr( $url_name ); ?>" name="<?php echo esc_attr( $url_name ); ?>" value="<?php echo esc_attr( $url ); ?>" data-nbz-media-url>
             <input type="hidden" name="<?php echo esc_attr( $id_name ); ?>" value="<?php echo esc_attr( $attachment_id ); ?>" data-nbz-media-id>
 
             <div class="nbz-media-picker__preview" data-nbz-media-preview aria-hidden="true">
-                <img<?php echo $url !== '' ? ' src="' . esc_url( $url ) . '"' : ''; ?> alt="" data-nbz-media-image>
+                <img<?php echo $preview_url !== '' ? ' src="' . esc_url( $preview_url ) . '"' : ''; ?> alt="" data-nbz-media-image>
                 <span data-nbz-media-placeholder>تصویری انتخاب نشده</span>
             </div>
             <div class="nbz-media-picker__content">
-                <strong data-nbz-media-name><?php echo esc_html( $filename !== '' ? $filename : 'انتخاب از رسانه‌های وردپرس' ); ?></strong>
+                <strong data-nbz-media-name><?php echo esc_html( $filename !== '' ? $filename : ( $preview_url !== '' ? $default_label : 'انتخاب از رسانه‌های وردپرس' ) ); ?></strong>
                 <span>فایل را از کتابخانه انتخاب کنید یا همان‌جا بارگذاری کنید.</span>
                 <div class="nbz-media-picker__actions">
                     <button type="button" class="button nbz-media-picker__select" data-nbz-media-select>انتخاب فایل</button>
-                    <button type="button" class="button nbz-media-picker__remove" data-nbz-media-remove data-nbz-confirm="این تصویر از تنظیمات ورود حذف شود؟ فایل در کتابخانهٔ رسانه باقی می‌ماند." data-nbz-confirm-title="حذف تصویر" data-nbz-confirm-button="حذف تصویر" data-nbz-confirm-danger="true" <?php disabled( $url === '' ); ?>>حذف تصویر</button>
+                    <button type="button" class="button nbz-media-picker__remove" data-nbz-media-remove data-nbz-confirm="<?php echo esc_attr( $confirmation ); ?>" data-nbz-confirm-title="<?php echo esc_attr( $remove_label ); ?>" data-nbz-confirm-button="<?php echo esc_attr( $remove_label ); ?>" data-nbz-confirm-danger="true" <?php disabled( $url === '' ); ?>><?php echo esc_html( $remove_label ); ?></button>
                 </div>
             </div>
         </div>
@@ -116,7 +127,9 @@ class SmsLoginView {
         $login_flds= (array) ( $s['sms_login_login_fields']    ?? [] );
         $otp_len   = 4;
         $accent    = (string) ( $s['sms_login_accent_color']   ?? '#0a0a0a' );
-        [ $logo, $logo_id ] = $this->image_setting( $s, 'sms_login_logo_url', 'sms_login_logo_id' );
+        [ $custom_logo, $logo_id ] = $this->image_setting( $s, 'sms_login_logo_url', 'sms_login_logo_id' );
+        $default_logo = \Nabz\Support\LoginLogo::site_url();
+        $logo = \Nabz\Support\LoginLogo::url( $s );
         [ $bg, $bg_id ]     = $this->image_setting( $s, 'sms_login_bg_image_url', 'sms_login_bg_image_id' );
         $title     = (string) ( $s['sms_login_brand_title']    ?? '' );
         $subtitle  = (string) ( $s['sms_login_brand_subtitle'] ?? '' );
@@ -228,19 +241,19 @@ class SmsLoginView {
                     <div class="ss-card__body">
                         <div class="ss-grid-2">
                             <label class="ss-card ss-pick" style="margin:0; padding:16px; cursor:pointer; <?php echo $method === 'otp' ? 'border-color:#0a0a0a;' : ''; ?>">
-                                <input type="radio" name="sms_login_auth_method" value="otp" <?php checked( $method, 'otp' ); ?> style="display:none">
+                                <input type="radio" name="sms_login_auth_method" value="otp" <?php checked( $method, 'otp' ); ?> class="ss-pick__choice">
                                 <button type="button" class="ss-pick__preview" data-ss-preview="auth-otp" title="پیش‌نمایش" aria-label="پیش‌نمایش"><svg class="ss-icon-eye" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
                                 <strong>فقط کد یکبارمصرف (OTP)</strong>
                                 <p class="description" style="margin:6px 0 0">کاربر شماره موبایل خود را وارد می‌کند و با کد پیامکی وارد می‌شود.</p>
                             </label>
                             <label class="ss-card ss-pick" style="margin:0; padding:16px; cursor:pointer; <?php echo $method === 'password' ? 'border-color:#0a0a0a;' : ''; ?>">
-                                <input type="radio" name="sms_login_auth_method" value="password" <?php checked( $method, 'password' ); ?> style="display:none">
+                                <input type="radio" name="sms_login_auth_method" value="password" <?php checked( $method, 'password' ); ?> class="ss-pick__choice">
                                 <button type="button" class="ss-pick__preview" data-ss-preview="auth-password" title="پیش‌نمایش" aria-label="پیش‌نمایش"><svg class="ss-icon-eye" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
                                 <strong>فقط رمز عبور</strong>
                                 <p class="description" style="margin:6px 0 0">کاربر با شماره موبایل و رمز عبور وارد می‌شود.</p>
                             </label>
                             <label class="ss-card ss-pick" style="margin:0; padding:16px; cursor:pointer; <?php echo $method === 'both' ? 'border-color:#0a0a0a;' : ''; ?>">
-                                <input type="radio" name="sms_login_auth_method" value="both" <?php checked( $method, 'both' ); ?> style="display:none">
+                                <input type="radio" name="sms_login_auth_method" value="both" <?php checked( $method, 'both' ); ?> class="ss-pick__choice">
                                 <button type="button" class="ss-pick__preview" data-ss-preview="auth-both" title="پیش‌نمایش" aria-label="پیش‌نمایش"><svg class="ss-icon-eye" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
                                 <strong>هر دو روش (پیشنهادی)</strong>
                                 <p class="description" style="margin:6px 0 0">کاربر می‌تواند بین کد پیامکی و رمز عبور انتخاب کند.</p>
@@ -264,13 +277,13 @@ class SmsLoginView {
                     <div class="ss-card__body">
                         <div class="ss-grid-2">
                             <label class="ss-card ss-pick" style="margin:0; padding:16px; cursor:pointer; <?php echo $display === 'popup' ? 'border-color:#0a0a0a;' : ''; ?>">
-                                <input type="radio" name="sms_login_display_mode" value="popup" <?php checked( $display, 'popup' ); ?> style="display:none">
+                                <input type="radio" name="sms_login_display_mode" value="popup" <?php checked( $display, 'popup' ); ?> class="ss-pick__choice">
                                 <button type="button" class="ss-pick__preview" data-ss-preview="display-popup" title="پیش‌نمایش" aria-label="پیش‌نمایش"><svg class="ss-icon-eye" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
                                 <strong>مدال (پنجره)</strong>
                                 <p class="description" style="margin:6px 0 0">مودال زیبا روی هر صفحه. کلیک روی «حساب کاربری» ووکامرس مودال را باز می‌کند.</p>
                             </label>
                             <label class="ss-card ss-pick" style="margin:0; padding:16px; cursor:pointer; <?php echo $display === 'page' ? 'border-color:#0a0a0a;' : ''; ?>">
-                                <input type="radio" name="sms_login_display_mode" value="page" <?php checked( $display, 'page' ); ?> style="display:none">
+                                <input type="radio" name="sms_login_display_mode" value="page" <?php checked( $display, 'page' ); ?> class="ss-pick__choice">
                                 <button type="button" class="ss-pick__preview" data-ss-preview="display-page" title="پیش‌نمایش" aria-label="پیش‌نمایش"><svg class="ss-icon-eye" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
                                 <strong>صفحه اختصاصی</strong>
                                 <p class="description" style="margin:6px 0 0">صفحه کامل با آدرس <code dir="ltr"><?php echo esc_html( $login_url ); ?></code>. کلیک روی «حساب کاربری» به این صفحه هدایت می‌شود.</p>
@@ -506,10 +519,11 @@ class SmsLoginView {
                                     <?php $this->render_media_picker(
                                         'sms_login_logo_url',
                                         'sms_login_logo_id',
-                                        $logo,
+                                        $custom_logo,
                                         $logo_id,
                                         'انتخاب لوگوی فرم ورود',
-                                        'تصویر PNG یا SVG با پس‌زمینهٔ شفاف پیشنهاد می‌شود.'
+                                        'به‌صورت پیش‌فرض لوگوی اصلی سایت نمایش داده می‌شود؛ اگر موجود نباشد، از آیکون سایت (فاوآیکون) استفاده می‌شود. می‌توانید تصویر دلخواه خود را انتخاب کنید.',
+                                        $default_logo
                                     ); ?>
                                 </td>
                             </tr>
@@ -1053,6 +1067,19 @@ class SmsLoginView {
                     </div>
                 </div>
             </form>
+
+            <?php if ( $preview ) :
+                $sample_labels = \Nabz\Auth\LoginFormView::labels();
+                $sample_fields = [];
+                foreach ( $field_lbl as $field_key => $field_label ) {
+                    $sample_fields[ $field_key ] = [ 'label' => $field_label, 'type' => $field_key === 'email' ? 'email' : 'text', 'autocomplete' => 'off', 'required' => false ];
+                }
+                foreach ( [ 'otp', 'password', 'both' ] as $sample_method ) : ?>
+                    <template data-nbz-login-sample="<?php echo esc_attr( $sample_method ); ?>">
+                        <?php \Nabz\Auth\LoginFormView::render( $logo, $sample_labels, $sample_method, $reg_flds, $sample_fields, true ); ?>
+                    </template>
+                <?php endforeach;
+            endif; ?>
 
             <!-- ============== مودال پیش‌نمایش گزینه‌ها ============== -->
             <div class="ss-preview" hidden>

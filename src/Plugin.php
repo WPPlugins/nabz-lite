@@ -21,6 +21,13 @@ use Nabz\Crm\UserProfile;
 use Nabz\Events\CustomerEvents;
 use Nabz\Events\OrderEvents;
 use Nabz\Auth\BusinessAccount;
+use Nabz\Auth\SmsLogin;
+use Nabz\Auth\CheckoutOtp;
+use Nabz\Events\CartEvents;
+use Nabz\Events\CartLinkController;
+use Nabz\Events\CashbackNotifications;
+use Nabz\Orders\ShipmentNotification;
+use Nabz\Admin\OrderTrackingMetaBox;
 use Nabz\Jobs\Dispatcher;
 use Nabz\Jobs\JobManager;
 use Nabz\Jobs\Schema;
@@ -71,12 +78,13 @@ class Plugin {
         // Customer/RFM refreshes are scheduled as one-shot jobs by the init
         // watchdog below. A recurring event here made low-traffic stores depend
         // on an unreliable WP-Cron cadence and could overlap a manual rebuild.
-        // The base plugin owns the shared analytics redirect. Premium registers its login
-        // and cart-recovery rewrites from the add-on activation hook.
+        // Lite owns short links, customer login and cart recovery.
         add_rewrite_rule( '^ss/([a-zA-Z0-9]{4,12})/?$', 'index.php?nabz_track=$matches[1]', 'top' );
         if ( method_exists( CashbackFrontend::class, 'add_account_endpoint' ) ) {
             CashbackFrontend::add_account_endpoint();
         }
+        ( new SmsLogin( self::instance()->container() ) )->add_rewrite();
+        ( new CartLinkController() )->add_rewrite();
         do_action( 'nabz_lite_activation_rewrites' );
         flush_rewrite_rules( false );
         delete_option( 'nabz_flush_rewrite_rules' );
@@ -196,6 +204,22 @@ class Plugin {
         // is active; local CRM remains useful without that connection.
         ( new OrderEvents( $this->container ) )->register();
         ( new CustomerEvents( $this->container ) )->register();
+        ( new SmsLogin( $this->container ) )->register();
+        ( new CheckoutOtp( $this->container ) )->register();
+        ( new CartLinkController() )->register();
+        ( new CartEvents( $this->container ) )->register();
+        ( new CashbackNotifications( $this->container ) )->register();
+        $this->container->set( ShipmentNotification::class, static function ( Container $container ): ShipmentNotification {
+            return new ShipmentNotification( $container );
+        } );
+        $shipments = $this->container->get( ShipmentNotification::class );
+        $shipments->register();
+        add_action( 'nabz_order_shipped', static function ( $order ) use ( $shipments ): void {
+            $shipments->queue( $order, 'status' );
+        } );
+        if ( is_admin() ) {
+            ( new OrderTrackingMetaBox( $this->container ) )->register();
+        }
         // Cashback earning, expiry, wallet redemption and all storefront
         // surfaces belong to Lite and never depend on a Nabz account/license.
         $cashback_service = $this->container->get( CashbackService::class );
@@ -302,7 +326,7 @@ class Plugin {
 
     private function maybe_migrate(): void {
         $current = (int) Options::get( 'db_version', 0 );
-        if ( $current >= 17 ) return;
+        if ( $current >= 18 ) return;
 
         if ( $current < 11 ) {
             if ( $current < 3 ) {
@@ -394,8 +418,16 @@ class Plugin {
 
         // v17: associate tracking links with one idempotent send. A pending
         // link has no sent_at until the backend accepts the actual message.
-        AnalyticsSchema::install();
-        Options::set( 'db_version', 17 );
+        if ( $current < 17 ) {
+            AnalyticsSchema::install();
+            Options::set( 'db_version', 17 );
+        }
+
+        // v18: Lite owns abandoned-cart storage and login/recovery rewrites.
+        // dbDelta preserves any carts created by earlier Premium versions.
+        Schema::install();
+        update_option( 'nabz_flush_rewrite_rules', '1', false );
+        Options::set( 'db_version', 18 );
     }
 
     public static function repair_rfm_currency_units(): void {

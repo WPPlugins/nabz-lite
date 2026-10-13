@@ -81,7 +81,7 @@ final class FreeMessagesPage {
                             </div>
                             <?php $first = true; foreach ( $groups as $key => $group ) : ?>
                                 <div id="nbz-message-panel-<?php echo esc_attr( $key ); ?>" class="ss-tab-panel<?php echo $first ? ' is-active' : ''; ?>" data-tab-panel="<?php echo esc_attr( $key ); ?>" role="tabpanel" aria-labelledby="nbz-message-tab-<?php echo esc_attr( $key ); ?>">
-                                    <?php if ( $key === 'cashback' ) : ?><p class="ss-field__hint">کش‌بک و کیف پول در لایت فعال است. ارسال خودکار پیام‌های این بخش به نبض پریمیوم نیاز دارد.</p><?php endif; ?>
+                                    <?php if ( $key === 'cashback' ) : ?><p class="ss-field__hint">کش‌بک، کیف پول و پیامک‌های خودکار این بخش در لایت فعال‌اند؛ هزینهٔ ارسال از اعتبار حساب نبض کسر می‌شود.</p><?php endif; ?>
                                     <div class="ss-msg-grid">
                                         <?php foreach ( $group['types'] as $type ) : ?>
                                             <?php $this->render_event_item( $type, ! empty( $enabled[ $type ] ), ! empty( $enabled_admin[ $type ] ), $previews, ! isset( $free_types[ $type ] ) ); ?>
@@ -150,6 +150,7 @@ final class FreeMessagesPage {
             'notify_customers_enabled' => ! empty( $_POST['notify_customers_enabled'] ),
             'notify_admin_enabled'     => ! empty( $_POST['notify_admin_enabled'] ),
             'admin_recipients'         => $recipients,
+            'order_tracking_auto_send' => ! empty( $_POST['order_tracking_auto_send'] ),
         ] );
         if ( (string) Options::get( 'installation_token', '' ) !== '' ) {
             Options::set( 'last_heartbeat_attempt', 0 );
@@ -220,6 +221,13 @@ final class FreeMessagesPage {
             <?php endif; ?>
             <?php if ( $locked && isset( $examples[ $type ] ) ) : ?>
                 <p class="ss-field__hint">نمونهٔ نمایشی: <?php echo esc_html( $examples[ $type ] ); ?></p>
+            <?php endif; ?>
+            <?php if ( $type === 'order_shipped' ) : ?>
+                <div class="nbz-admin-variant"><label class="ss-switch ss-switch--sm">
+                    ارسال خودکار با ثبت کد رهگیری
+                    <input type="checkbox" name="order_tracking_auto_send" value="1" <?php checked( (bool) Options::get( 'order_tracking_auto_send', true ) ); ?>>
+                    <span class="ss-switch__label"><?php echo Options::get( 'order_tracking_auto_send', true ) ? 'فعال' : 'غیرفعال'; ?></span>
+                </label><p class="ss-field__hint">روش ارسال و کد رهگیری را در باکس «ارسال مرسوله با نبض» در صفحهٔ سفارش ثبت کنید.</p></div>
             <?php endif; ?>
         </div>
         <?php

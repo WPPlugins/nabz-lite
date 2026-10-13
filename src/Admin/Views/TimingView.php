@@ -1,10 +1,13 @@
 <?php
 namespace Nabz\Admin\Views;
 
+use Nabz\Admin\PremiumPreview;
+use Nabz\Product\Features;
+
 defined( 'ABSPATH' ) || exit;
 
 
-/** Shared presentation only; actions and paid data providers stay in the add-on. */
+/** Cart recovery is free; advanced automation controls stay locked in Lite. */
 class TimingView {
     public function render( array $s ): void {
         ?>
@@ -39,10 +42,10 @@ class TimingView {
                         <div>
                             <h2 class="ss-card__title">
                                 <?php echo wp_kses( \Nabz\Support\Icons::get('cart'), \Nabz\Support\Icons::allowed_html() ); ?>
-                                رفتار سفارش و خرید
-                                <?php echo wp_kses( \Nabz\Support\HelpLink::get( 'message-types', 'رفتار سفارش و خرید' ), \Nabz\Support\HelpLink::allowed_html() ); ?>
+                                بازیابی سبد رهاشده
+                                <?php echo wp_kses( \Nabz\Support\HelpLink::get( 'message-types', 'بازیابی سبد رهاشده' ), \Nabz\Support\HelpLink::allowed_html() ); ?>
                             </h2>
-                            <p class="ss-card__desc">زمان‌بندی پیامک‌های مرتبط با سبد خرید رهاشده و تخفیف پس از خرید.</p>
+                            <p class="ss-card__desc">زمان‌بندی یادآوری و بازسازی سبد مشتری در نبض لایت.</p>
                         </div>
                     </div>
                     <div class="ss-card__body">
@@ -55,14 +58,31 @@ class TimingView {
                                 </td>
                             </tr>
                             <tr>
+                                <th>پرداخت بدون اصطکاک</th>
+                                <td>
+                                    <label>
+                                        <input type="checkbox" name="frictionless_cart_enabled" value="1" <?php checked( ! empty( $s['frictionless_cart_enabled'] ) ); ?>>
+                                        لینک پیامک سبد رهاشده مستقیم به سبدِ پُرشده + پرداخت برود
+                                    </label>
+                                    <p class="description">با یک کلیک، سبد مشتری بازسازی و به صفحه‌ی پرداخت هدایت می‌شود (حتی برای مهمان یا دستگاه جدید).</p>
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <?php PremiumPreview::open_section( Features::ADVANCED_AUTOMATION ); ?>
+                <div class="ss-card">
+                    <div class="ss-card__header"><div><h2 class="ss-card__title">تخفیف پس از خرید</h2><p class="ss-card__desc">زمان‌بندی پیام تخفیف وفاداری در نبض پریمیوم.</p></div></div>
+                    <div class="ss-card__body"><table class="form-table">
+                            <tr>
                                 <th><label for="post_purchase_delay_days">تأخیر تخفیف پس از خرید (روز)</label></th>
                                 <td>
                                     <input id="post_purchase_delay_days" name="post_purchase_delay_days" type="number" min="0" value="<?php echo esc_attr( $s['post_purchase_delay_days'] ); ?>">
                                     <p class="description">چند روز پس از تکمیل خرید، کد تخفیف وفاداری ارسال شود.</p>
                                 </td>
                             </tr>
-                        </table>
-                    </div>
+                    </table></div>
                 </div>
 
                 <div class="ss-card">
@@ -70,10 +90,10 @@ class TimingView {
                         <div>
                             <h2 class="ss-card__title">
                                 <?php echo wp_kses( \Nabz\Support\Icons::get('cart'), \Nabz\Support\Icons::allowed_html() ); ?>
-                                سفارش مجدد و پرداخت بدون اصطکاک
-                                <?php echo wp_kses( \Nabz\Support\HelpLink::get( 'message-types', 'سفارش مجدد و پرداخت بدون اصطکاک' ), \Nabz\Support\HelpLink::allowed_html() ); ?>
+                                سفارش مجدد
+                                <?php echo wp_kses( \Nabz\Support\HelpLink::get( 'message-types', 'سفارش مجدد' ), \Nabz\Support\HelpLink::allowed_html() ); ?>
                             </h2>
-                            <p class="ss-card__desc">یادآوری خرید مجدد کالای مصرفی و لینک یک‌کلیکی سبد رهاشده مستقیم به پرداخت.</p>
+                            <p class="ss-card__desc">یادآوری خرید مجدد کالای مصرفی در نبض پریمیوم.</p>
                         </div>
                     </div>
                     <div class="ss-card__body">
@@ -113,16 +133,6 @@ class TimingView {
                                     }
                                     ?>
                                     <p class="description">فقط سفارش‌های دارای محصولی از این دسته یادآوری می‌گیرند (برای کالای مصرفی). «همه‌ی محصولات» = بدون محدودیت.</p>
-                                </td>
-                            </tr>
-                            <tr>
-                                <th>پرداخت بدون اصطکاک</th>
-                                <td>
-                                    <label>
-                                        <input type="checkbox" name="frictionless_cart_enabled" value="1" <?php checked( ! empty( $s['frictionless_cart_enabled'] ) ); ?>>
-                                        لینک پیامک سبد رهاشده مستقیم به سبدِ پُرشده + پرداخت برود
-                                    </label>
-                                    <p class="description">با یک کلیک، سبد مشتری بازسازی و به صفحه‌ی پرداخت هدایت می‌شود (حتی برای مهمان یا دستگاه جدید).</p>
                                 </td>
                             </tr>
                         </table>
@@ -223,13 +233,14 @@ class TimingView {
                             </tr>
                         </table>
                     </div>
+                </div>
+                <?php PremiumPreview::close_section( Features::ADVANCED_AUTOMATION ); ?>
                     <div class="ss-card__footer">
                         <button type="submit" class="button button-primary">
                             <?php echo wp_kses( \Nabz\Support\Icons::get('yes'), \Nabz\Support\Icons::allowed_html() ); ?>
                             ذخیره همه تنظیمات
                         </button>
                     </div>
-                </div>
             </form>
             </div><!-- /.nabz-wrap -->
         </div><!-- /.wrap -->

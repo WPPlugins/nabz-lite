@@ -1,0 +1,276 @@
+/* Nabz — ورود OTP در صفحه پرداخت
+ * مودال تأیید شماره + اورلی «در حال انتقال به درگاه پرداخت».
+ * فونت پلاک از login.css (که با فعال بودن ورود پیامکی در همه صفحات لود
+ * می‌شود) در دسترس است؛ برای استقلال، fallback مناسب تعریف شده.
+ * ------------------------------------------------------------------ */
+
+/* ============== مودال ============== */
+.nbz-cotp {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    direction: rtl;
+    font-family: 'NabzDigits', 'Peyda', 'IRANSans', 'Tahoma', system-ui, sans-serif;
+}
+.nbz-cotp[hidden] { display: none; }
+
+.nbz-cotp__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 10, 10, .6);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    animation: nbz-cotp-fadein 200ms ease;
+}
+
+.nbz-cotp__box {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 400px;
+    background: #fff;
+    border-radius: 18px;
+    padding: 30px 26px 26px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .35);
+    animation: nbz-cotp-popin 280ms cubic-bezier(.18, .89, .32, 1.28);
+}
+
+.nbz-cotp .nbz-cotp__close {
+    position: absolute;
+    top: 10px;
+    bottom: auto;
+    inset-inline-start: auto;
+    inset-inline-end: auto;
+    right: 10px;
+    left: auto;
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+    max-width: 34px;
+    max-height: 34px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid #e4e4e7;
+    border-radius: 50%;
+    background: #fff;
+    color: #0a0a0a;
+    box-shadow: none;
+    font-size: 20px;
+    font-weight: 400;
+    line-height: 1;
+    text-align: center;
+    text-transform: none;
+    cursor: pointer;
+    display: inline-flex;
+    flex: 0 0 34px;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+    appearance: none;
+    -webkit-appearance: none;
+    transform: none;
+}
+.nbz-cotp .nbz-cotp__close:hover {
+    background: #f4f4f5;
+    transform: none;
+}
+
+.nbz-cotp__title {
+    margin: 0 0 6px;
+    font-size: 18px;
+    font-weight: 700;
+    color: #0a0a0a;
+    text-align: center;
+}
+
+.nbz-cotp__subtitle {
+    margin: 0 0 20px;
+    font-size: 13px;
+    color: #52525b;
+    text-align: center;
+    line-height: 1.7;
+}
+
+/* ورودی‌های ۶ رقمی */
+.nbz-cotp__code {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.nbz-cotp__digit {
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    box-sizing: border-box;
+    height: auto;
+    aspect-ratio: 1.7;
+    min-height: 40px;
+    text-align: center;
+    font-size: 20px;
+    font-weight: 700;
+    font-family: inherit;
+    border: 1.5px solid #e5e5e5;
+    border-radius: 8px;
+    background: #fff;
+    color: #0a0a0a;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.nbz-cotp__digit:focus {
+    outline: none;
+    border-color: #0a0a0a;
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, .08);
+    background: #fff;
+}
+
+.nbz-cotp__resend {
+    display: block;
+    margin: 0 auto 4px;
+    background: none;
+    border: none;
+    color: #0a0a0a;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: underline;
+    padding: 4px;
+}
+.nbz-cotp__resend:disabled {
+    color: #a1a1aa;
+    text-decoration: none;
+    cursor: default;
+}
+
+.nbz-cotp__status {
+    min-height: 18px;
+    margin: 8px 0 0;
+    font-size: 12px;
+    color: #dc2626;
+    text-align: center;
+}
+.nbz-cotp__status.is-ok { color: #16a34a; }
+
+/* مرحله تکمیل اطلاعات */
+.nbz-cotp__field { margin-bottom: 12px; }
+.nbz-cotp__field[hidden] { display: none; }
+
+.nbz-cotp__label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #27272a;
+}
+
+.nbz-cotp__input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1.5px solid #d4d4d8;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    background: #fafafa;
+    color: #0a0a0a;
+}
+.nbz-cotp__input:focus {
+    outline: none;
+    border-color: #0a0a0a;
+    background: #fff;
+}
+
+.nbz-cotp__btn {
+    width: 100%;
+    margin-top: 6px;
+    padding: 12px 16px;
+    border: none;
+    border-radius: 10px;
+    background: #0a0a0a;
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: filter 150ms ease;
+}
+.nbz-cotp__btn:hover { filter: brightness(1.15); }
+
+/* اسپینر — اورلی وسط مودال */
+.nbz-cotp__spinner {
+    position: absolute;
+    inset: 0;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, .72);
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.nbz-cotp__spinner::after {
+    content: '';
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 3px solid #e4e4e7;
+    border-top-color: #0a0a0a;
+    animation: nbz-cotp-spin .8s linear infinite;
+}
+.nbz-cotp__spinner[hidden] { display: none; }
+.nbz-cotp.is-loading .nbz-cotp__digit { opacity: .6; pointer-events: none; }
+
+/* ============== اورلی انتقال به درگاه ============== */
+.nbz-cotp-redirect {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, .82);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    direction: rtl;
+    font-family: 'NabzDigits', 'Peyda', 'IRANSans', 'Tahoma', system-ui, sans-serif;
+}
+
+.nbz-cotp-redirect__box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 32px;
+}
+
+.nbz-cotp-redirect__spinner {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 3px solid #e4e4e7;
+    border-top-color: #0a0a0a;
+    animation: nbz-cotp-spin .8s linear infinite;
+}
+
+.nbz-cotp-redirect__text {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0a0a0a;
+}
+
+@keyframes nbz-cotp-spin { to { transform: rotate(360deg); } }
+@keyframes nbz-cotp-fadein { from { opacity: 0; } to { opacity: 1; } }
+@keyframes nbz-cotp-popin {
+    from { opacity: 0; transform: translateY(20px) scale(.96); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (max-width: 480px) {
+    .nbz-cotp__digit { font-size: 18px; }
+}

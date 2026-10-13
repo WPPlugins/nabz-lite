@@ -3,7 +3,6 @@ namespace Nabz\Admin;
 
 defined( 'ABSPATH' ) || exit;
 
-use Nabz\Admin\Views\AnalyticsView;
 use Nabz\Admin\Views\CampaignView;
 use Nabz\Admin\Views\CustomerCampaignView;
 use Nabz\Admin\Views\DeliveryRoutesView;
@@ -35,22 +34,6 @@ final class PremiumPreviewData {
             case Features::WINBACK_AUTOMATION:
                 self::sample_note();
                 ( new WinbackView() )->render( $s, [ 'active' => 12, 'converted' => 3, 'completed' => 8, 'recovered_revenue' => 1500000, 'recovered_orders' => 3 ] );
-                break;
-            case Features::MESSAGE_ANALYTICS:
-                self::sample_note();
-                $range = isset( $_GET['range'] ) && in_array( (int) $_GET['range'], [ 7, 30, 90 ], true ) ? (int) $_GET['range'] : 30;
-                $groups = MessageGroups::groups();
-                $cats = isset( $_GET['cats'] ) ? array_values( array_intersect( array_merge( array_keys( $groups ), [ 'other' ] ), explode( ',', sanitize_text_field( wp_unslash( (string) $_GET['cats'] ) ) ) ) ) : MessageGroups::default_keys();
-                $daily = [];
-                for ( $i = 0; $i < $range; $i++ ) {
-                    $daily[] = [ 'date' => gmdate( 'Y-m-d', current_time( 'timestamp' ) - ( $range - 1 - $i ) * DAY_IN_SECONDS ), 'sent' => 12 + ( $i % 5 ) * 4, 'clicks' => 2 + $i % 4 ];
-                }
-                ( new AnalyticsView() )->render( [
-                    'range' => $range, 'groups' => $groups, 'cats' => $cats,
-                    'totals' => [ 'sent' => 600, 'clicks' => 100, 'unique_clicked' => 84, 'ctr' => 14 ],
-                    'by_camp' => [ [ 'campaign' => 'order_completed', 'sent' => 120, 'clicks' => 24, 'unique_clicked' => 18, 'ctr' => 15, 'last_click' => null ] ],
-                    'daily' => $daily,
-                ] );
                 break;
             case Features::MESSENGERS:
                 self::sample_note();

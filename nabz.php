@@ -2,10 +2,9 @@
 /**
  * Plugin Name: نبض لایت (Nabz Lite)
  * Plugin URI:  https://nabz.business/
- * Description: نسخهٔ رایگان نبض برای تحلیل فروش، CRM مشتریان و پیام‌های تراکنشی ووکامرس.
- * Version:     1.4.6
+ * Description: نبض رایگان برای CRM، کش‌بک، بازیابی سبد، ورود پیامکی و رهگیری سفارش‌های ووکامرس.
+ * Version:     1.5.0
  * Author:      Ali Beheshti
- * Author URI:  https://abeheshti.ir/
  * Text Domain: nabz-lite
  * Requires at least: 6.0
  * Requires PHP: 7.4
@@ -16,7 +15,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'NABZ_VERSION', '1.4.6' );
+define( 'NABZ_VERSION', '1.5.0' );
 define( 'NABZ_EDITION', 'lite' );
 define( 'NABZ_FILE', __FILE__ );
 define( 'NABZ_PATH', plugin_dir_path( __FILE__ ) );
@@ -62,4 +61,10 @@ register_deactivation_hook( __FILE__, [ \Nabz\Plugin::class, 'on_deactivate' ] )
 
 add_action( 'plugins_loaded', static function () {
     \Nabz\Plugin::instance()->boot();
+} );
+
+add_action( 'admin_notices', static function () {
+    if ( current_user_can( 'activate_plugins' ) && defined( 'NABZ_PREMIUM_VERSION' ) && version_compare( NABZ_PREMIUM_VERSION, '1.3.0', '<' ) ) {
+        echo '<div class="notice notice-warning"><p><strong>نبض پریمیوم را به نسخهٔ ۱.۳.۰ یا جدیدتر به‌روزرسانی کنید.</strong> امکانات لایت فعال‌اند؛ اجرای امکانات پریمیوم پس از به‌روزرسانی افزودنی از سر گرفته می‌شود.</p></div>';
+    }
 } );

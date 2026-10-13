@@ -25,29 +25,17 @@ final class Features {
             'label'       => 'کمپین هوشمند',
             'description' => 'پیشنهاد کمپین، انتخاب مخاطب، قالب‌های ذخیره‌شده و ارسال هدفمند را فعال می‌کند.',
         ],
-        self::MESSAGE_ANALYTICS => [
-            'label'       => 'آنالیتیکس پیام‌ها',
-            'description' => 'کلیک، نرخ تبدیل و عملکرد هر نوع پیام و کمپین را در بازه‌های زمانی نشان می‌دهد.',
-        ],
         self::WINBACK_AUTOMATION => [
             'label'       => 'بازگشت خودکار مشتری',
             'description' => 'دنبالهٔ خودکار بازگرداندن مشتری‌های در خطر ریزش و غیرفعال را اجرا می‌کند.',
         ],
         self::ADVANCED_AUTOMATION => [
             'label'       => 'زمان‌بندی و اتوماسیون پیشرفته',
-            'description' => 'قواعد سبد رهاشده، سفارش مجدد، هشدار فروش و رفتار مشتری را باز می‌کند.',
-        ],
-        self::SMS_LOGIN => [
-            'label'       => 'ورود و پرداخت با OTP',
-            'description' => 'ورود پیامکی، فرم برندشده و تأیید شماره در تسویه‌حساب ووکامرس را فعال می‌کند.',
+            'description' => 'قواعد سفارش مجدد، تخفیف پس از خرید، هشدار فروش و رفتار مشتری را باز می‌کند.',
         ],
         self::MESSENGERS => [
             'label'       => 'ارسال از پیام‌رسان‌ها',
             'description' => 'اتصال شماره، انتخاب کانال پیش‌فرض و مسیریابی پیام‌های فروشگاه روی پیام‌رسان‌ها را فعال می‌کند.',
-        ],
-        self::CASHBACK_SMS => [
-            'label'       => 'پیامک‌های خودکار کش‌بک',
-            'description' => 'به مشتری می‌گوید چه مقدار اعتبار گرفته یا خرج کرده و چه موجودی‌ای به‌زودی منقضی می‌شود.',
         ],
     ];
 
@@ -58,6 +46,11 @@ final class Features {
     }
 
     public static function addon_loaded(): bool {
+        // Older add-ons still register login, cart, shipment and cashback hooks.
+        // Keep Lite working while the merchant updates the companion add-on.
+        if ( defined( 'NABZ_PREMIUM_VERSION' ) && version_compare( NABZ_PREMIUM_VERSION, '1.3.0', '<' ) ) {
+            return false;
+        }
         return (bool) apply_filters(
             'nabz_premium_addon_loaded',
             defined( 'NABZ_PREMIUM_VERSION' )

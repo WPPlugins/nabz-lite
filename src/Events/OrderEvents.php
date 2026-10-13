@@ -29,8 +29,7 @@ class OrderEvents {
             'refunded'   => 'order_refunded',
         ];
         if ( $to === 'shipped' ) {
-            // Shipment delivery is an extension point owned by Nabz Premium.
-            // Lite deliberately emits no message when no paid runtime listens.
+            // The shared Lite shipment listener handles status notifications.
             do_action( 'nabz_order_shipped', $order );
             return;
         }

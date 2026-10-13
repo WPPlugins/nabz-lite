@@ -65,5 +65,20 @@ class Schema {
 
         dbDelta( $sql_jobs );
         dbDelta( $sql_logs );
+        $carts = self::carts_table();
+        dbDelta( "CREATE TABLE {$carts} (
+            id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+            customer_id BIGINT UNSIGNED NOT NULL DEFAULT 0,
+            email VARCHAR(190) NOT NULL DEFAULT '',
+            phone VARCHAR(32) NOT NULL DEFAULT '',
+            cart_total DECIMAL(20,4) NOT NULL DEFAULT 0,
+            cart_items LONGTEXT NULL,
+            cart_hash CHAR(40) NOT NULL,
+            updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            notified_at DATETIME NULL,
+            PRIMARY KEY  (id),
+            UNIQUE KEY uniq_cart (cart_hash),
+            KEY idx_phone (phone)
+        ) {$charset};" );
     }
 }

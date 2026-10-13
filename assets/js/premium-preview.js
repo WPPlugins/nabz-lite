@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  // Navigation only. No preview action contacts the API or changes a setting.
+  // Preview choices are transient. No action contacts the API or saves settings.
   function selectMode(button) {
     var root = button.closest('[data-nbz-premium-preview]');
     var mode = button.getAttribute('data-campaign-mode');
@@ -19,6 +19,19 @@
   }
 
   document.querySelectorAll('[data-nbz-premium-preview]').forEach(function (root) {
+    function syncChoices() {
+      root.querySelectorAll('input[data-nbz-preview-control][type="radio"]').forEach(function (input) {
+        var card = input.closest('.ss-pick');
+        if (card) card.style.borderColor = input.checked ? '#0a0a0a' : '';
+      });
+      var all = root.querySelector('input[data-cta-all][data-nbz-preview-control]');
+      if (all) root.querySelectorAll('input[data-cta-single][data-nbz-preview-control]').forEach(function (input) {
+        input.disabled = all.checked;
+        input.closest('.ss-msg-item').classList.toggle('is-preview-dependent', all.checked);
+      });
+    }
+    root.addEventListener('change', syncChoices);
+    syncChoices();
     root.querySelectorAll('[data-tab-target], [data-campaign-mode]').forEach(function (tab) {
       tab.tabIndex = tab.getAttribute('aria-selected') === 'true' ? 0 : -1;
     });

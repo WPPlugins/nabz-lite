@@ -10,7 +10,7 @@ use Nabz\Settings\Options;
 use Nabz\Support\Dates;
 use Nabz\Support\Icons;
 
-/** Free cashback settings and the Premium SMS notification preview. */
+/** Lite cashback settings and automatic wallet notifications. */
 final class CashbackPage {
     private Container $container;
 
@@ -252,7 +252,7 @@ final class CashbackPage {
         ?>
         <div class="nbz-cashback-admin__free-note">
             <div><?php echo wp_kses( Icons::get( 'gift' ), Icons::allowed_html() ); ?></div>
-            <p><strong>اطلاع‌رسانی تغییرات کیف پول کش‌بک</strong><br>با نسخه Pro می‌توانید همان لحظه به مشتری بگویید چند درصد و چه مبلغی به کیف پولش اضافه شده، چه مقدار خرج کرده یا چه اعتباری رو به انقضا است.</p>
+            <p><strong>اطلاع‌رسانی تغییرات کیف پول کش‌بک</strong><br>در لایت می‌توانید به مشتری بگویید چه مبلغی به کیف پولش اضافه شده، چه مقدار خرج کرده یا چه اعتباری رو به انقضا است.</p>
         </div>
 
         <?php PremiumPreview::open_section( $feature ); ?>
@@ -271,7 +271,7 @@ final class CashbackPage {
                     </article>
                 <?php endforeach; ?>
             </div>
-            <div class="nbz-cashback-admin__sms-footer"><p>ارسال پیامک فقط با افزونه Pro و اشتراک فعال انجام می‌شود؛ خاموش یا حذف‌کردن Pro هیچ اثری روی ماندهٔ کیف پول مشتریان ندارد.</p><button type="submit" class="button button-primary"<?php disabled( ! $cashback_enabled ); ?>><?php echo wp_kses( Icons::get( 'save' ), Icons::allowed_html() ); ?> ذخیره پیامک‌ها</button></div>
+            <div class="nbz-cashback-admin__sms-footer"><p>پیامک‌های کش‌بک در لایت فعال‌اند؛ برای ارسال، حساب نبض را وصل و اعتبار ارسال را شارژ کنید.</p><button type="submit" class="button button-primary"<?php disabled( ! $cashback_enabled ); ?>><?php echo wp_kses( Icons::get( 'save' ), Icons::allowed_html() ); ?> ذخیره پیامک‌ها</button></div>
             </form>
             </div>
         </fieldset>
@@ -432,7 +432,7 @@ final class CashbackPage {
         exit;
     }
 
-    /** Premium-only message toggles; the base page merely previews this form. */
+    /** Wallet message toggles shared by both editions. */
     public function save_sms(): void {
         PremiumPreview::deny_post( Features::CASHBACK_SMS, 'nabz-cashback' );
         check_admin_referer( 'nabz_save_cashback_sms' );
