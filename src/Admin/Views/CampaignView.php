@@ -69,7 +69,7 @@ class CampaignView {
                 $pre_template_id = '';
             }
         }
-        $has_smart_opportunities = ! empty( $intelligence['opportunities'] );
+        $has_smart_opportunities = $preview || ! empty( $intelligence['opportunities'] );
         // A campaign opened from a CRM recommendation should land directly in
         // the editable manual composer; a fresh visit starts with the simpler
         // smart-opportunity view when one is available.
@@ -116,7 +116,7 @@ class CampaignView {
                 </button>
             </div>
             <p class="nbz-campaign-mode-hint">
-                <?php echo $has_smart_opportunities ? 'برای شروع سریع، یکی از پیشنهادهای هوشمند را انتخاب کنید؛ برای کنترل کامل، ارسال دستی را باز کنید.' : 'فعلاً پیشنهاد هوشمندی برای مشتریان قابل ارسال وجود ندارد؛ از ارسال دستی استفاده کنید.'; ?>
+                <?php echo $preview ? 'تنظیمات کمپین را مرور کنید؛ پیشنهادها، مخاطبان و هزینهٔ ارسال در پیش‌نمایش محاسبه نمی‌شوند.' : ( $has_smart_opportunities ? 'برای شروع سریع، یکی از پیشنهادهای هوشمند را انتخاب کنید؛ برای کنترل کامل، ارسال دستی را باز کنید.' : 'فعلاً پیشنهاد هوشمندی برای مشتریان قابل ارسال وجود ندارد؛ از ارسال دستی استفاده کنید.' ); ?>
             </p>
             <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" enctype="multipart/form-data" id="nbz-campaign-form" data-campaign-initial-mode="<?php echo esc_attr( $initial_mode ); ?>" data-smart-total="<?php echo esc_attr( (string) $smart_total ); ?>" data-segment-price="<?php echo esc_attr( (string) $segment_price_toman ); ?>" data-site-url="<?php echo esc_url( home_url( '/' ) ); ?>">
                 <?php wp_nonce_field( 'nabz_send_campaign' ); ?>
@@ -183,18 +183,21 @@ class CampaignView {
                     </div>
 
                     <div class="nbz-campaign-source-panel" data-campaign-source-panel="smart">
-                    <?php if ( array_sum( $counts ) > 0 ) : ?>
+                    <?php if ( $preview || array_sum( $counts ) > 0 ) : ?>
                         <div class="ss-field">
                             <label class="ss-field__label">سگمنت‌های هدف</label>
                             <div class="nbz-aud-grid">
                                 <?php foreach ( Segments::catalog() as $key => $meta ) : $count = (int) ( $counts[ $key ] ?? 0 ); ?>
                                     <label class="nbz-aud-chip<?php echo $count === 0 ? ' is-disabled' : ''; ?>" style="--seg:<?php echo esc_attr( $meta['color'] ); ?>">
-                                        <input type="checkbox" name="segments[]" value="<?php echo esc_attr( $key ); ?>" data-audience-count="<?php echo esc_attr( (string) $count ); ?>" <?php checked( $pre_seg, $key ); ?> <?php disabled( ! $campaigns_enabled || $count === 0 ); ?>>
-                                        <span><?php echo esc_html( $meta['label'] ); ?> <b>(<?php echo esc_html( number_format_i18n( $count ) ); ?>)</b></span>
+                                        <input type="checkbox" name="segments[]" value="<?php echo esc_attr( $key ); ?>"<?php if ( ! $preview ) : ?> data-audience-count="<?php echo esc_attr( (string) $count ); ?>"<?php endif; ?> <?php checked( $pre_seg, $key ); ?> <?php disabled( $preview || ! $campaigns_enabled || $count === 0 ); ?>>
+                                        <span><?php echo esc_html( $meta['label'] ); ?> <b>(<?php echo $preview ? '—' : esc_html( number_format_i18n( $count ) ); ?>)</b></span>
                                     </label>
                                 <?php endforeach; ?>
                             </div>
                         </div>
+                    <?php endif; ?>
+                    <?php if ( $preview ) : ?>
+                        <p class="ss-field__hint">تگ‌ها، فیلترهای مشتریان و تعداد مخاطبان پس از فعال‌سازی پریمیوم از داده‌های واقعی فروشگاه دریافت می‌شوند.</p>
                     <?php endif; ?>
                     <?php if ( ! empty( $tags ) ) : ?>
                         <div class="ss-field">
@@ -240,10 +243,10 @@ class CampaignView {
                             <p class="ss-field__hint">هر ردیف یک گیرنده است. ستون اول شماره و ستون‌های بعدی به‌ترتیب متغیرهای متن هستند؛ برای جداکردن ستون‌ها Tab، کاما یا سمی‌کالن بزنید.</p>
                         </div>
                         <div class="nbz-recipient-stats" data-recipient-stats aria-live="polite">
-                            <span>پذیرفته‌شده <strong data-stat-accepted>۰</strong></span>
-                            <span>تکراری <strong data-stat-duplicates>۰</strong></span>
-                            <span>نامعتبر <strong data-stat-invalid>۰</strong></span>
-                            <span>ناقص <strong data-stat-missing>۰</strong></span>
+                            <span>پذیرفته‌شده <strong data-stat-accepted><?php echo $preview ? '—' : '۰'; ?></strong></span>
+                            <span>تکراری <strong data-stat-duplicates><?php echo $preview ? '—' : '۰'; ?></strong></span>
+                            <span>نامعتبر <strong data-stat-invalid><?php echo $preview ? '—' : '۰'; ?></strong></span>
+                            <span>ناقص <strong data-stat-missing><?php echo $preview ? '—' : '۰'; ?></strong></span>
                         </div>
                         <small class="nbz-campaign-row-status" data-campaign-row-status aria-live="polite"></small>
                     </div>
@@ -258,10 +261,10 @@ class CampaignView {
                             <input type="file" id="campaign_csv" name="campaign_csv" accept=".csv,text/csv" <?php disabled( ! $campaigns_enabled ); ?>>
                         </div>
                         <div class="nbz-recipient-stats" data-recipient-stats aria-live="polite">
-                            <span>پذیرفته‌شده <strong data-stat-accepted>۰</strong></span>
-                            <span>تکراری <strong data-stat-duplicates>۰</strong></span>
-                            <span>نامعتبر <strong data-stat-invalid>۰</strong></span>
-                            <span>ناقص <strong data-stat-missing>۰</strong></span>
+                            <span>پذیرفته‌شده <strong data-stat-accepted><?php echo $preview ? '—' : '۰'; ?></strong></span>
+                            <span>تکراری <strong data-stat-duplicates><?php echo $preview ? '—' : '۰'; ?></strong></span>
+                            <span>نامعتبر <strong data-stat-invalid><?php echo $preview ? '—' : '۰'; ?></strong></span>
+                            <span>ناقص <strong data-stat-missing><?php echo $preview ? '—' : '۰'; ?></strong></span>
                         </div>
                         <small class="nbz-campaign-row-status" data-campaign-row-status aria-live="polite"></small>
                     </div>
@@ -307,11 +310,11 @@ class CampaignView {
                     </div>
 
                     <div class="nbz-campaign-estimate" aria-live="polite">
-                        <span>مخاطب <strong data-estimate-recipients><?php echo esc_html( number_format_i18n( $smart_total ) ); ?></strong></span>
-                        <span>حذف‌شده به‌دلیل فاصلهٔ ارسال <strong data-estimate-suppressed>۰</strong></span>
-                        <span>تعداد بخش هر پیام <strong data-estimate-segments>۱</strong></span>
-                        <span>هزینه هر بخش <strong>۵۰۰ تومان</strong></span>
-                        <span class="nbz-campaign-estimate__total">هزینه برآوردی <strong data-estimate-cost><?php echo esc_html( number_format_i18n( $smart_total * $segment_price_toman ) ); ?> تومان</strong></span>
+                        <span>مخاطب <strong data-estimate-recipients><?php echo $preview ? '—' : esc_html( number_format_i18n( $smart_total ) ); ?></strong></span>
+                        <span>حذف‌شده به‌دلیل فاصلهٔ ارسال <strong data-estimate-suppressed><?php echo $preview ? '—' : '۰'; ?></strong></span>
+                        <span>تعداد بخش هر پیام <strong data-estimate-segments><?php echo $preview ? '—' : '۱'; ?></strong></span>
+                        <span>هزینه هر بخش <strong><?php echo $preview ? '—' : esc_html( number_format_i18n( $segment_price_toman ) ) . ' تومان'; ?></strong></span>
+                        <span class="nbz-campaign-estimate__total">هزینه برآوردی <strong data-estimate-cost><?php echo $preview ? '—' : esc_html( number_format_i18n( $smart_total * $segment_price_toman ) ) . ' تومان'; ?></strong></span>
                     </div>
                     <p class="nbz-campaign-preview-status" data-campaign-preview-status aria-live="polite"></p>
                 </div>
@@ -331,6 +334,16 @@ class CampaignView {
      * @param array<string,mixed> $intelligence
      */
     private function render_smart_campaign_intelligence( array $intelligence, bool $preview = false ): void {
+        if ( $preview ) {
+            ?>
+            <section class="nbz-smart-campaign">
+                <h2>فرصت‌های هوشمند برای فروش بعدی</h2>
+                <p>تحلیل سفارش‌ها و پیشنهاد کمپین در پیش‌نمایش اجرا نمی‌شود؛ پس از فعال‌سازی پریمیوم، پیشنهادها و گزارش‌ها بر اساس داده‌های واقعی فروشگاه نمایش داده می‌شوند.</p>
+                <label class="nbz-smart-cap"><span>حداقل فاصلهٔ پیام تبلیغاتی</span><span><input type="number" name="frequency_cap_hours" id="campaign_frequency_cap_hours" min="0" max="720" value="<?php echo esc_attr( (string) (int) ( $intelligence['frequency_cap_hours'] ?? 72 ) ); ?>"> ساعت</span></label>
+            </section>
+            <?php
+            return;
+        }
         $profile       = (array) ( $intelligence['profile'] ?? [] );
         $primary       = (array) ( $profile['primary_category'] ?? [] );
         $opportunities = (array) ( $intelligence['opportunities'] ?? [] );

@@ -9,7 +9,7 @@ use Nabz\Support\Icons;
 
 /** Shared presentation only; actions and paid data providers stay in the add-on. */
 class WinbackView {
-    public function render( array $s, array $stats ): void {
+    public function render( array $s, ?array $stats = null ): void {
         $segs = (array) ( $s['winback_segments'] ?? [] );
         ?>
         <div class="wrap">
@@ -28,7 +28,7 @@ class WinbackView {
                 <span class="ss-header__badge"><?php echo ! empty( $s['winback_enabled'] ) ? 'فعال' : 'غیرفعال'; ?></span>
             </div>
 
-            <?php if ( ! empty( $_GET['updated'] ) ) : ?>
+            <?php if ( $stats !== null && ! empty( $_GET['updated'] ) ) : ?>
                 <div class="notice notice-success"><p>تنظیمات اتوماسیون ذخیره شد.</p></div>
             <?php endif; ?>
 
@@ -36,20 +36,20 @@ class WinbackView {
             <div class="ss-stats">
                 <div class="ss-stat">
                     <p class="ss-stat__label">در حال اجرا</p>
-                    <div class="ss-stat__value"><?php echo esc_html( number_format_i18n( $stats['active'] ) ); ?></div>
+                    <div class="ss-stat__value"><?php echo isset( $stats['active'] ) ? esc_html( number_format_i18n( $stats['active'] ) ) : '—'; ?></div>
                 </div>
                 <div class="ss-stat ss-stat--success">
                     <p class="ss-stat__label">بازگشته (Converted)</p>
-                    <div class="ss-stat__value"><?php echo esc_html( number_format_i18n( $stats['converted'] ) ); ?></div>
+                    <div class="ss-stat__value"><?php echo isset( $stats['converted'] ) ? esc_html( number_format_i18n( $stats['converted'] ) ) : '—'; ?></div>
                 </div>
                 <div class="ss-stat">
                     <p class="ss-stat__label">دنباله تکمیل‌شده</p>
-                    <div class="ss-stat__value"><?php echo esc_html( number_format_i18n( $stats['completed'] ) ); ?></div>
+                    <div class="ss-stat__value"><?php echo isset( $stats['completed'] ) ? esc_html( number_format_i18n( $stats['completed'] ) ) : '—'; ?></div>
                 </div>
                 <div class="ss-stat ss-stat--success">
                     <p class="ss-stat__label">درآمد بازیافته</p>
-                    <div class="ss-stat__value" style="font-size:20px;"><?php echo esc_html( Money::price( $stats['recovered_revenue'] ) ); ?></div>
-                    <p class="ss-stat__label" style="margin-top:4px; opacity:.7;"><?php echo esc_html( number_format_i18n( $stats['recovered_orders'] ) ); ?> سفارش</p>
+                    <div class="ss-stat__value" style="font-size:20px;"><?php echo isset( $stats['recovered_revenue'] ) ? esc_html( Money::price( $stats['recovered_revenue'] ) ) : '—'; ?></div>
+                    <p class="ss-stat__label" style="margin-top:4px; opacity:.7;"><?php echo isset( $stats['recovered_orders'] ) ? esc_html( number_format_i18n( $stats['recovered_orders'] ) ) . ' سفارش' : 'آمار در دسترس نیست'; ?></p>
                 </div>
             </div>
 

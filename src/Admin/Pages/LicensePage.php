@@ -48,7 +48,7 @@ class LicensePage {
         $account     = BusinessAccount::state();
         $account_authenticated = ! empty( $account['authenticated'] );
         $last_sync   = (int) ( $settings['last_sync'] ?? 0 );
-        $sync_error  = (string) ( $settings['last_sync_error'] ?? '' );
+        $sync_error  = (string) ( ( $settings['last_sync_error'] ?? '' ) ?: ( $settings['account_last_error'] ?? '' ) );
         $sync_error  = $sync_error !== '' ? LogFormatter::error( $sync_error ) : '';
         $last_sync_h = $last_sync > 0
             ? sprintf(

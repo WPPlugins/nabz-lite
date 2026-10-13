@@ -133,6 +133,11 @@ class Plugin {
 
         // Defer inventory reporting until WordPress finishes its initialization.
         add_action( 'init', function (): void {
+            // Repair a missing delivery credential for an already signed-in account.
+            // The same throttled path also runs from the scheduled worker tick.
+            if ( is_admin() && ( ! Options::delivery_connected() || ! Options::get( 'backend_connected', false ) ) ) {
+                $this->maybe_verify();
+            }
             $this->maybe_daily_inventory_sync();
         } );
 
@@ -171,15 +176,6 @@ class Plugin {
                 },
             ] );
         } );
-
-        // Account connection state must never hide or stop the free plugin. Keep the
-        // throttled verification so an existing installation can reconnect and
-        // resume its worker without requiring a second admin action.
-        if ( ! Options::delivery_connected() ) {
-            if ( is_admin() ) {
-                $this->maybe_verify();
-            }
-        }
 
         // The free admin and local CRM are available even before connecting Nabz's
         // messaging service. Paid screens are rendered as locked previews by Menu.
@@ -565,7 +561,7 @@ class Plugin {
 
     /** Retry connection telemetry after a transient backend failure. */
     private function maybe_verify(): void {
-        if ( (string) Options::get( 'installation_token', '' ) === '' ) {
+        if ( ! BusinessAccount::is_authenticated() ) {
             return;
         }
         $last = (int) Options::get( 'last_verify_attempt', 0 );
@@ -573,6 +569,10 @@ class Plugin {
             return;
         }
         Options::set( 'last_verify_attempt', time() );
+        if ( (string) Options::get( 'installation_token', '' ) === '' ) {
+            ( new BusinessAccount( $this->container ) )->refresh_context();
+            return;
+        }
         /** @var Client $client */
         $client = $this->container->get( Client::class );
         $client->announce();
@@ -581,6 +581,7 @@ class Plugin {
     /** Throttled backend heartbeat (~10 min). Runs inside the worker loopback. */
     private function maybe_heartbeat(): void {
         if ( (string) Options::get( 'installation_token', '' ) === '' ) {
+            $this->maybe_verify();
             return;
         }
         // Throttle on the attempt time (not last success) so a down backend isn't

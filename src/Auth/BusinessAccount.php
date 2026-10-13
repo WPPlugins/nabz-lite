@@ -35,7 +35,7 @@ final class BusinessAccount {
     public static function state(): array {
         $phone = trim( (string) Options::get( 'account_phone', '' ) );
         $display_phone = preg_replace( '/^(?:\+98|0098|98)(9[0-9]{9})$/D', '0$1', $phone );
-        $last_error = (string) Options::get( 'account_last_error', '' );
+        $last_error = (string) ( Options::get( 'account_last_error', '' ) ?: Options::get( 'last_sync_error', '' ) );
         return [
             'authenticated' => $phone !== '' && trim( (string) Options::get( 'account_session_cookie', '' ) ) !== '',
             'phone'         => $phone,
@@ -274,6 +274,9 @@ final class BusinessAccount {
                 self::clear();
             }
             Options::set( 'account_last_error', (string) ( $response['error'] ?? 'context_failed' ) );
+            if ( ! Options::delivery_connected() ) {
+                Options::set( 'last_sync_error', (string) ( $response['error'] ?? 'context_failed' ) );
+            }
             return $response;
         }
         $body        = $response['body'];
@@ -292,11 +295,14 @@ final class BusinessAccount {
             'account_last_sync'        => time(),
             'account_last_error'       => '',
             'api_flavor'               => Client::FLAVOR_V1,
-            'backend_connected'        => $connected,
-            'last_sync'                => time(),
-            'last_inventory_sync'       => time(),
-            'last_sync_error'          => '',
         ] );
+        if ( ! $connected ) {
+            $error = (string) ( $body['installation_error'] ?? 'account_connection_unavailable' );
+            $error = $error !== '' ? $error : 'account_connection_unavailable';
+            Options::update( [ 'backend_connected' => false, 'account_last_error' => $error, 'last_sync_error' => $error ] );
+            // A wallet snapshot alone does not establish delivery connectivity.
+            return [ 'ok' => false, 'status' => 503, 'body' => $body, 'error' => $error ];
+        }
         if ( $token !== '' ) {
             Options::update( [
                 'installation_token' => $token,
@@ -304,7 +310,11 @@ final class BusinessAccount {
             ] );
             // Populate delivery permissions, balance and callback telemetry
             // immediately so the first OTP connection can send right away.
-            $this->client->announce();
+            $announcement = $this->client->announce();
+            if ( empty( $announcement['ok'] ) ) {
+                Options::set( 'account_last_error', (string) ( $announcement['error'] ?? 'context_failed' ) );
+                return $announcement;
+            }
         }
         return $response;
     }

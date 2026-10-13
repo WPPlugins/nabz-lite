@@ -428,7 +428,17 @@ class Client {
         // A rolling upgrade can reach a server that has not received the new
         // connection contract yet. Read only that account's context; never bind
         // through the removed licensing path or change the configured API target.
-        if ( (int) ( $response['status'] ?? 0 ) === 422 ) {
+        $detail = $response['body']['detail'] ?? null;
+        $unsupported_fields = is_array( $detail ) && count( $detail ) > 0;
+        foreach ( is_array( $detail ) ? $detail : [] as $error ) {
+            if ( ! is_array( $error ) || ( $error['type'] ?? '' ) !== 'extra_forbidden'
+                || ( $error['loc'][0] ?? '' ) !== 'body'
+                || ( $error['loc'][1] ?? '' ) === 'domain'
+                || ! array_key_exists( $error['loc'][1] ?? '', $body ) ) {
+                $unsupported_fields = false;
+            }
+        }
+        if ( (int) ( $response['status'] ?? 0 ) === 422 && $unsupported_fields ) {
             return $this->portal_post( '/api/v1/plugin/account/context',
                 [ 'domain' => self::current_domain() ], $headers, 10.0, $cookies );
         }

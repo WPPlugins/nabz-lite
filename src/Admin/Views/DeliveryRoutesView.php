@@ -8,6 +8,7 @@ use Nabz\Sms\MessageGroups;
 /** Shared presentation only; actions and paid data providers stay in the add-on. */
 class DeliveryRoutesView {
     public function render( array $data ): void {
+        $preview = (bool) ( $data['preview'] ?? false );
         extract( $data, EXTR_SKIP );
         ?>
         <div class="ss-card" id="nbz-message-routes">
@@ -20,6 +21,9 @@ class DeliveryRoutesView {
                 </div>
             </div>
             <div class="ss-card__body">
+                <?php if ( $preview ) : ?>
+                    <p class="description">گزینه‌ها برای مرور تنظیمات نمایش داده می‌شوند؛ وضعیت اتصال و دسترسی واقعی کانال‌ها در پیش‌نمایش بررسی نمی‌شود.</p>
+                <?php endif; ?>
                 <?php if ( ! $available ) : ?>
                     <div class="notice notice-error inline"><p>
                         وضعیت کانال‌های ارسال از حساب نبض دریافت نشد؛ برای جلوگیری از ذخیرهٔ مسیر اشتباه، این بخش موقتاً غیرفعال است.

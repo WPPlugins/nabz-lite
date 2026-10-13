@@ -58,11 +58,11 @@ class MessengersView {
                 ?></p></div>
             <?php endif; ?>
 
-            <?php if ( empty( $catalogue['available'] ) ) : ?>
+            <?php if ( ! $preview && empty( $catalogue['available'] ) ) : ?>
                 <div class="notice notice-error">
                     <p>ارتباط با سرویس پیام‌رسان نبض برقرار نشد. افزودن شماره و تغییر مسیر تا بازیابی اتصال غیرفعال است.</p>
                 </div>
-            <?php elseif ( empty( $catalogue['enabled'] ) ) : ?>
+            <?php elseif ( ! $preview && empty( $catalogue['enabled'] ) ) : ?>
                 <div class="notice notice-warning">
                     <p>ارسال از طریق پیام‌رسان‌ها روی حساب شما فعال نیست. برای فعال‌سازی با پشتیبانی نبض تماس بگیرید.</p>
                 </div>
@@ -95,9 +95,12 @@ class MessengersView {
                     </div>
                 </div>
                 <div class="ss-card__body">
-                    <?php if ( $sms_entitled || $accounts ) : ?>
+                    <?php if ( $preview ) : ?>
+                        <p class="description">وضعیت کانال‌ها و شماره‌های متصل در پیش‌نمایش دریافت نمی‌شود؛ اتصال واقعی پس از فعال‌سازی پریمیوم قابل بررسی است.</p>
+                    <?php endif; ?>
+                    <?php if ( $preview || $sms_entitled || $accounts ) : ?>
                         <div class="nbz-msgr-account-grid">
-                            <?php if ( $sms_entitled ) : ?>
+                            <?php if ( $preview || $sms_entitled ) : ?>
                                 <article class="nbz-msgr-account nbz-msgr-account--sms">
                                     <div class="nbz-msgr-account__head">
                                         <span class="nbz-msgr-mark-shell nbz-msgr-mark-shell--sms" aria-hidden="true">SMS</span>
@@ -259,7 +262,11 @@ class MessengersView {
                                     <?php echo esc_html( (string) ( $platform['label'] ?? $code ) ); ?>
                                 </span>
                                 <span class="nbz-msgr-tile__meta">
+                                    <?php if ( $preview ) : ?>
+                                        سقف ارسال: —
+                                    <?php else : ?>
                                     روزانه تا <?php echo esc_html( number_format_i18n( (int) ( $platform['per_day'] ?? 0 ) ) ); ?> پیام
+                                    <?php endif; ?>
                                 </span>
                                 <span class="nbz-msgr-tile__action">راهنمای اتصال</span>
                                 <span class="nbz-msgr-tile__tooltip" id="nbz-msgr-tip-<?php echo esc_attr( $code ); ?>" role="tooltip">
@@ -292,10 +299,14 @@ class MessengersView {
                                 </p>
                                 <p class="nbz-msgr-info__row">
                                     <b>سقف ارسال:</b>
+                                    <?php if ( $preview ) : ?>
+                                        در پیش‌نمایش در دسترس نیست؛ محدودیت واقعی از حساب متصل دریافت می‌شود.
+                                    <?php else : ?>
                                     <?php echo esc_html( number_format_i18n( (int) ( $platform['per_minute'] ?? 0 ) ) ); ?>
                                     پیام در دقیقه و
                                     <?php echo esc_html( number_format_i18n( (int) ( $platform['per_day'] ?? 0 ) ) ); ?>
                                     پیام در روز، برای همین یک شماره.
+                                    <?php endif; ?>
                                 </p>
                                 <?php if ( ! empty( $brand['proven'] ) ) : ?>
                                     <p class="nbz-msgr-note nbz-msgr-note--ok"><?php echo esc_html( $brand['proven'] ); ?></p>
@@ -356,11 +367,15 @@ class MessengersView {
                         $nabz_wants_otp = $nabz_mode === 'otp' || ( $nabz_pair === '' && $nabz_qr === '' );
                         ?>
                         <div class="nbz-msgr-step__head">
+                            <?php if ( $preview ) : ?>
+                                <b>تأیید اتصال</b>
+                            <?php else : ?>
                             <?php echo \Nabz\Support\MessengerBrands::mark( (string) ( $pending['platform'] ?? '' ), 30 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
                             <div>
                                 <b><?php echo esc_html( \Nabz\Support\MessengerBrands::label( (string) ( $pending['platform'] ?? '' ) ) ); ?></b>
                                 <span dir="ltr"><?php echo esc_html( (string) ( $pending['phone'] ?? '' ) ); ?></span>
                             </div>
+                            <?php endif; ?>
                             <span class="ss-badge ss-badge--info">مرحلهٔ ۲ از ۲</span>
                         </div>
                         <p>
@@ -407,7 +422,7 @@ class MessengersView {
                                 <th><label for="nabz_password">رمز دو مرحله‌ای</label></th>
                                 <td>
                                     <input id="nabz_password" name="password" type="password" autocomplete="off">
-                                    <p class="description">این حساب رمز دو مرحله‌ای دارد.</p>
+                                    <p class="description"><?php echo $preview ? 'فرم رمز دو مرحله‌ای، در صورت نیاز هنگام اتصال واقعی نمایش داده می‌شود.' : 'این حساب رمز دو مرحله‌ای دارد.'; ?></p>
                                 </td>
                             </tr>
                             <?php endif; ?>
