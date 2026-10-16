@@ -95,7 +95,7 @@ class UserProfile {
         }
         $row = ( new RfmRepository() )->for_customer( (int) $user_id );
         if ( ! $row ) {
-            return '—';
+            return '<span title="فقط سفارش‌های معتبر پرداخت‌شده وارد تحلیل می‌شوند. محاسبات از صفحه مشتریان قابل به‌روزرسانی است.">فاقد سابقه در آخرین محاسبه</span>';
         }
         $seg = (string) $row['segment'];
         return '<span style="display:inline-block;padding:1px 8px;border-radius:8px;color:#fff;font-size:11px;background:#0a0a0a">'

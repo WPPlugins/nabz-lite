@@ -22,7 +22,7 @@ class TimingPage {
         }
         check_admin_referer( 'nabz_save_timing' );
         $advanced = Features::available( Features::ADVANCED_AUTOMATION );
-        $fields = [ 'abandoned_cart_delay_min' ];
+        $fields = [ 'delivery_eta_days' ];
         if ( $advanced ) {
             $fields = array_merge( $fields, [
                 'post_purchase_delay_days', 'inactive_customer_days',
@@ -34,11 +34,15 @@ class TimingPage {
         $update = [];
         foreach ( $fields as $f ) {
             if ( isset( $_POST[ $f ] ) ) {
-                $update[ $f ] = max( $f === 'abandoned_cart_delay_min' ? 5 : 0, (int) $_POST[ $f ] );
+                $update[ $f ] = max( 0, (int) $_POST[ $f ] );
             }
         }
+        $update = array_merge( $update, \Nabz\Settings\CartRecovery::posted_settings( $_POST ) );
+        if ( isset( $update['delivery_eta_days'] ) ) {
+            $update['delivery_eta_days'] = min( 365, $update['delivery_eta_days'] );
+        }
         // Checkbox toggles (absent = off).
-        $toggles = [ 'frictionless_cart_enabled' ];
+        $toggles = [];
         if ( $advanced ) {
             $toggles = array_merge( $toggles, [ 'reorder_enabled', 'alert_sales_drop_enabled', 'alert_whale_cart_enabled' ] );
         }
@@ -48,7 +52,7 @@ class TimingPage {
         // «Set & forget»: enabling reorder also enables its SMS type so the
         // merchant doesn't have to flip it in the Messages page too.
         if ( ! empty( $update['reorder_enabled'] ) ) {
-            $msgs = (array) Options::get( 'enabled_messages', [] );
+            $msgs = (array) ( $update['enabled_messages'] ?? Options::get( 'enabled_messages', [] ) );
             $msgs['reorder_reminder'] = true;
             $update['enabled_messages'] = $msgs;
         }

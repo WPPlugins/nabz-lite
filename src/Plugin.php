@@ -159,6 +159,8 @@ class Plugin {
         // Daily inventory heartbeat.
         add_action( 'nabz_daily_refresh', [ $this, 'refresh_inventory' ] );
         add_action( 'nabz_rfm_recompute', [ self::class, 'run_rfm_recompute' ] );
+        add_action( 'woocommerce_order_status_changed', [ self::class, 'schedule_rfm_after_order' ], 90, 3 );
+        add_action( 'user_register', [ self::class, 'schedule_rfm_refresh' ], 90 );
 
         // Optional server-cron endpoint. It uses the same per-install secret as
         // the AJAX loopback and never accepts an anonymous unsigned tick.
@@ -204,12 +206,14 @@ class Plugin {
         ( new CheckoutOtp( $this->container ) )->register();
         ( new CartLinkController() )->register();
         ( new CartEvents( $this->container ) )->register();
+        ( new \Nabz\Events\AbandonedCartCoupon() )->register();
         ( new CashbackNotifications( $this->container ) )->register();
         $this->container->set( ShipmentNotification::class, static function ( Container $container ): ShipmentNotification {
             return new ShipmentNotification( $container );
         } );
         $shipments = $this->container->get( ShipmentNotification::class );
         $shipments->register();
+        ( new \Nabz\Orders\DeliveryEstimate( $this->container ) )->register();
         add_action( 'nabz_order_shipped', static function ( $order ) use ( $shipments ): void {
             $shipments->queue( $order, 'status' );
         } );
@@ -521,6 +525,22 @@ class Plugin {
         $result = ( new RfmCalculator() )->recompute();
         if ( empty( $result['skipped'] ) && empty( $result['failed'] ) ) {
             Options::set( 'last_customer_refresh', time() );
+        } elseif ( ( $result['failed'] ?? '' ) !== 'storage_engine' ) {
+            self::schedule_rfm_refresh();
+        }
+    }
+
+    public static function schedule_rfm_after_order( $order_id, string $from, string $to ): void {
+        $paid = function_exists( 'wc_get_is_paid_statuses' ) ? wc_get_is_paid_statuses() : [ 'completed', 'processing' ];
+        if ( in_array( $from, $paid, true ) || in_array( $to, $paid, true ) ) {
+            self::schedule_rfm_refresh();
+        }
+    }
+
+    /** Debounce new purchases/registrations into one background rebuild. */
+    public static function schedule_rfm_refresh(): void {
+        if ( ! wp_next_scheduled( 'nabz_rfm_recompute' ) ) {
+            wp_schedule_single_event( time() + 60, 'nabz_rfm_recompute' );
         }
     }
 
@@ -569,7 +589,7 @@ class Plugin {
             return;
         }
         Options::set( 'last_verify_attempt', time() );
-        if ( (string) Options::get( 'installation_token', '' ) === '' ) {
+        if ( strlen( trim( (string) Options::get( 'installation_token', '' ) ) ) < 8 ) {
             ( new BusinessAccount( $this->container ) )->refresh_context();
             return;
         }
@@ -580,7 +600,7 @@ class Plugin {
 
     /** Throttled backend heartbeat (~10 min). Runs inside the worker loopback. */
     private function maybe_heartbeat(): void {
-        if ( (string) Options::get( 'installation_token', '' ) === '' ) {
+        if ( strlen( trim( (string) Options::get( 'installation_token', '' ) ) ) < 8 ) {
             $this->maybe_verify();
             return;
         }

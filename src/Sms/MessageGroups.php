@@ -59,6 +59,16 @@ class MessageGroups {
         return [ 'sales', 'wishlist', 'product' ];
     }
 
+    /** The discount variant shares its cart automation's controls. */
+    public static function event_groups(): array {
+        $groups = self::groups();
+        foreach ( $groups as &$group ) {
+            $group['types'] = array_values( array_diff( $group['types'], [ 'cart_recovery_followup' ] ) );
+        }
+        unset( $group );
+        return $groups;
+    }
+
     /**
      * Canonical Persian label for every SMS message_type. Single source of truth
      * shared by the Messages/Logs/Analytics/Sales pages so a type renders the same
@@ -141,6 +151,7 @@ class MessageGroups {
             'user_registered',
             'order_shipped',
             'abandoned_cart',
+            'cart_recovery_followup',
             'cashback_earned',
             'cashback_redeemed',
             'cashback_expiring',

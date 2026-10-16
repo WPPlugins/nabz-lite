@@ -10,6 +10,7 @@ use Nabz\Jobs\Dispatcher;
 use Nabz\Jobs\JobManager;
 use Nabz\Jobs\Schema;
 use Nabz\Settings\Options;
+use Nabz\Settings\CartRecovery;
 use Nabz\Product\Features;
 use Nabz\Support\Logger;
 
@@ -116,11 +117,30 @@ class CartEvents {
                 return;
             }
             try {
+                foreach ( $this->cart_rows( $user_id ) ?? [] as $row ) {
+                    $this->withdraw_unattempted_reminder( $row );
+                }
                 $wpdb->delete( Schema::carts_table(), [ 'customer_id' => $user_id ], [ '%d' ] );
             } finally {
                 $this->release_cart_lock( $lock );
             }
         }
+    }
+
+    /** Checkout/emptying cancels untouched sends; attempted requests stay immutable. */
+    private function withdraw_unattempted_reminder( array $row ): void {
+        global $wpdb;
+        $signatures = [];
+        foreach ( CartRecovery::TYPES as $type ) {
+            $signatures[] = Dispatcher::event_signature( $type, 'cart:' . $row['cart_hash'], (string) $row['phone'] );
+        }
+        $hash_like = '%' . $wpdb->esc_like( '"cart_hash":"' . $row['cart_hash'] . '"' ) . '%';
+        $wpdb->query( $wpdb->prepare(
+            'DELETE FROM ' . Schema::jobs_table() . " WHERE job_type IN ('sms_send','messenger_send')
+             AND status='queued' AND attempts=0 AND lock_key IS NULL AND first_attempted_at IS NULL
+             AND (event_signature IN (%s,%s) OR payload LIKE %s)",
+            $signatures[0], $signatures[1], $hash_like
+        ) );
     }
 
     /** Serialize tracking, clearing and sweeps for one customer's active cart. */
@@ -168,29 +188,32 @@ class CartEvents {
             if ( ! empty( $row['notified_at'] ) ) {
                 return (string) $row['notified_at'];
             }
-            $signature = Dispatcher::event_signature(
-                'abandoned_cart', 'cart:' . (string) $row['cart_hash'], (string) $row['phone']
-            );
-            if ( $this->jobs->find_by_signature( 'sms_send', $signature )
-                || $this->jobs->find_by_signature( 'messenger_send', $signature )
-            ) {
-                return current_time( 'mysql', true );
+            foreach ( CartRecovery::TYPES as $type ) {
+                $signature = Dispatcher::event_signature(
+                    $type, 'cart:' . (string) $row['cart_hash'], (string) $row['phone']
+                );
+                if ( $this->jobs->find_by_signature( 'sms_send', $signature )
+                    || $this->jobs->find_by_signature( 'messenger_send', $signature )
+                ) {
+                    return current_time( 'mysql', true );
+                }
             }
         }
         return null;
     }
 
     public function sweep_abandoned(): void {
+        $message_type = CartRecovery::message_type();
         // A disabled message must not consume carts. They remain eligible when
         // the merchant enables delivery, instead of being lost with no job.
         if ( ! Options::delivery_connected()
             || ! Options::get( 'notify_customers_enabled', true )
-            || ! Options::is_message_enabled( 'abandoned_cart' )
+            || $message_type === ''
         ) {
             return;
         }
         $active = Options::active_message_types();
-        if ( $active && ! in_array( 'abandoned_cart', $active, true ) ) {
+        if ( $active && ! in_array( $message_type, $active, true ) ) {
             return;
         }
 
@@ -214,14 +237,14 @@ class CartEvents {
             try {
                 // Re-read under the lock: the customer may have updated or
                 // cleared the cart, or another sweep may have queued it.
-                $this->sweep_cart( $candidate, $cutoff );
+                $this->sweep_cart( $candidate, $cutoff, $message_type );
             } finally {
                 $this->release_cart_lock( $lock );
             }
         }
     }
 
-    private function sweep_cart( array $candidate, string $cutoff ): void {
+    private function sweep_cart( array $candidate, string $cutoff, string $message_type ): void {
         $rows = $this->cart_rows( (int) $candidate['customer_id'], (int) $candidate['id'] );
         if ( ! $rows ) {
             return;
@@ -261,18 +284,35 @@ class CartEvents {
         $cart_url  = ( Options::get( 'frictionless_cart_enabled', true ) && $has_items )
             ? CartLinkController::url( 'restore', (int) $row['id'] )
             : ( function_exists( 'wc_get_cart_url' ) ? (string) wc_get_cart_url() : home_url( '/' ) );
+        $discount_code = ( new AbandonedCartCoupon() )->for_customer( (int) $row['customer_id'] );
+        if ( $message_type === 'cart_recovery_followup' && $discount_code === '' ) {
+            // Keep the cart eligible if the merchant fixes its discount. Rate
+            // limit this explanation rather than logging it on every tick.
+            $notice_key = 'nabz_cart_no_offer_' . (int) $row['id'];
+            if ( ! get_transient( $notice_key ) ) {
+                Logger::warn( 'abandoned_cart_skipped', 'پیام پیشنهاد تخفیف ارسال نشد؛ این حساب کد تخفیف معتبر و قابل‌مصرف ندارد.', [
+                    'cart_id' => (int) $row['id'],
+                    'customer_id' => (int) $row['customer_id'],
+                    'reason' => 'recovery_discount_unavailable',
+                ] );
+                set_transient( $notice_key, 1, HOUR_IN_SECONDS );
+            }
+            return;
+        }
 
         // Keep the manager in the loop when a high-value (whale) customer leaves.
         $this->maybe_alert_whale( $row, $name );
 
         $job_id = $this->dispatcher->queue(
-            'abandoned_cart',
+            $message_type,
             (string) $row['phone'],
             [
                 'customer_name' => $name,
                 'cart_url'      => $cart_url,
                 'user_id'       => (int) $row['customer_id'],
+                'cart_hash'     => (string) $row['cart_hash'],
                 'mobile'        => (string) $row['phone'],
+                'discount_code' => $discount_code,
             ],
             'cart:' . $row['cart_hash']
         );
@@ -280,7 +320,7 @@ class CartEvents {
             // A second sweep of the same cart can hit the unique job key
             // after a cart update. It is already accounted for in that case.
             $signature = Dispatcher::event_signature(
-                'abandoned_cart', 'cart:' . (string) $row['cart_hash'], (string) $row['phone']
+                $message_type, 'cart:' . (string) $row['cart_hash'], (string) $row['phone']
             );
             if ( $this->jobs->find_by_signature( 'sms_send', $signature )
                 || $this->jobs->find_by_signature( 'messenger_send', $signature )
@@ -294,6 +334,13 @@ class CartEvents {
             ] );
             return;
         } else {
+            if ( $message_type === 'cart_recovery_followup' ) {
+                $this->dispatcher->queue_type_admin( 'abandoned_cart', [
+                    'customer_name' => $name, 'cart_url' => $cart_url,
+                    'user_id' => (int) $row['customer_id'], 'mobile' => (string) $row['phone'],
+                    'cart_hash' => (string) $row['cart_hash'],
+                ], 'cart:' . $row['cart_hash'] );
+            }
             Logger::info( 'abandoned_cart', 'پیامک سبد رهاشده به صف ارسال اضافه شد.', [
                 'cart_id' => (int) $row['id'],
                 'phone'   => (string) $row['phone'],

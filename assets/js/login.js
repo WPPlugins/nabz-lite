@@ -175,6 +175,49 @@
         var registerToken = '';
         var completionMode = 'register';
         var completionFields = [];
+        var requestPending = false;
+        var otpDeadline = null;
+        var expiryTimer = null;
+
+        function clearCode() {
+            $$(form, '.ssl-otp-box').forEach(function (box) { box.value = ''; });
+            if (hidden) hidden.value = '';
+        }
+
+        function updateExpiry() {
+            var el = $(form, '[data-otp-expiry]');
+            if (!el || otpDeadline === null) return;
+            var seconds = Math.max(0, Math.ceil((otpDeadline - Date.now()) / 1000));
+            el.textContent = seconds > 0
+                ? 'اعتبار کد: ' + Math.floor(seconds / 60) + ':' + ('0' + (seconds % 60)).slice(-2)
+                : 'زمان اعتبار کد تمام شد؛ ارسال مجدد کد را بزنید.';
+            if (!seconds) { clearInterval(expiryTimer); expiryTimer = null; }
+        }
+
+        function startExpiry(data) {
+            clearInterval(expiryTimer);
+            var seconds = data && data.expires_in;
+            otpDeadline = typeof seconds === 'number' && isFinite(seconds)
+                ? Date.now() + Math.max(0, seconds) * 1000 : null;
+            var el = $(form, '[data-otp-expiry]');
+            if (!el && otpDeadline !== null) {
+                el = document.createElement('p');
+                el.className = 'ssl-hint';
+                el.setAttribute('data-otp-expiry', '');
+                var otpStage = $(form, '.ssl-stage[data-stage="otp"]');
+                if (otpStage) otpStage.appendChild(el);
+            }
+            if (el) el.textContent = '';
+            if (otpDeadline !== null) {
+                updateExpiry();
+                expiryTimer = setInterval(updateExpiry, 1000);
+            }
+        }
+
+        function setBusy(on) {
+            requestPending = !!on;
+            setLoading(form, on);
+        }
         var hidden  = $(form, 'input[name=code]');
 
         function goStage(name) {
@@ -240,6 +283,9 @@
         /* کلیک‌های درون فرم: ویرایش شماره + ارسال مجدد کد */
         form.addEventListener('click', function (e) {
             if (e.target.closest('[data-action="change-mobile"]')) {
+                if (requestPending) return;
+                startExpiry(null);
+                clearCode();
                 goStage('mobile');
                 mobile = '';
                 challengeId = '';
@@ -250,13 +296,18 @@
                 return;
             }
             if (e.target.closest('[data-action="resend"]')) {
-                if (!mobile) return;
+                if (!mobile || requestPending) return;
+                setBusy(true);
                 postForm('nabz_request_otp', { mobile: mobile, mode: 'smart', challenge_id: challengeId }).then(function (j) {
                     if (j && j.success) {
                         challengeId = (j.data && j.data.challenge_id) || challengeId;
+                        if (!(j.data && j.data.already)) clearCode();
+                        startExpiry(j.data);
+                        setStatus(form, (j.data && j.data.msg) || i18n.sent || 'کد مجدداً ارسال شد.', 'success');
                         toast(i18n.sent || 'کد مجدداً ارسال شد.', 'success');
                     }
                     else setStatus(form, (j && j.data && j.data.msg) || 'خطا', 'error');
+                    setBusy(false);
                 });
             }
         });
@@ -283,7 +334,8 @@
         /* ====== submit ====== */
         form.addEventListener('submit', function (e) {
             e.preventDefault();
-            setLoading(form, true);
+            if (requestPending) return;
+            setBusy(true);
             setStatus(form, '');
 
             var mInp    = $(form, 'input[name=mobile]');
@@ -292,7 +344,7 @@
             /* ── مرحله شماره ─────────────────────────── */
             if (stage === 'mobile') {
                 if (!mobileVal) {
-                    setLoading(form, false);
+                    setBusy(false);
                     setStatus(form, i18n.invalid_mobile || 'شماره موبایل لازم است', 'error');
                     return;
                 }
@@ -304,7 +356,7 @@
                     var pwd    = pwdInp ? pwdInp.value : '';
                     postForm('nabz_pwd_login', { mobile: mobile, password: pwd, redirect_to: CFG.redirect })
                         .then(function (j) {
-                            setLoading(form, false);
+                            setBusy(false);
                             if (j && j.success) {
                                 if (j.data && j.data.redirect) {
                                     handleLoginSuccess(j.data.redirect);
@@ -320,7 +372,7 @@
 
                 /* حالت OTP */
                 postForm('nabz_request_otp', { mobile: mobile, mode: 'smart' }).then(function (j) {
-                    setLoading(form, false);
+                    setBusy(false);
                     if (!j || !j.success) {
                         setStatus(form, (j && j.data && j.data.msg) || 'خطا', 'error');
                         return;
@@ -330,8 +382,8 @@
                     if (hint) hint.textContent = (i18n.otp_hint || 'کد ارسال‌شده به {mobile} را وارد کنید').replace('{mobile}', mobile);
                     if (mInp) mInp.readOnly = true;
                     goStage('otp');
-                    $$(form, '.ssl-otp-box').forEach(function (b) { b.value = ''; });
-                    if (hidden) hidden.value = '';
+                    clearCode();
+                    startExpiry(j.data);
                     var firstBox = $(form, '.ssl-otp-box');
                     if (firstBox) try { firstBox.focus(); } catch (err) {}
                     toast(i18n.sent || 'کد تأیید برای شما پیامک شد.', 'success');
@@ -341,16 +393,22 @@
 
             /* ── مرحله کد OTP ─────────────────────────── */
             if (stage === 'otp') {
+                if (otpDeadline !== null && Date.now() >= otpDeadline) {
+                    setBusy(false);
+                    setStatus(form, '');
+                    updateExpiry();
+                    return;
+                }
                 var codeInp = $(form, 'input[name=code]');
                 var code    = codeInp ? codeInp.value.trim() : '';
                 if (!/^[0-9]{6}$/.test(code)) {
-                    setLoading(form, false);
+                    setBusy(false);
                     setStatus(form, i18n.invalid_otp || 'کد تأیید لازم است', 'error');
                     return;
                 }
                 postForm('nabz_verify_otp', { mobile: mobile, challenge_id: challengeId, code: code, mode: 'smart', redirect_to: CFG.redirect })
                     .then(function (j) {
-                        setLoading(form, false);
+                        setBusy(false);
                         if (!j || !j.success) {
                             setStatus(form, (j && j.data && j.data.msg) || i18n.invalid_otp, 'error');
                             return;
@@ -359,6 +417,7 @@
                             handleLoginSuccess(j.data.redirect);
                             return;
                         }
+                        startExpiry(null);
                         /* کاربر جدید: نمایش فیلدهای اختیاری ثبت‌نام. */
                         configureCompletion(j.data || {});
                     });
@@ -372,13 +431,13 @@
                     var fieldInput = $(form, '[name="reg_' + field + '"]');
                     var value = fieldInput ? fieldInput.value.trim() : '';
                     if (fieldInput && fieldInput.required && !value) {
-                        setLoading(form, false);
+                        setBusy(false);
                         setStatus(form, i18n.required || 'تکمیل این فیلد الزامی است.', 'error');
                         try { fieldInput.focus(); } catch (err) {}
                         return;
                     }
                     if (field === 'email' && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-                        setLoading(form, false);
+                        setBusy(false);
                         setStatus(form, i18n.invalid_email || 'ایمیل وارد شده معتبر نیست.', 'error');
                         if (fieldInput) try { fieldInput.focus(); } catch (err) {}
                         return;
@@ -388,7 +447,7 @@
                 if (completionMode === 'register' && root.getAttribute('data-needs-password') === '1') {
                     var pwInp = $(form, 'input[name=reg_password]');
                     if (pwInp && (!pwInp.value || pwScore(pwInp.value) < 3)) {
-                        setLoading(form, false);
+                        setBusy(false);
                         setStatus(form, i18n.password_weak || 'رمز عبور ضعیف است', 'error');
                         try { pwInp.focus(); } catch (err) {}
                         return;
@@ -404,7 +463,7 @@
                     if (passwordInput) data.reg_password = passwordInput.value;
                 }
                 postForm('nabz_complete', data).then(function (j) {
-                    setLoading(form, false);
+                    setBusy(false);
                     if (j && j.success) {
                         handleLoginSuccess((j.data && j.data.redirect) || CFG.redirect || '/');
                     } else {

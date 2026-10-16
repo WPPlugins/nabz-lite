@@ -284,7 +284,7 @@ final class BusinessAccount {
         if ( $token === '' && ! array_key_exists( 'connection_token', $body ) ) {
             $token = (string) Options::get( 'installation_token', '' );
         }
-        $connected = $token !== '';
+        $connected = strlen( $token ) >= 8;
         if ( ! $connected && (string) Options::get( 'installation_token', '' ) !== '' ) {
             $this->client->disconnect( 'اتصال حساب از سرور تأیید نشد.' );
         }

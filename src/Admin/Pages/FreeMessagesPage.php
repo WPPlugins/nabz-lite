@@ -29,7 +29,7 @@ final class FreeMessagesPage {
         $enabled       = (array) Options::get( 'enabled_messages', [] );
         $enabled_admin = (array) Options::get( 'enabled_admin_messages', [] );
         $free_types    = array_fill_keys( MessageGroups::free_types(), true );
-        $groups        = MessageGroups::groups();
+        $groups        = MessageGroups::event_groups();
 
         $previews = [];
         if ( (string) Options::get( 'installation_token', '' ) !== '' ) {
@@ -144,14 +144,14 @@ final class FreeMessagesPage {
             }
         }
 
-        Options::update( [
+        Options::update( array_merge( [
             'enabled_messages'         => $enabled,
             'enabled_admin_messages'   => $enabled_admin,
             'notify_customers_enabled' => ! empty( $_POST['notify_customers_enabled'] ),
             'notify_admin_enabled'     => ! empty( $_POST['notify_admin_enabled'] ),
             'admin_recipients'         => $recipients,
             'order_tracking_auto_send' => ! empty( $_POST['order_tracking_auto_send'] ),
-        ] );
+        ], \Nabz\Settings\CartRecovery::posted_settings( $_POST, $enabled ) ) );
         if ( (string) Options::get( 'installation_token', '' ) !== '' ) {
             Options::set( 'last_heartbeat_attempt', 0 );
             $this->container->get( Client::class )->announce();
@@ -181,6 +181,10 @@ final class FreeMessagesPage {
 
     /** @param array<string,array<string,mixed>> $previews */
     private function render_event_item( string $type, bool $customer_on, bool $admin_on, array $previews, bool $locked ): void {
+        if ( $type === 'abandoned_cart' ) {
+            ( new \Nabz\Admin\Views\CartRecoveryView() )->render( true );
+            return;
+        }
         $has_admin = MessageGroups::has_admin( $type );
         $label     = MessageGroups::label( $type );
         $examples  = [

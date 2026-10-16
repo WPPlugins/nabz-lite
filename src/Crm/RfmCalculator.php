@@ -72,7 +72,7 @@ class RfmCalculator {
             // every page. Offset + a unique ID order gives stable, bounded
             // reads without that extra count.
             $orders = wc_get_orders( [
-                'status'  => self::PAID_STATUSES,
+                'status'  => function_exists( 'wc_get_is_paid_statuses' ) ? wc_get_is_paid_statuses() : self::PAID_STATUSES,
                 'type'    => 'shop_order',
                 'limit'   => $per_page,
                 'offset'  => $offset,
@@ -97,12 +97,8 @@ class RfmCalculator {
         // Resolve registered display names in one query per 500 IDs instead of
         // calling get_user_by() once for every distinct customer in the order
         // history. Billing names remain the fallback for guests.
+        $this->merge_registered_guest_orders( $stats );
         $this->hydrate_user_names( $stats );
-
-        if ( empty( $stats ) ) {
-            $this->truncate();
-            return [ 'customers' => 0, 'orders' => $orders_seen ];
-        }
 
         // ── adaptive RFM scoring ──
         $recency = $frequency = $monetary = [];
@@ -119,65 +115,92 @@ class RfmCalculator {
         $m_scores         = RfmScoring::quantile_scores( $monetary, true );
 
         // ── persist ──
-        $this->truncate();
-        $persisted = 0;
-        $batch     = [];
-        $computed_at = current_time( 'mysql', true );
-        foreach ( $stats as $key => $row ) {
-            $expected_cycle = RfmScoring::expected_cycle_days( $row, $store_cycle_days );
-            $r = RfmScoring::recency_score( $recency[ $key ], $expected_cycle );
-            $f = $f_scores[ $key ];
-            $m = $m_scores[ $key ];
-            $segment = Segments::classify( $r, $f, $m, $row['frequency'] );
-            $batch[] = [
-                'customer_id'    => $row['customer_id'],
-                'email'          => $row['email'],
-                'phone'          => $row['phone'],
-                'display_name'   => $row['display_name'],
-                'recency_days'   => $recency[ $key ],
-                'frequency'      => $row['frequency'],
-                'monetary'       => $row['monetary'],
-                'r_score'        => $r,
-                'f_score'        => $f,
-                'm_score'        => $m,
-                'segment'        => $segment,
-                'first_order_at' => gmdate( 'Y-m-d H:i:s', $row['first_ts'] ),
-                'last_order_at'  => gmdate( 'Y-m-d H:i:s', $row['last_ts'] ),
-            ];
-            if ( count( $batch ) >= self::INSERT_BATCH ) {
+        global $wpdb;
+        $engine = $wpdb->get_var( $wpdb->prepare(
+            'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s',
+            Schema::rfm_table()
+        ) );
+        if ( strtoupper( (string) $engine ) !== 'INNODB' ) {
+            // Legacy nontransactional tables must keep their previous snapshot
+            // rather than silently losing it on an interrupted publication.
+            return [ 'customers' => 0, 'orders' => $orders_seen, 'failed' => 'storage_engine' ];
+        }
+        if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
+            return [ 'customers' => 0, 'orders' => $orders_seen, 'failed' => 'transaction' ];
+        }
+        $committed = false;
+        try {
+            if ( false === $wpdb->query( 'DELETE FROM ' . Schema::rfm_table() ) ) {
+                return [ 'customers' => 0, 'orders' => $orders_seen, 'failed' => 'persist' ];
+            }
+            $persisted = 0;
+            $batch     = [];
+            $computed_at = current_time( 'mysql', true );
+            foreach ( $stats as $key => $row ) {
+                $expected_cycle = RfmScoring::expected_cycle_days( $row, $store_cycle_days );
+                $r = RfmScoring::recency_score( $recency[ $key ], $expected_cycle );
+                $f = $f_scores[ $key ];
+                $m = $m_scores[ $key ];
+                $segment = Segments::classify( $r, $f, $m, $row['frequency'] );
+                $batch[] = [
+                    'customer_id'    => $row['customer_id'],
+                    'email'          => $row['email'],
+                    'phone'          => $row['phone'],
+                    'display_name'   => $row['display_name'],
+                    'recency_days'   => $recency[ $key ],
+                    'frequency'      => $row['frequency'],
+                    'monetary'       => $row['monetary'],
+                    'r_score'        => $r,
+                    'f_score'        => $f,
+                    'm_score'        => $m,
+                    'segment'        => $segment,
+                    'first_order_at' => gmdate( 'Y-m-d H:i:s', $row['first_ts'] ),
+                    'last_order_at'  => gmdate( 'Y-m-d H:i:s', $row['last_ts'] ),
+                ];
+                if ( count( $batch ) >= self::INSERT_BATCH ) {
+                    $inserted = $this->insert_rows( $batch, $computed_at );
+                    if ( $inserted !== count( $batch ) ) {
+                        return [ 'customers' => $persisted, 'orders' => $orders_seen, 'failed' => 'persist' ];
+                    }
+                    $persisted += $inserted;
+                    $batch = [];
+                }
+            }
+            if ( ! empty( $batch ) ) {
                 $inserted = $this->insert_rows( $batch, $computed_at );
                 if ( $inserted !== count( $batch ) ) {
                     return [ 'customers' => $persisted, 'orders' => $orders_seen, 'failed' => 'persist' ];
                 }
                 $persisted += $inserted;
-                $batch = [];
+            }
+
+            if ( false === $wpdb->query( 'COMMIT' ) ) {
+                return [ 'customers' => 0, 'orders' => $orders_seen, 'failed' => 'commit' ];
+            }
+            $committed = true;
+
+            Logger::info( 'rfm_recompute', 'RFM recomputed', [
+                'customers' => $persisted,
+                'orders'    => $orders_seen,
+                'cycle_days' => round( $store_cycle_days, 1 ),
+            ] );
+
+            return [
+                'customers'  => $persisted,
+                'orders'     => $orders_seen,
+                'cycle_days' => round( $store_cycle_days, 1 ),
+            ];
+        } finally {
+            if ( ! $committed ) {
+                $wpdb->query( 'ROLLBACK' );
             }
         }
-        if ( ! empty( $batch ) ) {
-            $inserted = $this->insert_rows( $batch, $computed_at );
-            if ( $inserted !== count( $batch ) ) {
-                return [ 'customers' => $persisted, 'orders' => $orders_seen, 'failed' => 'persist' ];
-            }
-            $persisted += $inserted;
-        }
-
-        Logger::info( 'rfm_recompute', 'RFM recomputed', [
-            'customers' => $persisted,
-            'orders'    => $orders_seen,
-            'cycle_days' => round( $store_cycle_days, 1 ),
-        ] );
-
-        return [
-            'customers'  => $persisted,
-            'orders'     => $orders_seen,
-            'cycle_days' => round( $store_cycle_days, 1 ),
-        ];
     }
 
     /** Fold a single order into the per-customer aggregate map. */
     private function fold_order( $order, array &$stats ): void {
         $customer_id = (int) $order->get_customer_id();
-        $email       = sanitize_email( (string) $order->get_billing_email() );
+        $email       = strtolower( sanitize_email( (string) $order->get_billing_email() ) );
         $key         = $customer_id > 0 ? 'u:' . $customer_id : ( $email !== '' ? 'e:' . $email : '' );
         if ( $key === '' ) {
             return; // no way to identify the customer
@@ -231,6 +254,54 @@ class RfmCalculator {
         return $name !== '' ? $name : ( $customer_id > 0 ? '#' . $customer_id : 'مهمان' );
     }
 
+    /** Match earlier guest purchases to accounts without changing order ownership. */
+    private function merge_registered_guest_orders( array &$stats ): void {
+        global $wpdb;
+        $emails = [];
+        foreach ( $stats as $row ) {
+            if ( (int) $row['customer_id'] === 0 && $row['email'] !== '' ) {
+                $emails[] = $row['email'];
+            }
+        }
+        foreach ( array_chunk( array_unique( $emails ), 500 ) as $chunk ) {
+            $placeholders = implode( ',', array_fill( 0, count( $chunk ), '%s' ) );
+            $users = $wpdb->get_results( $wpdb->prepare(
+                "SELECT ID, user_email FROM {$wpdb->users} WHERE user_email IN ({$placeholders})", $chunk
+            ), ARRAY_A );
+            $matches = [];
+            foreach ( (array) $users as $user ) {
+                $email = strtolower( (string) $user['user_email'] );
+                $matches[ $email ][] = (int) $user['ID'];
+            }
+            foreach ( $matches as $email => $ids ) {
+                // An ambiguous imported email must not combine two accounts.
+                $guest_key = 'e:' . $email;
+                if ( count( $ids ) !== 1 || ! isset( $stats[ $guest_key ] ) ) {
+                    continue;
+                }
+                $guest = $stats[ $guest_key ];
+                $registered_key = 'u:' . $ids[0];
+                if ( ! isset( $stats[ $registered_key ] ) ) {
+                    $guest['customer_id'] = $ids[0];
+                    $stats[ $registered_key ] = $guest;
+                } else {
+                    $registered = &$stats[ $registered_key ];
+                    $registered['frequency'] += $guest['frequency'];
+                    $registered['monetary'] += $guest['monetary'];
+                    $registered['first_ts'] = min( $registered['first_ts'], $guest['first_ts'] );
+                    $registered['last_ts'] = max( $registered['last_ts'], $guest['last_ts'] );
+                    foreach ( [ 'email', 'phone' ] as $field ) {
+                        if ( $registered[ $field ] === '' ) {
+                            $registered[ $field ] = $guest[ $field ];
+                        }
+                    }
+                    unset( $registered );
+                }
+                unset( $stats[ $guest_key ] );
+            }
+        }
+    }
+
     /** Fill registered customer names with bounded bulk user queries. */
     private function hydrate_user_names( array &$stats ): void {
         if ( ! function_exists( 'get_users' ) || empty( $stats ) ) {
@@ -270,12 +341,6 @@ class RfmCalculator {
             }
         }
         unset( $row );
-    }
-
-    private function truncate(): void {
-        global $wpdb;
-        $table = Schema::rfm_table();
-        $wpdb->query( "TRUNCATE TABLE {$table}" ); // phpcs:ignore WordPress.DB.PreparedSQL
     }
 
     /** Insert a bounded batch, reducing one database round-trip per customer. */

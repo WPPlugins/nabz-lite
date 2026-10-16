@@ -49,26 +49,17 @@ class TimingView {
                         </div>
                     </div>
                     <div class="ss-card__body">
-                        <table class="form-table">
-                            <tr>
-                                <th><label for="abandoned_cart_delay_min">تأخیر سبد خرید رهاشده (دقیقه)</label></th>
-                                <td>
-                                    <input id="abandoned_cart_delay_min" name="abandoned_cart_delay_min" type="number" min="5" value="<?php echo esc_attr( $s['abandoned_cart_delay_min'] ); ?>">
-                                    <p class="description">پس از این مدت بی‌فعالیتی، برای هر سبد خرید فقط یک یادآوری ارسال می‌شود. بازدید مجدد و تغییر کالاها باعث ارسال دوباره نمی‌شود؛ سبد جدید پس از خالی‌کردن سبد یا ثبت سفارش شروع می‌شود.</p>
-                                </td>
-                            </tr>
-                            <tr>
-                                <th>پرداخت بدون اصطکاک</th>
-                                <td>
-                                    <label>
-                                        <input type="checkbox" name="frictionless_cart_enabled" value="1" <?php checked( ! empty( $s['frictionless_cart_enabled'] ) ); ?>>
-                                        لینک پیامک سبد رهاشده مستقیم به سبدِ پُرشده + پرداخت برود
-                                    </label>
-                                    <p class="description">با یک کلیک، سبد مشتری بازسازی و به صفحه‌ی پرداخت هدایت می‌شود (حتی برای مهمان یا دستگاه جدید).</p>
-                                </td>
-                            </tr>
-                        </table>
+                        <?php ( new CartRecoveryView() )->render(); ?>
                     </div>
+                </div>
+
+                <div class="ss-card">
+                    <div class="ss-card__header"><div><h2 class="ss-card__title">زمان تقریبی تحویل</h2><p class="ss-card__desc">برآورد فروشگاه پس از ارسال مرسوله.</p></div></div>
+                    <div class="ss-card__body"><table class="form-table"><tr>
+                        <th><label for="delivery_eta_days">مدت تحویل پس از ارسال (روز تقویمی)</label></th>
+                        <td><input id="delivery_eta_days" name="delivery_eta_days" type="number" min="0" max="365" value="<?php echo esc_attr( $s['delivery_eta_days'] ?? 0 ); ?>">
+                        <p class="description">این زمان از سرویس پست دریافت نمی‌شود؛ تاریخ ارسال + تعداد روز تنظیم‌شدهٔ فروشگاه است. تاریخ مشخص در ویرایش سفارش اولویت دارد. صفر و تاریخ خالی یعنی زمان نامشخص و پیام زمان تحویل ارسال نمی‌شود. پیام «زمان تقریبی تحویل» را در مدیریت پیام‌ها فعال کنید.</p></td>
+                    </tr></table></div>
                 </div>
 
                 <?php PremiumPreview::open_section( Features::ADVANCED_AUTOMATION ); ?>

@@ -300,6 +300,8 @@
             if (!card) return;
             slot.appendChild(card);
             root.parentNode.insertBefore(slot, root);
+            lastExtension = '';
+            liveStoreData();
             syncBlockFeatureState();
         }
 
@@ -370,15 +372,60 @@
         return formatted + ' ' + symbol;
     }
 
-    function initVariationEstimates() {
+    function initClassicCart() {
         if (!window.jQuery) return;
-        window.jQuery(document).on('found_variation', 'form.variations_form', function (event, variation) {
-            if (!variation || typeof variation.display_price === 'undefined') return;
-            var earned = Math.max(0, Number(variation.display_price) * Number(config.percent || 0) / 100);
-            var product = event.currentTarget.closest('.product') || document;
-            product.querySelectorAll('[data-nbz-cashback-product-estimate]').forEach(function (node) {
-                node.textContent = priceForVariation(earned);
+        // WooCommerce replaces only the cart form/totals. The inert snapshot
+        // belongs to that same response, so no extra request or client-side
+        // coupon/tax calculation can race ahead of the authoritative totals.
+        function syncWallet() {
+            var snapshot = document.querySelector('[data-nbz-cashback-cart-snapshot]');
+            if (!snapshot) return;
+            document.querySelectorAll('[data-nbz-cashback-wallet="cart"]').forEach(function (wallet) {
+                var card = snapshot.content.firstElementChild;
+                if (card) wallet.replaceWith(card.cloneNode(true));
+                else wallet.remove();
             });
+        }
+        window.jQuery(document.body).on('updated_cart_totals updated_wc_div', syncWallet);
+    }
+
+    function initProductEstimates() {
+        if (!window.jQuery) return;
+        var units = new WeakMap();
+        function update(form, variation, reset) {
+            var product = form.closest('.product');
+            if (!product) return;
+            var productInput = form.querySelector('[name="add-to-cart"]');
+            var productId = form.getAttribute('data-product_id') || (productInput && productInput.value);
+            var input = form.querySelector('input.qty');
+            var quantity = input ? Number(input.value) : 1;
+            if (!Number.isFinite(quantity) || quantity < 0) return;
+            product.querySelectorAll('[data-nbz-cashback-product-offer]').forEach(function (offer) {
+                if (productId && offer.getAttribute('data-nbz-cashback-product-offer') !== String(productId)) return;
+                if (!units.has(offer)) {
+                    var base = Number(offer.getAttribute('data-nbz-cashback-unit-estimate'));
+                    units.set(offer, { base: base, current: base });
+                }
+                var unit = units.get(offer);
+                if (reset) unit.current = unit.base;
+                if (variation && typeof variation.nabz_cashback_unit_estimate !== 'undefined') {
+                    unit.current = Number(variation.nabz_cashback_unit_estimate);
+                }
+                if (!Number.isFinite(unit.current)) return;
+                offer.querySelectorAll('[data-nbz-cashback-product-estimate]').forEach(function (node) {
+                    node.textContent = priceForVariation(Math.max(0, unit.current * quantity));
+                });
+            });
+        }
+        window.jQuery(document).on('found_variation', 'form.variations_form', function (event, variation) {
+            update(event.currentTarget, variation, false);
+        }).on('reset_data', 'form.variations_form', function (event) {
+            update(event.currentTarget, null, true);
+        }).on('input change', 'form.cart input.qty', function (event) {
+            update(event.currentTarget.closest('form.cart'), null, false);
+        });
+        document.querySelectorAll('.product form.cart').forEach(function (form) {
+            update(form, null, false);
         });
     }
 
@@ -441,7 +488,8 @@
         adminPreview();
         initModal();
         initBlocks();
-        initVariationEstimates();
+        initClassicCart();
+        initProductEstimates();
         initToggleFeedback();
         maskWalletCouponCode();
     });

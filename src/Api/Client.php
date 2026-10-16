@@ -170,7 +170,7 @@ class Client {
 
     private function connection_payload(): array {
         return [
-            'license_key' => (string) Options::get( 'installation_token', '' ),
+            'connection_token' => (string) Options::get( 'installation_token', '' ),
             'domain'      => self::current_domain(),
         ];
     }
@@ -229,6 +229,18 @@ class Client {
             return '';
         }
         $detail = $json['detail'] ?? null;
+        if ( is_array( $detail ) ) {
+            foreach ( $detail as $item ) {
+                if ( ! is_array( $item ) || ! is_array( $item['loc'] ?? null ) ) {
+                    continue;
+                }
+                $field = end( $item['loc'] );
+                if ( in_array( $field, [ 'connection_token', 'license_key' ], true )
+                    && in_array( $item['type'] ?? '', [ 'missing', 'string_too_short' ], true ) ) {
+                    return 'account_connection_required';
+                }
+            }
+        }
         if ( is_string( $detail ) && preg_match( '/^[a-z][a-z0-9_]{2,80}$/', $detail ) ) {
             return sanitize_key( $detail );
         }
@@ -245,6 +257,15 @@ class Client {
      * @return array{ok:bool, status:int, body:array|null, error:string, reason_code?:string, retry_after_seconds?:int}
      */
     private function post( string $path, array $body, float $timeout = 8.0, array $headers = [] ): array {
+        // Customer OTP and add-ons share this transport. Never send an empty
+        // wallet credential and expose a raw schema-validation error to visitors.
+        if ( array_key_exists( 'connection_token', $body ) && strlen( trim( (string) $body['connection_token'] ) ) < 8 ) {
+            return [
+                'ok' => false, 'status' => 401, 'body' => null,
+                'reason_code' => 'account_connection_required',
+                'error' => LogFormatter::error( 'account_connection_required' ),
+            ];
+        }
         if ( ! $this->breaker->allow() ) {
             return [ 'ok' => false, 'status' => 0, 'body' => null, 'error' => LogFormatter::error( 'breaker_open' ) ];
         }
@@ -380,6 +401,14 @@ class Client {
         return $result;
     }
 
+    /** Keep account-reconnection instructions in the admin, not customer forms. */
+    public static function otp_error_message( array $response ): string {
+        if ( in_array( $response['reason_code'] ?? '', [ 'account_connection_required', 'connection_invalid' ], true ) ) {
+            return 'ورود پیامکی موقتاً در دسترس نیست؛ لطفاً با پشتیبانی سایت تماس بگیرید.';
+        }
+        return (string) ( $response['error'] ?? '' ) ?: 'ارسال کد فعلاً امکان‌پذیر نیست؛ کمی بعد دوباره تلاش کنید.';
+    }
+
     /** Customer login OTP uses the connected wallet in both editions. */
     public function otp_send( string $mobile, string $idempotency_key = '' ): array {
         $idempotency_key = $idempotency_key !== '' ? $idempotency_key : wp_generate_uuid4();
@@ -393,6 +422,19 @@ class Client {
         return $this->post( '/api/v1/plugin/otp/retry',
             array_merge( $this->connection_payload(), [ 'challenge_id' => $challenge_id ] ),
             12.0, [ 'Idempotency-Key' => $idempotency_key ] );
+    }
+
+    /** One storefront request: renew an expired challenge, never retry an uncertain send. */
+    public function otp_request( string $mobile, string $challenge_id = '' ): array {
+        if ( $challenge_id === '' ) {
+            return $this->otp_send( $mobile );
+        }
+        $response = $this->otp_retry( $challenge_id );
+        if ( (int) ( $response['status'] ?? 0 ) === 400
+            && ( $response['body']['detail'] ?? null ) === 'invalid or expired challenge' ) {
+            return $this->otp_send( $mobile );
+        }
+        return $response;
     }
 
     public function otp_verify( string $challenge_id, string $code, string $mobile ): array {
@@ -533,7 +575,7 @@ class Client {
         // identity pair plus event data. Version telemetry here is rejected as
         // an unknown field (HTTP 422), so never merge the full site payload.
         $body = [
-            'license_key'    => (string) Options::get( 'installation_token', '' ),
+            'connection_token' => (string) Options::get( 'installation_token', '' ),
             'domain'         => self::current_domain(),
             'channel'         => $channel,
             'message_type'    => $message_type,
@@ -648,7 +690,7 @@ class Client {
             return [ 'ok' => false, 'error' => 'account_connection_required' ];
         }
         $announce = [
-            'license_key'     => $key,
+            'connection_token' => $key,
             'domain'          => $domain,
             'plugin_version'  => defined( 'NABZ_VERSION' ) ? NABZ_VERSION : '',
             'wp_version'      => get_bloginfo( 'version' ),

@@ -88,7 +88,7 @@ final class LogFormatter {
     public static function error_code_message( string $code ): string {
         $exact = [
             'connection_invalid'               => 'اعتبار اتصال حساب نامعتبر است؛ دوباره وارد حساب نبض شوید.',
-            'account_connection_required'       => 'برای ارسال پیام ابتدا وارد حساب نبض شوید.',
+            'account_connection_required'       => 'اتصال حساب نبض برقرار نیست؛ در پیشخوان نبض دوباره وارد حساب شوید یا وضعیت اتصال را همگام کنید.',
             'account_connection_unavailable'    => 'حساب وارد شده است، اما سرور مجوز اتصال سرویس ارسال را صادر نکرد؛ اتصال دوباره بررسی می‌شود.',
             'service_disabled'                  => 'سرویس ارسال این سایت غیرفعال است؛ وضعیت حساب نبض را بررسی کنید.',
 

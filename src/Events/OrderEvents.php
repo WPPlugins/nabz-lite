@@ -6,6 +6,7 @@ defined( 'ABSPATH' ) || exit;
 use Nabz\Container;
 use Nabz\Jobs\Dispatcher;
 use Nabz\Settings\Options;
+use Nabz\Support\CouponCodes;
 
 class OrderEvents {
     private Dispatcher $dispatcher;
@@ -130,22 +131,14 @@ class OrderEvents {
     }
 
     public static function generate_or_reuse_coupon( string $prefix, string $phone ): string {
-        $code = strtoupper( $prefix . '-' . substr( md5( $phone . '|' . wp_date( 'Y-m' ) ), 0, 6 ) );
-        if ( ! function_exists( 'wc_get_coupon_id_by_code' ) ) {
-            return $code;
-        }
-        $existing = wc_get_coupon_id_by_code( $code );
-        if ( $existing ) {
-            return $code;
-        }
-        $coupon = new \WC_Coupon();
-        $coupon->set_code( $code );
-        $coupon->set_discount_type( 'percent' );
-        $coupon->set_amount( 10 );
-        $coupon->set_individual_use( true );
-        $coupon->set_usage_limit( 1 );
-        $coupon->set_date_expires( time() + 30 * DAY_IN_SECONDS );
-        $coupon->save();
-        return $code;
+        $legacy_code = strtoupper( $prefix . '-' . substr( md5( $phone . '|' . wp_date( 'Y-m' ) ), 0, 6 ) );
+        $identity = 'order:' . strtolower( $prefix ) . '|' . $phone . '|' . wp_date( 'Y-m' );
+        return CouponCodes::get_or_create( $identity, $legacy_code, static function ( \WC_Coupon $coupon ): void {
+            $coupon->set_discount_type( 'percent' );
+            $coupon->set_amount( 10 );
+            $coupon->set_individual_use( true );
+            $coupon->set_usage_limit( 1 );
+            $coupon->set_date_expires( time() + 30 * DAY_IN_SECONDS );
+        } );
     }
 }

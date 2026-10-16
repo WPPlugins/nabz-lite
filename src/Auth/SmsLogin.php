@@ -6,6 +6,7 @@ defined( 'ABSPATH' ) || exit;
 use Nabz\Container;
 use Nabz\Settings\Options;
 use Nabz\Support\Logger;
+use Nabz\Support\CouponCodes;
 use Nabz\Api\Client;
 
 class SmsLogin {
@@ -757,8 +758,8 @@ class SmsLogin {
 
     /**
      * Generate (or reuse) a single-use percent coupon tied to one logged-in user.
-     * Idempotent: the code is derived from the user id, so repeated CTA renders reuse
-     * the same coupon. Restricted to the user's email and limited to a single use.
+     * Repeated CTA renders reuse the same short code (including legacy offers).
+     * Restricted to the user's email and limited to a single use.
      */
     private function ensure_user_coupon( int $user_id, int $discount ): string {
         if ( $user_id <= 0 || ! function_exists( 'wc_get_coupon_id_by_code' ) ) {
@@ -768,23 +769,18 @@ class SmsLogin {
         if ( ! $user ) {
             return '';
         }
-        $code = strtoupper( 'WELCOME-' . substr( md5( 'nabz_cta|' . $user_id ), 0, 6 ) );
-        if ( wc_get_coupon_id_by_code( $code ) ) {
-            return $code;
-        }
-        $coupon = new \WC_Coupon();
-        $coupon->set_code( $code );
-        $coupon->set_discount_type( 'percent' );
-        $coupon->set_amount( max( 0, min( 100, $discount ) ) );
-        $coupon->set_individual_use( true );
-        $coupon->set_usage_limit( 1 );
-        $coupon->set_usage_limit_per_user( 1 );
-        if ( $user->user_email ) {
-            $coupon->set_email_restrictions( [ $user->user_email ] );
-        }
-        $coupon->set_date_expires( time() + 30 * DAY_IN_SECONDS );
-        $coupon->save();
-        return $code;
+        $legacy_code = strtoupper( 'WELCOME-' . substr( md5( 'nabz_cta|' . $user_id ), 0, 6 ) );
+        return CouponCodes::get_or_create( 'welcome:' . $user_id, $legacy_code, static function ( \WC_Coupon $coupon ) use ( $discount, $user ): void {
+            $coupon->set_discount_type( 'percent' );
+            $coupon->set_amount( max( 0, min( 100, $discount ) ) );
+            $coupon->set_individual_use( true );
+            $coupon->set_usage_limit( 1 );
+            $coupon->set_usage_limit_per_user( 1 );
+            if ( $user->user_email ) {
+                $coupon->set_email_restrictions( [ $user->user_email ] );
+            }
+            $coupon->set_date_expires( time() + 30 * DAY_IN_SECONDS );
+        } );
     }
 
     /**
@@ -891,7 +887,7 @@ class SmsLogin {
         }
         $retry_after = max(
             $this->consume_local_limit( 'otp_request_ip', $this->client_ip(), 10, 5 * MINUTE_IN_SECONDS ),
-            $this->consume_local_limit( 'otp_request_mobile', $mobile, 3, 15 * MINUTE_IN_SECONDS ),
+            $this->consume_local_limit( 'otp_request_mobile_10m', $mobile, 5, 10 * MINUTE_IN_SECONDS ),
             $this->consume_local_limit( 'otp_request_site', 'all', 100, 5 * MINUTE_IN_SECONDS )
         );
         if ( $retry_after > 0 ) {
@@ -908,9 +904,7 @@ class SmsLogin {
 
         /** @var Client $client */
         $client = $this->c->get( Client::class );
-        $resp   = $challenge_id !== ''
-            ? $client->otp_retry( $challenge_id )
-            : $client->otp_send( $mobile );
+        $resp   = $client->otp_request( $mobile, $challenge_id );
 
         if ( ! $resp['ok'] || ! is_array( $resp['body'] ?? null ) ) {
             Logger::error( 'otp_provider_send', 'ارسال کد تأیید از سرویس OTP ناموفق بود.', [
@@ -923,7 +917,7 @@ class SmsLogin {
                 $this->send_rate_limit( max( 1, (int) ( $resp['retry_after_seconds'] ?? 60 ) ) );
             }
             wp_send_json_error( [
-                'msg'  => (string) ( $resp['error'] ?? '' ) ?: 'ارسال کد امکان‌پذیر نیست؛ وضعیت لایسنس و اعتبار پیامک را بررسی کنید.',
+                'msg'  => Client::otp_error_message( $resp ),
                 'code' => 'send_failed',
             ], (int) ( $resp['status'] ?? 0 ) ?: 502 );
         }
@@ -938,6 +932,7 @@ class SmsLogin {
         wp_send_json_success( [
             'msg'          => $challenge_id !== '' ? 'کد تأیید دوباره پیامک شد.' : 'کد تأیید برای شما پیامک شد.',
             'challenge_id' => (string) $body['challenge_id'],
+            'expires_in'   => isset( $body['expires_in_seconds'] ) ? max( 0, (int) $body['expires_in_seconds'] ) : null,
             'retry_after'  => max( 1, (int) ( $body['retry_after_seconds'] ?? 30 ) ),
             'already'      => empty( $body['sent'] ),
         ] );

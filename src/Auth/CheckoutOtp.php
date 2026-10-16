@@ -520,7 +520,7 @@ class CheckoutOtp {
                         $otp_len = 6;
                         for ( $i = 0; $i < $otp_len; $i++ ) :
                         ?>
-                            <input type="text" class="nbz-cotp__digit" inputmode="numeric" maxlength="1" autocomplete="<?php echo $i === 0 ? 'one-time-code' : 'off'; ?>">
+                            <input type="text" class="nbz-cotp__digit" inputmode="numeric" maxlength="<?php echo $i === 0 ? '6' : '1'; ?>" autocomplete="<?php echo $i === 0 ? 'one-time-code' : 'off'; ?>">
                         <?php endfor; ?>
                     </div>
                     <button type="button" class="nbz-cotp__btn" data-cotp-verify>تأیید کد</button>
@@ -557,7 +557,7 @@ class CheckoutOtp {
         }
         $retry_after = max(
             $this->consume_local_limit( 'otp_request_ip', $this->client_ip(), 10, 5 * MINUTE_IN_SECONDS ),
-            $this->consume_local_limit( 'otp_request_mobile', $mobile, 3, 15 * MINUTE_IN_SECONDS ),
+            $this->consume_local_limit( 'otp_request_mobile_10m', $mobile, 5, 10 * MINUTE_IN_SECONDS ),
             $this->consume_local_limit( 'otp_request_site', 'all', 100, 5 * MINUTE_IN_SECONDS )
         );
         if ( $retry_after > 0 ) {
@@ -569,9 +569,7 @@ class CheckoutOtp {
             : '';
         /** @var Client $client */
         $client = $this->c->get( Client::class );
-        $resp   = $challenge_id !== ''
-            ? $client->otp_retry( $challenge_id )
-            : $client->otp_send( $mobile );
+        $resp   = $client->otp_request( $mobile, $challenge_id );
 
         if ( ! $resp['ok'] || ! is_array( $resp['body'] ?? null ) ) {
             Logger::error( 'checkout_otp_send', 'ارسال کد از API اختصاصی OTP ناموفق بود.', [
@@ -584,7 +582,7 @@ class CheckoutOtp {
                 $this->send_rate_limit( max( 1, (int) ( $resp['retry_after_seconds'] ?? 60 ) ) );
             }
             wp_send_json_error( [
-                'msg'  => (string) ( $resp['error'] ?? '' ) ?: 'ارسال کد امکان‌پذیر نیست؛ وضعیت لایسنس و اعتبار پیامک را بررسی کنید.',
+                'msg'  => Client::otp_error_message( $resp ),
                 'code' => 'send_failed',
             ], (int) ( $resp['status'] ?? 0 ) ?: 502 );
         }
@@ -602,6 +600,7 @@ class CheckoutOtp {
         ] );
         wp_send_json_success( [
             'challenge_id' => (string) $body['challenge_id'],
+            'expires_in'   => isset( $body['expires_in_seconds'] ) ? max( 0, (int) $body['expires_in_seconds'] ) : null,
             'retry_after'  => max( 1, (int) ( $body['retry_after_seconds'] ?? 30 ) ),
             'already'      => empty( $body['sent'] ),
         ] );

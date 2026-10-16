@@ -107,6 +107,8 @@ class Options {
             'tasks_per_minute'         => 60,
             'job_max_attempts'         => 5,
             'abandoned_cart_delay_min' => 7 * 60,        // 7 hours by default
+            'abandoned_cart_discount_percent' => 0,     // Explicit opt-in; one coupon per account.
+            'delivery_eta_days'        => 0,            // Calendar days after shipment; zero means unknown.
             'post_purchase_delay_days' => 7,
             'inactive_customer_days'   => 30,
             'loyal_min_orders'         => 5,
@@ -406,7 +408,7 @@ class Options {
 
     /** API access is tied to the signed-in wallet account, not a product license. */
     public static function delivery_connected(): bool {
-        return trim( (string) self::get( 'installation_token', '' ) ) !== ''
+        return strlen( trim( (string) self::get( 'installation_token', '' ) ) ) >= 8
             && trim( (string) self::get( 'account_session_cookie', '' ) ) !== ''
             && (int) self::get( 'account_user_id', 0 ) > 0;
     }

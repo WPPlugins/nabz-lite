@@ -29,7 +29,7 @@ class LicensePage {
         }
         $settings = Options::all();
         $breaker  = get_option( 'nabz_breaker', [] );
-        $premium_active = Features::premium_active();
+        $premium_installed = Features::edition() === 'premium';
 
         // Keep calculations in rials to match the API, but show monetary values
         // in tomans throughout the UI.
@@ -121,9 +121,9 @@ class LicensePage {
                     <div class="nbz-edition-stat__body">
                         <div class="ss-stat__value">
                             <?php echo wp_kses( \Nabz\Support\Icons::get( 'yes-alt' ), \Nabz\Support\Icons::allowed_html() ); ?>
-                            <?php echo $premium_active ? 'پریمیوم' : 'لایت'; ?>
+                            <?php echo $premium_installed ? 'پریمیوم' : 'لایت'; ?>
                         </div>
-                        <?php if ( ! $premium_active ) : ?>
+                        <?php if ( ! $premium_installed ) : ?>
                             <a class="button button-primary" href="<?php echo esc_url( 'https://nabz.business/wp' ); ?>" target="_blank" rel="noopener noreferrer">خرید پریمیوم</a>
                         <?php endif; ?>
                     </div>

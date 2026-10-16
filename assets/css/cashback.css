@@ -199,10 +199,41 @@
     flex: 0 0 14px;
 }
 
-.nbz-cashback-badge--loop {
-    position: relative;
+.nbz-cashback-badge.nbz-cashback-badge--loop {
+    position: relative !important;
+    inset: auto !important;
     z-index: 3;
-    margin: 8px 8px 2px;
+    display: inline-flex !important;
+    float: none !important;
+    inline-size: auto !important;
+    block-size: auto !important;
+    min-inline-size: 0 !important;
+    min-block-size: 0 !important;
+    max-inline-size: calc(100% - 16px) !important;
+    margin: 8px 8px 6px;
+    padding: 6px 9px !important;
+    border-radius: 10px !important;
+    transform: none !important;
+    white-space: normal;
+    text-align: start;
+    line-height: 1.6;
+}
+
+.nbz-cashback-badge .nbz-cashback-badge__label {
+    position: static !important;
+    inset: auto !important;
+    display: inline !important;
+    float: none !important;
+    inline-size: auto !important;
+    block-size: auto !important;
+    min-inline-size: 0 !important;
+    min-block-size: 0 !important;
+    border-radius: 0 !important;
+    overflow-wrap: anywhere;
+}
+
+.nbz-cashback-cart-snapshot[hidden] {
+    display: none !important;
 }
 
 .nbz-cashback-offer {
@@ -683,16 +714,20 @@
     transform: none;
 }
 
-.nbz-cashback-modal__close {
-    position: absolute;
+.nbz-cashback-modal .nbz-cashback-modal__dialog > button.nbz-cashback-modal__close {
+    position: absolute !important;
     z-index: 2;
-    top: 14px;
-    left: 14px;
+    inset: 14px auto auto 14px !important;
     display: inline-grid;
-    width: 34px;
-    height: 34px;
-    margin: 0;
-    padding: 0;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    max-width: 34px;
+    margin: 0 !important;
+    padding: 0 !important;
+    transform: none !important;
+    float: none !important;
     place-items: center;
     color: #52525b;
     background: #f4f4f5;

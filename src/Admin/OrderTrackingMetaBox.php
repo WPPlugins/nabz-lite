@@ -6,6 +6,7 @@ defined( 'ABSPATH' ) || exit;
 use Nabz\Container;
 use Nabz\Orders\ShipmentNotification;
 use Nabz\Orders\TrackingDetails;
+use Nabz\Orders\DeliveryEstimate;
 use Nabz\Settings\Options;
 
 /** HPOS-safe shipment controls on the WooCommerce order edit screen. */
@@ -133,6 +134,10 @@ class OrderTrackingMetaBox {
                 placeholder="مثلاً 123456789012345678901234"
             >
         </p>
+
+        <p><label for="nabz_delivery_eta_date"><strong>تاریخ تقریبی تحویل</strong></label></p>
+        <p><input type="date" class="widefat" id="nabz_delivery_eta_date" name="nabz_delivery_eta_date" value="<?php echo esc_attr( DeliveryEstimate::sanitize_date( (string) $order->get_meta( DeliveryEstimate::DATE_META ) ) ); ?>"></p>
+        <p class="description">تاریخ میلادی انتخاب‌شده در پیام به شمسی نمایش داده می‌شود. این تاریخ بر برآورد روزهای تحویل در تنظیمات زمان‌بندی اولویت دارد؛ از سرویس پست دریافت نمی‌شود.</p>
 
         <div class="nbz-shipping-method-control" data-nbz-shipping-control>
             <p>
@@ -273,6 +278,14 @@ class OrderTrackingMetaBox {
         }
 
         $old_details = $this->notifications->tracking_details( $order );
+        if ( isset( $_POST['nabz_delivery_eta_date'] ) ) {
+            $eta = DeliveryEstimate::sanitize_date( wp_unslash( (string) $_POST['nabz_delivery_eta_date'] ) );
+            if ( $eta === '' ) {
+                $order->delete_meta_data( DeliveryEstimate::DATE_META );
+            } else {
+                $order->update_meta_data( DeliveryEstimate::DATE_META, $eta );
+            }
+        }
         $new = isset( $_POST['nabz_tracking_code'] )
             ? ShipmentNotification::sanitize_tracking_code( wp_unslash( (string) $_POST['nabz_tracking_code'] ) )
             : '';
@@ -313,6 +326,7 @@ class OrderTrackingMetaBox {
             }
         }
         $order->save_meta_data();
+        ( new DeliveryEstimate( \Nabz\Plugin::instance()->container() ) )->on_order_updated( $order_id, $order );
 
         if ( ! empty( $_POST['nabz_retry_shipping_sms'] ) ) {
             $this->notifications->retry_failed( $order );

@@ -13,6 +13,7 @@ final class Frontend {
     private bool $cart_rendered = false;
     private bool $checkout_rendered = false;
     private bool $store_api_registered = false;
+    private bool $product_rendered = false;
 
     public function __construct( Service $service ) {
         $this->service = $service;
@@ -22,14 +23,18 @@ final class Frontend {
         add_action( 'wp_enqueue_scripts', [ $this, 'enqueue_assets' ] );
 
         add_action( 'woocommerce_single_product_summary', [ $this, 'render_product_offer' ], 25 );
+        add_action( 'woocommerce_before_add_to_cart_form', [ $this, 'render_product_offer' ], 8 );
+        add_filter( 'woocommerce_available_variation', [ $this, 'variation_data' ], 10, 3 );
         add_action( 'woocommerce_before_shop_loop_item_title', [ $this, 'render_loop_badge' ], 8 );
         add_action( 'woocommerce_before_cart', [ $this, 'render_cart_wallet' ], 8 );
         add_action( 'woocommerce_cart_totals_before_order_total', [ $this, 'render_cart_earning_row' ], 8 );
+        add_action( 'woocommerce_cart_totals_after_order_total', [ $this, 'render_cart_snapshot' ] );
+        add_filter( 'woocommerce_update_order_review_fragments', [ $this, 'checkout_fragments' ] );
         add_action( 'woocommerce_before_checkout_form', [ $this, 'render_checkout_wallet' ], 8 );
         add_action( 'woocommerce_review_order_before_order_total', [ $this, 'render_checkout_earning_row' ], 8 );
 
         // Cart and Checkout Blocks do not run the classic template hooks.
-        add_filter( 'render_block', [ $this, 'inject_woocommerce_block' ], 20, 2 );
+        add_filter( 'render_block', [ $this, 'inject_woocommerce_block' ], 20, 3 );
         add_action( 'woocommerce_blocks_loaded', [ $this, 'register_store_api_extension' ] );
         add_action( 'rest_api_init', [ $this, 'register_store_api_extension' ], 5 );
 
@@ -71,7 +76,7 @@ final class Frontend {
         wp_enqueue_script(
             'nabz-cashback',
             NABZ_URL . 'assets/js/cashback.js',
-            [ 'nabz-confirm-modal' ],
+            [ 'nabz-confirm-modal', 'jquery' ],
             is_readable( $js ) ? (string) filemtime( $js ) : NABZ_VERSION,
             true
         );
@@ -91,7 +96,8 @@ final class Frontend {
             'modalOnce'      => (bool) $this->option( 'cashback_modal_once_per_session', [], true ),
             'modalStorageKey'=> 'nabz_cashback_modal_seen_v1',
             'blockContext'   => $context,
-            'blockWalletHtml'=> $context !== '' ? $this->wallet_markup( 'blocks-' . $context ) : '',
+            'blockWalletHtml'=> $context !== '' && (bool) $this->option( 'cashback_' . $context . '_widget', [ 'cashback_cart_widget_enabled' ], true )
+                ? $this->wallet_markup( 'blocks-' . $context ) : '',
             'storeApiNamespace' => 'nabz-cashback',
             'walletCouponCode'  => is_user_logged_in() ? Cart::coupon_code( get_current_user_id() ) : '',
             'walletCouponLabel' => 'اعتبار کش‌بک نبض',
@@ -102,13 +108,22 @@ final class Frontend {
     }
 
     public function render_product_offer(): void {
-        if ( ! (bool) $this->option( 'cashback_product_widget', [ 'cashback_product_badge_enabled' ], true ) ) {
+        if ( $this->product_rendered || ! (bool) $this->option( 'cashback_product_widget', [ 'cashback_product_badge_enabled' ], true ) ) {
             return;
         }
         global $product;
         if ( $product instanceof \WC_Product ) {
-            echo wp_kses( $this->product_offer_markup( $product, 'single' ), self::allowed_html() );
+            $markup = $this->product_offer_markup( $product, 'single' );
+            $this->product_rendered = $markup !== '';
+            echo wp_kses( $markup, self::allowed_html() );
         }
+    }
+
+    public function variation_data( array $data, $product, $variation ): array {
+        if ( $this->enabled() ) {
+            $data['nabz_cashback_unit_estimate'] = $this->service->from_irr( $this->estimate_product( $variation ) );
+        }
+        return $data;
     }
 
     public function render_loop_badge(): void {
@@ -121,11 +136,11 @@ final class Frontend {
         }
         $amount = $this->estimate_product( $product );
         $label  = $amount > 0
-            ? 'با خرید، ' . $this->format_plain( $amount ) . ' کش‌بک'
+            ? $this->format_plain( $amount ) . ' کش‌بک'
             : $this->format_percent() . '٪ کش‌بک';
         echo '<span class="nbz-cashback-badge nbz-cashback-badge--loop" role="note">';
         echo wp_kses( Icons::get( 'gift' ), Icons::allowed_html() );
-        echo '<span>' . esc_html( $label ) . '</span></span>';
+        echo '<span class="nbz-cashback-badge__label">' . esc_html( $label ) . '</span></span>';
     }
 
     /** @param mixed $product */
@@ -139,12 +154,12 @@ final class Frontend {
             [ 'cashback_badge_text' ],
             'با این خرید {percent}٪ کش‌بک بگیرید'
         );
-        $copy = $this->replace_copy( $copy, $amount );
+        $copy = $this->replace_copy( $copy, $amount, null, 'data-nbz-cashback-product-estimate' );
         $detail = $amount > 0
             ? 'پس از تکمیل سفارش، <span data-nbz-cashback-product-estimate>' . $this->format_amount( $amount ) . '</span> اعتبار برای خرید بعدی می‌گیرید.'
             : 'اعتبار پس از تکمیل سفارش به کیف پول شما اضافه و در خرید بعدی قابل استفاده می‌شود.';
 
-        return '<aside class="nbz-cashback-offer nbz-cashback-offer--' . esc_attr( sanitize_html_class( $context ) ) . '" role="note" data-nbz-cashback-product-offer>'
+        return '<aside class="nbz-cashback-offer nbz-cashback-offer--' . esc_attr( sanitize_html_class( $context ) ) . '" role="note" data-nbz-cashback-product-offer="' . (int) $product->get_id() . '" data-nbz-cashback-unit-estimate="' . esc_attr( (string) $this->service->from_irr( $amount ) ) . '">'
             . '<span class="nbz-cashback-offer__icon">' . Icons::get( 'gift' ) . '</span>'
             . '<span class="nbz-cashback-offer__copy"><strong>' . $copy . '</strong><small>' . wp_kses_post( $detail ) . '</small></span>'
             . '</aside>';
@@ -172,6 +187,20 @@ final class Frontend {
 
     public function render_checkout_earning_row(): void {
         $this->render_earning_row( 'checkout' );
+    }
+
+    /** Travels with WooCommerce's existing AJAX totals response, including zero/disabled carts. */
+    public function render_cart_snapshot(): void {
+        $markup = (bool) $this->option( 'cashback_cart_widget', [ 'cashback_cart_widget_enabled' ], true )
+            ? $this->wallet_markup( 'cart' ) : '';
+        echo '<tr hidden class="nbz-cashback-cart-snapshot"><td><template data-nbz-cashback-cart-snapshot>'
+            . wp_kses( $markup, self::allowed_html() ) . '</template></td></tr>';
+    }
+
+    public function checkout_fragments( array $fragments ): array {
+        $fragments['[data-nbz-cashback-wallet="checkout"]'] = (bool) $this->option( 'cashback_checkout_widget', [ 'cashback_cart_widget_enabled' ], true )
+            ? wp_kses( $this->wallet_markup( 'checkout' ), self::allowed_html() ) : '';
+        return $fragments;
     }
 
     private function render_earning_row( string $context ): void {
@@ -208,7 +237,7 @@ final class Frontend {
             $login = function_exists( 'wc_get_page_permalink' )
                 ? add_query_arg( 'redirect_to', $this->current_url(), wc_get_page_permalink( 'myaccount' ) )
                 : wp_login_url( $this->current_url() );
-            return '<section class="nbz-cashback-wallet nbz-cashback-wallet--' . esc_attr( $context_class ) . ' nbz-cashback-wallet--guest" role="region" aria-label="کش‌بک فروشگاه">'
+            return '<section class="nbz-cashback-wallet nbz-cashback-wallet--' . esc_attr( $context_class ) . ' nbz-cashback-wallet--guest" role="region" aria-label="کش‌بک فروشگاه" data-nbz-cashback-wallet="' . esc_attr( $context ) . '">'
                 . '<span class="nbz-cashback-wallet__mark">' . Icons::get( 'gift' ) . '</span>'
                 . '<div class="nbz-cashback-wallet__main"><strong>' . esc_html( $title ) . '</strong><p>' . $copy . '</p><small>برای دیدن موجودی و استفاده از اعتبار وارد حساب شوید.</small></div>'
                 . '<a class="nbz-cashback-button nbz-cashback-button--ghost" href="' . esc_url( $login ) . '">ورود به حساب</a></section>';
@@ -245,17 +274,27 @@ final class Frontend {
                 . esc_html( $using ? 'حذف اعتبار از سفارش' : 'استفاده از موجودی' ) . '</button>';
         }
 
-        return '<section class="nbz-cashback-wallet nbz-cashback-wallet--' . esc_attr( $context_class ) . '" role="region" aria-label="کیف پول کش‌بک" data-nbz-cashback-wallet>'
+        return '<section class="nbz-cashback-wallet nbz-cashback-wallet--' . esc_attr( $context_class ) . '" role="region" aria-label="کیف پول کش‌بک" data-nbz-cashback-wallet="' . esc_attr( $context ) . '">'
             . '<div class="nbz-cashback-wallet__head"><span class="nbz-cashback-wallet__mark">' . Icons::get( 'gift' ) . '</span><div><small>' . esc_html( $title ) . '</small><strong data-nbz-cashback-balance>' . $this->format_amount( $balance ) . '</strong></div></div>'
             . '<div class="nbz-cashback-wallet__main"><p>' . $copy . '</p>' . $status . $expiry_markup . '</div>'
             . '<div class="nbz-cashback-wallet__action">' . $action . '</div></section>';
     }
 
-    public function inject_woocommerce_block( string $content, array $block ): string {
+    public function inject_woocommerce_block( string $content, array $block, $instance = null ): string {
         if ( ! $this->enabled() || strpos( $content, 'data-nbz-cashback-wallet' ) !== false ) {
             return $content;
         }
         $name = isset( $block['blockName'] ) ? (string) $block['blockName'] : '';
+        if ( $name === 'woocommerce/product-price' && function_exists( 'is_product' ) && is_product()
+            && ! $this->product_rendered && (bool) $this->option( 'cashback_product_widget', [ 'cashback_product_badge_enabled' ], true )
+        ) {
+            $product_id = (int) ( $instance->context['postId'] ?? $block['context']['postId'] ?? get_queried_object_id() );
+            if ( $product_id === (int) get_queried_object_id() ) {
+                $markup = $this->product_offer_markup( wc_get_product( $product_id ), 'single' );
+                $this->product_rendered = $markup !== '';
+                return $content . wp_kses( $markup, self::allowed_html() );
+            }
+        }
         if ( $name === 'woocommerce/cart' && (bool) $this->option( 'cashback_cart_widget', [ 'cashback_cart_widget_enabled' ], true ) ) {
             return '<div class="nbz-cashback-block-slot" data-nbz-cashback-block-slot="cart">' . $this->wallet_markup( 'blocks-cart' ) . '</div>' . $content;
         }
@@ -494,8 +533,10 @@ final class Frontend {
             'aria-modal'                        => true,
             'class'                             => true,
             'data-nbz-cashback-balance'         => true,
+            'data-nbz-cashback-estimate'        => true,
             'data-nbz-cashback-product-estimate' => true,
             'data-nbz-cashback-product-offer'   => true,
+            'data-nbz-cashback-unit-estimate'   => true,
             'data-nbz-cashback-wallet'          => true,
             'data-nbz-cashback-wallet-toggle'   => true,
             'form'                              => true,
@@ -670,7 +711,7 @@ final class Frontend {
         return Dates::fa_digits( str_replace( '.', '٫', $value ) );
     }
 
-    private function replace_copy( string $copy, int $amount = 0, ?int $balance = null ): string {
+    private function replace_copy( string $copy, int $amount = 0, ?int $balance = null, string $amount_attribute = 'data-nbz-cashback-estimate' ): string {
         $days = method_exists( $this->service, 'expiry_days' )
             ? max( 0, (int) $this->service->expiry_days() )
             : max( 0, (int) $this->option( 'cashback_expiry_days', [], 30 ) );
@@ -679,8 +720,8 @@ final class Frontend {
         return strtr( $safe, [
             '{percent}' => esc_html( $this->format_percent() ),
             '{days}'    => $days > 0 ? esc_html( Dates::fa_digits( number_format_i18n( $days ) ) ) : 'بدون انقضا',
-            '{amount}'  => $this->format_amount( $amount ),
-            '{balance}' => $this->format_amount( max( 0, $balance ) ),
+            '{amount}'  => '<span ' . $amount_attribute . '>' . $this->format_amount( $amount ) . '</span>',
+            '{balance}' => '<span data-nbz-cashback-balance>' . $this->format_amount( max( 0, $balance ) ) . '</span>',
         ] );
     }
 

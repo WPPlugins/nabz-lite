@@ -85,7 +85,9 @@ final class Features {
     }
 
     public static function edition(): string {
-        return self::premium_active() ? 'premium' : 'lite';
+        // Package identity is independent of marketplace entitlement. A loaded
+        // Premium package stays Premium even while its paid runtime is locked.
+        return defined( 'NABZ_PREMIUM_VERSION' ) ? 'premium' : 'lite';
     }
 
     public static function upgrade_url( string $feature = '' ): string {

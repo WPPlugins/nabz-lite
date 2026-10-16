@@ -74,7 +74,7 @@ final class LoginFormView {
                         <span class="ssl-brand__letter"><?php echo esc_html( mb_substr( $labels['title'], 0, 1, 'UTF-8' ) ); ?></span>
                     </div>
                 <?php endif; ?>
-                <h1 class="ssl-brand__title"><?php echo esc_html( $labels['title'] ); ?></h1>
+                <div class="ssl-brand__title"><?php echo esc_html( $labels['title'] ); ?></div>
                 <p class="ssl-brand__subtitle"><?php echo esc_html( $labels['subtitle'] ); ?></p>
             </div>
 
@@ -119,7 +119,7 @@ final class LoginFormView {
                         ?>
                         <div class="ssl-otp-boxes" dir="ltr" data-otp-boxes>
                             <?php for ( $i = 0; $i < $otp_len; $i++ ) : ?>
-                            <input class="ssl-otp-box" type="text" inputmode="numeric" maxlength="1" autocomplete="<?php echo $i === 0 ? 'one-time-code' : 'off'; ?>">
+                            <input class="ssl-otp-box" type="text" inputmode="numeric" maxlength="<?php echo $i === 0 ? '6' : '1'; ?>" autocomplete="<?php echo $i === 0 ? 'one-time-code' : 'off'; ?>">
                             <?php endfor; ?>
                         </div>
                         <input type="hidden" name="code">

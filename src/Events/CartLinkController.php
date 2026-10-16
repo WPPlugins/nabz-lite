@@ -71,7 +71,11 @@ class CartLinkController {
             exit;
         }
 
-        $added = $this->rebuild_cart( $items, $action === 'restore' );
+        global $wpdb;
+        $owner = $action === 'restore' ? (int) $wpdb->get_var( $wpdb->prepare(
+            'SELECT customer_id FROM ' . Schema::carts_table() . ' WHERE id=%d', $id
+        ) ) : 0;
+        $added = $this->rebuild_cart( $items, $action === 'restore', $owner );
         Logger::info( 'cart_link', 'One-click cart link used', [ 'action' => $action, 'id' => $id, 'added' => $added ] );
 
         $target = $added > 0 && function_exists( 'wc_get_checkout_url' )
@@ -82,7 +86,7 @@ class CartLinkController {
     }
 
     /** Replaying a recovery link continues the already-reminded cart cycle. */
-    public function rebuild_cart( array $items, bool $restore = false ): int {
+    public function rebuild_cart( array $items, bool $restore = false, int $recovery_customer_id = 0 ): int {
         $preserve_reminder = static function (): bool { return true; };
         if ( $restore ) {
             add_filter( 'nabz_restoring_cart', $preserve_reminder );
@@ -107,6 +111,7 @@ class CartLinkController {
         }
         // Track only the final restored contents, preserving the existing marker.
         if ( $restore && $added > 0 ) {
+            ( new AbandonedCartCoupon() )->prepare_recovery( $recovery_customer_id );
             do_action( 'woocommerce_cart_updated' );
         }
         return $added;
