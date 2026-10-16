@@ -5,6 +5,7 @@ defined( 'ABSPATH' ) || exit;
 
 use Nabz\Events\Helpers;
 use Nabz\Settings\Options;
+use Nabz\Sms\MessageGroups;
 
 /**
  * Turn WordPress events into provider-agnostic SMS jobs.
@@ -147,7 +148,8 @@ class Dispatcher {
      * @param array<string,mixed> $vars
      */
     public function queue_type_admin( string $message_type, array $vars, string $event_unique, int $delay_seconds = 0 ): int {
-        if ( ! Options::delivery_connected() || ! Options::get( 'notify_admin_enabled', false ) ) {
+        if ( ! MessageGroups::has_admin( $message_type )
+            || ! Options::delivery_connected() || ! Options::get( 'notify_admin_enabled', false ) ) {
             return 0;
         }
         $enabled = (array) Options::get( 'enabled_admin_messages', [] );

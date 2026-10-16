@@ -20,6 +20,16 @@ class Sender {
      * Returns the normalized backend response produced by Client::send_event().
      */
     public function dispatch( string $job_type, array $payload ): array {
+        // Retire pending copies too, before SMS or the Premium messenger path
+        // can submit them. A permanent response prevents delivery retries.
+        if ( (string) ( $payload['message_type'] ?? '' ) === 'abandoned_cart_admin' ) {
+            return [
+                'ok'     => false,
+                'status' => 410,
+                'body'   => null,
+                'error'  => 'اعلان سبد رهاشده برای مدیر حذف شده است.',
+            ];
+        }
         if ( $job_type !== 'sms_send' ) {
             $extension_response = apply_filters( 'nabz_dispatch_extension_job', null, $job_type, $payload );
             if ( is_array( $extension_response ) ) {

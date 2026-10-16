@@ -163,7 +163,7 @@ class MessageGroups {
         return [
             'order_processing', 'order_completed', 'order_shipped',
             'order_cancelled', 'order_on_hold', 'order_refunded',
-            'payment_success', 'payment_failed', 'abandoned_cart',
+            'payment_success', 'payment_failed',
             'back_in_stock', 'out_of_stock', 'user_registered',
         ];
     }

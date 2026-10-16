@@ -47,9 +47,6 @@ final class CartRecoveryView {
                     <p class="description">روی دستگاه جدید هم کالاها بازسازی می‌شوند؛ تخفیف پس از ورود به حساب صاحب کد خودکار اعمال می‌شود.</p>
                 </td></tr>
             </table>
-            <?php if ( $admin_controls ) : $admin = (array) Options::get( 'enabled_admin_messages', [] ); ?>
-            <label class="ss-field__hint"><input type="checkbox" name="enabled_admin[abandoned_cart]" value="1" <?php checked( ! empty( $admin['abandoned_cart'] ) ); ?>> اعلان سبد رهاشده برای مدیر</label>
-            <?php endif; ?>
         </div>
         <?php
     }

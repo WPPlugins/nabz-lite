@@ -125,6 +125,7 @@ final class FreeMessagesPage {
                 $enabled_admin[ $type ] = ! empty( $posted_admin[ $type ] );
             }
         }
+        unset( $enabled_admin['abandoned_cart'], $enabled_admin['cart_recovery_followup'] );
 
         $recipients = [];
         if ( isset( $_POST['admin_recipients'] ) && is_array( $_POST['admin_recipients'] ) ) {

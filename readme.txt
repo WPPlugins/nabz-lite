@@ -5,7 +5,7 @@ Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.5.9
+Stable tag: 1.5.10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -109,6 +109,10 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 3. صف و گزارش پیام‌های در انتظار، ارسال‌شده و ناموفق.
 
 == Changelog ==
+
+= 1.5.10 =
+* گزینه و ارسال اعلان سبد رهاشده برای مدیر حذف شد؛ پیام‌های قدیمی این اعلان در صف نیز ارسال نمی‌شوند.
+* بازیابی سبد برای مشتری با یادآوری ساده یا پیشنهاد تخفیف و سایر اعلان‌های مدیر برقرار است.
 
 = 1.5.9 =
 * بازیابی سبد با سه حالت خاموش، یادآوری ساده و یادآوری با تخفیف، مستقل و یک‌بار در هر چرخهٔ سبد اجرا می‌شود.

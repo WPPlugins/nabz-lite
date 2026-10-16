@@ -334,13 +334,6 @@ class CartEvents {
             ] );
             return;
         } else {
-            if ( $message_type === 'cart_recovery_followup' ) {
-                $this->dispatcher->queue_type_admin( 'abandoned_cart', [
-                    'customer_name' => $name, 'cart_url' => $cart_url,
-                    'user_id' => (int) $row['customer_id'], 'mobile' => (string) $row['phone'],
-                    'cart_hash' => (string) $row['cart_hash'],
-                ], 'cart:' . $row['cart_hash'] );
-            }
             Logger::info( 'abandoned_cart', 'پیامک سبد رهاشده به صف ارسال اضافه شد.', [
                 'cart_id' => (int) $row['id'],
                 'phone'   => (string) $row['phone'],
