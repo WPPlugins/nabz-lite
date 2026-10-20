@@ -77,6 +77,13 @@
         opener.setAttribute('aria-expanded', 'false');
         opener.focus();
     }
+    function renewSession(result) {
+        if (!result || !result.data || result.data.code !== 'account_reauth_required') return false;
+        busy(false);
+        close();
+        document.dispatchEvent(new CustomEvent('nbz:account-state', { detail: result.data.state }));
+        return true;
+    }
     opener.addEventListener('click', function () {
         modal.hidden = false;
         document.body.classList.add('nbz-wallet-modal-open');
@@ -91,6 +98,7 @@
         var current = ++revision;
         request('nbz_account_checkout_options', {}).then(function (result) {
             if (current !== revision) return;
+            if (renewSession(result)) return;
             if (!result.success) throw new Error((result.data && result.data.msg) || 'دریافت اطلاعات شارژ ممکن نشد.');
             var options = result.data || {};
             min = Math.ceil(Number(options.credit_min_irr) / 10);
@@ -133,6 +141,7 @@
         busy(true);
         message('در حال ساخت فاکتور…');
         request('nbz_account_create_invoice', { kind: 'sms_credit', amount_irr: amount * 10, request_id: requestId }).then(function (result) {
+            if (renewSession(result)) return;
             if (!result.success || !result.data || !result.data.invoice_url) {
                 throw new Error((result.data && result.data.msg) || 'ساخت فاکتور ممکن نشد.');
             }

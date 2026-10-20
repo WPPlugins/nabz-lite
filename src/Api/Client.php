@@ -409,8 +409,9 @@ class Client {
         return (string) ( $response['error'] ?? '' ) ?: 'ارسال کد فعلاً امکان‌پذیر نیست؛ کمی بعد دوباره تلاش کنید.';
     }
 
-    /** Customer login OTP uses the connected wallet in both editions. */
+    /** Customer OTP uses the selected SMS service in both editions; Nabz account OTP stays central. */
     public function otp_send( string $mobile, string $idempotency_key = '' ): array {
+        if ( \Nabz\Sms\GatewaySettings::external() ) { return \Nabz\Sms\ExternalOtp::request( $mobile ); }
         $idempotency_key = $idempotency_key !== '' ? $idempotency_key : wp_generate_uuid4();
         return $this->post( '/api/v1/plugin/otp/send',
             array_merge( $this->connection_payload(), [ 'mobile' => $mobile ] ),
@@ -418,6 +419,7 @@ class Client {
     }
 
     public function otp_retry( string $challenge_id, string $idempotency_key = '' ): array {
+        if ( \Nabz\Sms\GatewaySettings::external() ) { return \Nabz\Sms\ExternalOtp::retry( $challenge_id ); }
         $idempotency_key = $idempotency_key !== '' ? $idempotency_key : wp_generate_uuid4();
         return $this->post( '/api/v1/plugin/otp/retry',
             array_merge( $this->connection_payload(), [ 'challenge_id' => $challenge_id ] ),
@@ -426,6 +428,7 @@ class Client {
 
     /** One storefront request: renew an expired challenge, never retry an uncertain send. */
     public function otp_request( string $mobile, string $challenge_id = '' ): array {
+        if ( \Nabz\Sms\GatewaySettings::external() ) { return \Nabz\Sms\ExternalOtp::request( $mobile, $challenge_id ); }
         if ( $challenge_id === '' ) {
             return $this->otp_send( $mobile );
         }
@@ -438,6 +441,7 @@ class Client {
     }
 
     public function otp_verify( string $challenge_id, string $code, string $mobile ): array {
+        if ( \Nabz\Sms\GatewaySettings::external() ) { return \Nabz\Sms\ExternalOtp::verify( $challenge_id, $code, $mobile ); }
         return $this->post( '/api/v1/plugin/otp/verify',
             array_merge( $this->connection_payload(), [
                 'challenge_id' => $challenge_id, 'code' => $code, 'mobile' => $mobile,
@@ -559,6 +563,9 @@ class Client {
      * @param array<string,string> $parameters
      */
     public function send_event( string $message_type, string $customer_number, array $parameters, string $channel = 'sms', string $idempotency_key = '' ): array {
+        if ( $channel === 'sms' && \Nabz\Sms\GatewaySettings::external() ) {
+            return \Nabz\Sms\ExternalGateway::send( $message_type, $customer_number, $parameters, $idempotency_key );
+        }
         if ( ! $this->is_v1() ) {
             return self::unsupported( 'ارسال متمرکز پیامک؛ بک‌اند قدیمی باید به نسخه v1 ارتقا پیدا کند' );
         }
@@ -607,6 +614,16 @@ class Client {
         return $this->post( $path, $body, $timeout, $headers );
     }
 
+    /** Send only non-personal analytics records; the token never enters the checkpoint. */
+    public function analytics_sync( array $payload, string $idempotency_key ): array {
+        return $this->post( '/api/v1/plugin/analytics/sync', array_merge( $payload, $this->connection_payload() ), 8.0,
+            [ 'Idempotency-Key' => $idempotency_key ] );
+    }
+
+    public function analytics_scope(): string {
+        return hash( 'sha256', self::configured_api_base() . '|' . self::current_domain() . '|' . (int) Options::get( 'installation_account_id', 0 ) . '|' . (int) Options::get( 'account_user_id', 0 ) );
+    }
+
     /**
      * Pull the backend-side send log (message_logs) for this site. The backend
      * is the source of truth for what was actually accepted by the SMS provider
@@ -647,6 +664,7 @@ class Client {
      * local template; provider IDs intentionally never cross this boundary.
      */
     public function message_previews(): array {
+        if ( \Nabz\Sms\GatewaySettings::external() ) { return \Nabz\Sms\LocalTemplates::previews(); }
         if ( ! $this->is_v1() ) {
             return self::unsupported( 'پیش‌نمایش متن متمرکز پیامک' );
         }

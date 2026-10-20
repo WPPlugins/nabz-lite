@@ -31,12 +31,8 @@ class CustomersPage {
             wp_die( 'denied' );
         }
         check_admin_referer( 'nabz_rfm_recompute' );
-        if ( ! wp_next_scheduled( 'nabz_rfm_recompute' ) ) {
-            $now = time();
-            wp_schedule_single_event( $now, 'nabz_rfm_recompute' );
-            if ( function_exists( 'spawn_cron' ) ) {
-                spawn_cron( $now );
-            }
+        if ( ! \Nabz\Plugin::schedule_rfm_refresh( 0 ) ) {
+            wp_die( 'ثبت محاسبه در صف انجام نشد؛ دوباره تلاش کنید.', 'خطای صف نبض', [ 'response' => 503, 'back_link' => true ] );
         }
         wp_safe_redirect( add_query_arg( [
             'page'      => 'nabz-customers',

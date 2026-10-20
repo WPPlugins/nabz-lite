@@ -71,7 +71,7 @@ class LicensePage {
                         نبض — اتصال و اعتبار
                         <?php echo wp_kses( \Nabz\Support\HelpLink::get( 'activate-license', 'اتصال و اعتبار' ), \Nabz\Support\HelpLink::allowed_html() ); ?>
                     </h1>
-                    <p class="ss-header__subtitle" data-nbz-page-subtitle><?php echo $account_authenticated ? 'در این صفحه وضعیت اتصال سرویس‌ها و کیف پول را می‌بینید.' : 'برای اتصال به حساب نبض با کد تأیید پیامکی وارد شوید.'; ?></p>
+                    <p class="ss-header__subtitle" data-nbz-page-subtitle><?php echo $account_authenticated ? 'در این صفحه وضعیت اتصال سرویس‌ها و کیف پول را می‌بینید.' : 'پنل پیامکی خود را انتخاب کنید؛ برای استفاده از سرویس نبض، با کد تأیید وارد شوید.'; ?></p>
                 </div>
             </div>
 
@@ -96,6 +96,7 @@ class LicensePage {
 
             <?php // phpcs:enable WordPress.Security.NonceVerification.Recommended ?>
 
+            <?php \Nabz\Admin\SmsGatewayForm::render(); ?>
             <div class="ss-card nbz-account-card nbz-account-status-card" data-nbz-account-card data-authenticated="<?php echo $account_authenticated ? '1' : '0'; ?>">
                 <div class="ss-card__header">
                     <div>
@@ -104,7 +105,7 @@ class LicensePage {
                             شماره موبایل حساب نبض
                             <?php echo wp_kses( \Nabz\Support\HelpLink::get( 'activate-license', 'شماره موبایل حساب نبض' ), \Nabz\Support\HelpLink::allowed_html() ); ?>
                         </h2>
-                        <p class="ss-card__desc" data-nbz-account-description><?php echo $account_authenticated ? 'وضعیت حساب و اتصال همین دامنه را اینجا ببینید.' : 'برای اتصال به حساب نبض با کد تأیید پیامکی وارد شوید.'; ?></p>
+                        <p class="ss-card__desc" data-nbz-account-description><?php echo $account_authenticated ? 'وضعیت حساب و اتصال همین دامنه را اینجا ببینید.' : 'پنل پیامکی خود را انتخاب کنید؛ برای استفاده از سرویس نبض، با کد تأیید وارد شوید.'; ?></p>
                     </div>
                     <span class="ss-badge ss-badge--success" data-nbz-account-badge<?php echo $account_authenticated ? '' : ' hidden'; ?>><span class="ss-dot"></span> واردشده</span>
                 </div>
@@ -379,7 +380,8 @@ class LicensePage {
         $authenticated = ! empty( $account['authenticated'] );
         $error_message = (string) ( ( $account['last_error'] ?? '' ) );
         ?>
-                <div class="nbz-account-login" data-nbz-account-login<?php echo $authenticated ? ' hidden' : ''; ?>>
+                <div class="nbz-account-login" data-nbz-account-login<?php echo $authenticated && empty( $account['reauth_required'] ) ? ' hidden' : ''; ?>>
+                    <p class="ss-field__hint" data-nbz-account-reauth<?php echo empty( $account['reauth_required'] ) ? ' hidden' : ''; ?>>اتصال ارسال پیام برقرار است. برای شارژ کیف پول، ورود با کد تأیید را تازه کنید.</p>
                     <form data-nbz-account-mobile-form novalidate>
                         <div class="ss-field">
                             <label class="ss-field__label" for="nbz-account-mobile">شماره موبایل</label>

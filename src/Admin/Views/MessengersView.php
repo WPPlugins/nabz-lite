@@ -116,6 +116,7 @@ class MessengersView {
                                         <div><span>وضعیت ارسال</span><b><?php echo esc_html( $sms_available ? ( $sms_enabled ? 'آمادهٔ ارسال' : 'ارسال متوقف است' ) : 'در انتظار دریافت وضعیت' ); ?></b></div>
                                         <div class="nbz-msgr-account__track nbz-msgr-account__track--empty" aria-hidden="true"><i style="width:0%"></i></div>
                                     </div>
+                                    <?php if ( ! $sms_enabled || ! empty( $accounts ) ) : ?>
                                     <div class="nbz-msgr-account__actions">
                                         <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
                                             <?php wp_nonce_field( 'nabz_messenger_transport' ); ?>
@@ -127,6 +128,7 @@ class MessengersView {
                                             </button>
                                         </form>
                                     </div>
+                                    <?php endif; ?>
                                 </article>
                             <?php endif; ?>
                             <?php foreach ( $accounts as $account ) :

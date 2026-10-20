@@ -17,7 +17,7 @@ class JobManager {
         return Schema::jobs_table();
     }
 
-    /** Prevent overlapping queue drains from Cron, admin heartbeat and watchdog. */
+    /** Prevent overlapping native queue drains, admin heartbeats and watchdogs. */
     public function acquire_worker_lock(): bool {
         global $wpdb;
         $acquired = $wpdb->get_var( $wpdb->prepare(
@@ -38,6 +38,17 @@ class JobManager {
 
     private function worker_lock_name(): string {
         return 'nabz_worker_' . sha1( $this->table() );
+    }
+
+    /** One async batch, including its wait and successor reservation, per site. */
+    public function acquire_runner_lock(): bool {
+        global $wpdb;
+        return (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', 'nabz_runner_' . sha1( $this->table() ) ) ) === '1';
+    }
+
+    public function release_runner_lock(): void {
+        global $wpdb;
+        $wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', 'nabz_runner_' . sha1( $this->table() ) ) );
     }
 
     /**
@@ -250,20 +261,81 @@ class JobManager {
         ) );
     }
 
+    /** Serialize coalescing so concurrent requests cannot insert duplicate maintenance. */
+    public function enqueue_maintenance( string $type, int $delay = 0, bool $include_running = false, bool $expedite = true ): ?int {
+        global $wpdb;
+        if ( strpos( $type, 'maintenance_' ) !== 0 ) {
+            return null;
+        }
+        $lock = 'nabz_schedule_' . sha1( $this->table() . $type );
+        if ( (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 5)', $lock ) ) !== '1' ) {
+            return null;
+        }
+        try {
+            $states = $include_running ? "'queued','running'" : "'queued'";
+            $row = $wpdb->get_row( $wpdb->prepare(
+                "SELECT id, status FROM {$this->table()} WHERE job_type=%s AND status IN ({$states}) ORDER BY id ASC LIMIT 1",
+                $type
+            ), ARRAY_A );
+            if ( $row ) {
+                if ( $expedite && $row['status'] === 'queued' ) {
+                    $updated = $wpdb->query( $wpdb->prepare(
+                        "UPDATE {$this->table()} SET available_at=LEAST(available_at, %s) WHERE id=%d AND status='queued'",
+                        gmdate( 'Y-m-d H:i:s', time() + max( 0, $delay ) ), (int) $row['id']
+                    ) );
+                    if ( $updated === false ) {
+                        return null;
+                    }
+                }
+                return (int) $row['id'];
+            }
+            return $this->enqueue( $type, [], sha1( wp_generate_uuid4() ), $delay, 2147483647 );
+        } finally {
+            $wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+        }
+    }
+
+    /** Next eligible task, including recovery of an interrupted worker. */
+    public function next_available_at( array $maintenance_types, bool $delivery ): ?int {
+        global $wpdb;
+        $where = $this->type_condition( $maintenance_types, $delivery );
+        $value = $wpdb->get_var(
+            "SELECT MIN(CASE WHEN status='running' THEN DATE_ADD(locked_at, INTERVAL 30 MINUTE) ELSE available_at END)
+             FROM {$this->table()} WHERE status IN ('queued','running') AND ({$where})"
+        );
+        return $value ? (int) strtotime( $value . ' UTC' ) : null;
+    }
+
+    /** An explicit type list isolates local maintenance from the delivery worker. */
+    private function type_condition( array $types, bool $delivery ): string {
+        global $wpdb;
+        $conditions = [];
+        if ( $delivery ) {
+            $conditions[] = $wpdb->prepare( 'job_type NOT LIKE %s', $wpdb->esc_like( 'maintenance_' ) . '%' );
+        }
+        if ( $types ) {
+            $placeholders = implode( ',', array_fill( 0, count( $types ), '%s' ) );
+            $conditions[] = $wpdb->prepare( "job_type IN ({$placeholders})", array_values( $types ) );
+        }
+        return $conditions ? implode( ' OR ', $conditions ) : '1=0';
+    }
+
     /**
      * Atomically claim the next runnable job. Returns the row array or null if none.
      * The atomic UPDATE is the Gill-style lock: a competing worker that issues the
      * same UPDATE between the SELECT and our UPDATE will get affected_rows==0.
      */
-    public function claim_next(): ?array {
+    public function claim_next( ?array $types = null ): ?array {
         global $wpdb;
         $table = $this->table();
         $now   = current_time( 'mysql', true );
 
+        $where = $this->type_condition( $types ?? [], $types === null );
+
         // Find a candidate.
         $row = $wpdb->get_row( $wpdb->prepare(
             "SELECT * FROM {$table}
-             WHERE status='queued' AND available_at <= %s AND lock_key IS NULL
+             WHERE status='queued' AND available_at <= %s AND lock_key IS NULL AND ({$where})
              ORDER BY available_at ASC, id ASC
              LIMIT 1",
             $now
@@ -271,30 +343,45 @@ class JobManager {
         if ( ! $row ) {
             return null;
         }
-        $lock = wp_generate_uuid4();
-        $affected = $wpdb->query( $wpdb->prepare(
-            "UPDATE {$table}
-             SET status='running', lock_key=%s, locked_at=%s,
-                 first_attempted_at=COALESCE(first_attempted_at, %s),
-                 attempts=attempts+1, updated_at=%s
-             WHERE id=%d AND lock_key IS NULL AND status='queued'",
-            $lock,
-            $now,
-            $now,
-            $now,
-            (int) $row['id']
-        ) );
-        if ( $affected !== 1 ) {
-            return null; // another worker won the race
+        // Serialize a maintenance claim with coalescing. Otherwise a purchase
+        // can observe a queued row just as the worker starts its snapshot,
+        // then incorrectly attach itself to work that is already running.
+        $schedule_lock = strpos( (string) $row['job_type'], 'maintenance_' ) === 0
+            ? 'nabz_schedule_' . sha1( $this->table() . $row['job_type'] )
+            : '';
+        if ( $schedule_lock !== '' && (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $schedule_lock ) ) !== '1' ) {
+            return null;
         }
-        $row['lock_key']  = $lock;
-        $row['locked_at'] = $now;
-        $row['first_attempted_at'] = ! empty( $row['first_attempted_at'] )
-            ? $row['first_attempted_at']
-            : $now;
-        $row['attempts']  = (int) $row['attempts'] + 1;
-        $row['status']    = 'running';
-        return $row;
+        try {
+            $lock = wp_generate_uuid4();
+            $affected = $wpdb->query( $wpdb->prepare(
+                "UPDATE {$table}
+                 SET status='running', lock_key=%s, locked_at=%s,
+                     first_attempted_at=COALESCE(first_attempted_at, %s),
+                     attempts=attempts+1, updated_at=%s
+                 WHERE id=%d AND lock_key IS NULL AND status='queued'",
+                $lock,
+                $now,
+                $now,
+                $now,
+                (int) $row['id']
+            ) );
+            if ( $affected !== 1 ) {
+                return null; // another worker won the race
+            }
+            $row['lock_key']  = $lock;
+            $row['locked_at'] = $now;
+            $row['first_attempted_at'] = ! empty( $row['first_attempted_at'] )
+                ? $row['first_attempted_at']
+                : $now;
+            $row['attempts']  = (int) $row['attempts'] + 1;
+            $row['status']    = 'running';
+            return $row;
+        } finally {
+            if ( $schedule_lock !== '' ) {
+                $wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $schedule_lock ) );
+            }
+        }
     }
 
     /** Add log text without changing job status, timestamps or send identity. */
@@ -440,7 +527,8 @@ class JobManager {
     /** Most-recent locked_at among completed/running rows; used to enforce min-gap rate limit. */
     public function last_run_unix(): int {
         global $wpdb;
-        $row = $wpdb->get_var( "SELECT MAX(locked_at) FROM {$this->table()} WHERE locked_at IS NOT NULL" );
+        $where = $this->type_condition( [], true );
+        $row = $wpdb->get_var( "SELECT MAX(locked_at) FROM {$this->table()} WHERE locked_at IS NOT NULL AND ({$where})" );
         return $row ? strtotime( $row . ' UTC' ) : 0;
     }
 
@@ -478,12 +566,20 @@ class JobManager {
         global $wpdb;
         $table = $this->table();
         $error = 'لغو شد: اتصال حساب نبض قطع شد. ' . LogFormatter::error( $reason );
+        $preserve = [];
+        $arguments = [ mb_substr( $error, 0, 1000 ) ];
+        foreach ( \Nabz\Sms\GatewaySettings::providers() as $provider => $label ) {
+            $preserve[] = 'payload NOT LIKE %s';
+            $arguments[] = '%' . $wpdb->esc_like( '"sms_provider":"' . $provider . '"' ) . '%';
+        }
+        $central_sms = implode( ' AND ', $preserve );
         return (int) $wpdb->query( $wpdb->prepare(
             "UPDATE {$table}
              SET status='dead', lock_key=NULL, locked_at=NULL,
                  last_error=%s, updated_at=UTC_TIMESTAMP()
-             WHERE job_type IN ('sms_send','messenger_send') AND status IN ('queued','running')",
-            mb_substr( $error, 0, 1000 )
+             WHERE job_type IN ('sms_send','messenger_send') AND status IN ('queued','running')
+               AND (job_type <> 'sms_send' OR ({$central_sms}))",
+            ...$arguments
         ) );
     }
 

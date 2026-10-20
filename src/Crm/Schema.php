@@ -22,6 +22,31 @@ class Schema {
         return $wpdb->prefix . 'nabz_automation_runs';
     }
 
+    /** Upgrade only the derived snapshot; ALTER preserves all existing rows. */
+    public static function ensure_transactional_storage(): bool {
+        global $wpdb;
+        $table = self::rfm_table();
+        $read_engine = static function () use ( $wpdb, $table ): string {
+            return strtoupper( (string) $wpdb->get_var( $wpdb->prepare(
+                'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s',
+                $table
+            ) ) );
+        };
+        $engine = $read_engine();
+        if ( $engine === 'INNODB' ) {
+            return true;
+        }
+        if ( ! in_array( $engine, [ 'MYISAM', 'ARIA' ], true ) ) {
+            return false;
+        }
+        // Called under the RFM rebuild lock, before scanning or deleting rows.
+        // If InnoDB/ALTER is unavailable, leave the previous snapshot in place.
+        if ( false === $wpdb->query( "ALTER TABLE {$table} ENGINE=InnoDB" ) ) {
+            return false;
+        }
+        return $read_engine() === 'INNODB';
+    }
+
     public static function install(): void {
         global $wpdb;
         $charset = $wpdb->get_charset_collate();
@@ -57,7 +82,7 @@ class Schema {
             KEY idx_monetary (monetary),
             KEY idx_frequency (frequency),
             KEY idx_last_order_at (last_order_at)
-        ) {$charset};";
+        ) ENGINE=InnoDB {$charset};";
 
         dbDelta( $sql );
     }

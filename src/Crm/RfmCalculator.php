@@ -58,6 +58,10 @@ class RfmCalculator {
     /** Perform the rebuild after the cross-request lock has been acquired. */
     private function recompute_locked(): array {
 
+        if ( ! Schema::ensure_transactional_storage() ) {
+            return [ 'customers' => 0, 'orders' => 0, 'failed' => 'storage_engine' ];
+        }
+
         $now_utc = time();
         $stats   = []; // key => aggregate row
         $orders_seen = 0;
@@ -116,15 +120,6 @@ class RfmCalculator {
 
         // ── persist ──
         global $wpdb;
-        $engine = $wpdb->get_var( $wpdb->prepare(
-            'SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s',
-            Schema::rfm_table()
-        ) );
-        if ( strtoupper( (string) $engine ) !== 'INNODB' ) {
-            // Legacy nontransactional tables must keep their previous snapshot
-            // rather than silently losing it on an interrupted publication.
-            return [ 'customers' => 0, 'orders' => $orders_seen, 'failed' => 'storage_engine' ];
-        }
         if ( false === $wpdb->query( 'START TRANSACTION' ) ) {
             return [ 'customers' => 0, 'orders' => $orders_seen, 'failed' => 'transaction' ];
         }

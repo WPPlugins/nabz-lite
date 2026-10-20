@@ -28,7 +28,7 @@ class Worker {
     }
 
     public function run( int $max_jobs = 25, int $time_budget_seconds = 25 ): void {
-        if ( ! Options::delivery_connected() || (string) Options::get( 'installation_token', '' ) === '' ) {
+        if ( ! Options::delivery_connected() ) {
             return;
         }
         if ( ! $this->jobs->acquire_worker_lock() ) {
@@ -43,7 +43,7 @@ class Worker {
             $min_gap = (int) ceil( 60.0 / $rate );
 
             for ( $i = 0; $i < $max_jobs; $i++ ) {
-                if ( ! Options::delivery_connected() || (string) Options::get( 'installation_token', '' ) === '' ) {
+                if ( ! Options::delivery_connected() ) {
                     break;
                 }
                 if ( time() - $started >= $time_budget_seconds ) {
@@ -83,7 +83,7 @@ class Worker {
         $payload     = is_array( $payload ) ? $payload : [];
 
         // Breaker open → don't burn an attempt; reschedule after cooldown.
-        if ( $this->breaker->is_open() ) {
+        if ( ! ( (string) $job['job_type'] === 'sms_send' && \Nabz\Sms\GatewaySettings::external() ) && $this->breaker->is_open() ) {
             $this->jobs->reschedule_without_attempt(
                 $id,
                 $lock_key,

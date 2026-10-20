@@ -1,0 +1,497 @@
+{
+  "abandoned_cart": {
+    "label": "سبد خرید رهاشده",
+    "text": "{{ customer_name }} عزیز،\nسبد خرید شما در {{ site_name }} منتظر تکمیله.\nبرای ادامه خرید: {{ cart_url }}",
+    "parameters": [
+      "customer_name",
+      "site_name",
+      "cart_url"
+    ]
+  },
+  "payment_success": {
+    "label": "پرداخت موفق",
+    "text": "{{ customer_name }} عزیز،\nپرداخت سفارش #{{ order_id }} در {{ site_name }} به مبلغ {{ order_total }} تومان موفق بود.\nپیگیری: {{ order_url }}",
+    "parameters": [
+      "customer_name",
+      "order_id",
+      "site_name",
+      "order_total",
+      "order_url"
+    ]
+  },
+  "payment_failed": {
+    "label": "پرداخت ناموفق",
+    "text": "{{ customer_name }} عزیز،\nپرداخت سفارش #{{ order_id }} در {{ site_name }} ناموفق بود.\nبرای تلاش مجدد: {{ order_url }}",
+    "parameters": [
+      "customer_name",
+      "order_id",
+      "site_name",
+      "order_url"
+    ]
+  },
+  "order_processing": {
+    "label": "ثبت سفارش",
+    "text": "{{ customer_name }} عزیز،\nسفارش #{{ order_id }} در {{ site_name }} در حال آماده‌سازیه.\nجزئیات: {{ order_url }}",
+    "parameters": [
+      "customer_name",
+      "order_id",
+      "site_name",
+      "order_url"
+    ]
+  },
+  "order_completed": {
+    "label": "تکمیل سفارش",
+    "text": "{{ customer_name }} عزیز،\nسفارش #{{ order_id }} در {{ site_name }} تکمیل شد. ممنون از خرید شما.\n{{ order_url }}",
+    "parameters": [
+      "customer_name",
+      "order_id",
+      "site_name",
+      "order_url"
+    ]
+  },
+  "order_shipped": {
+    "label": "ارسال سفارش",
+    "text": "{{ customer_name }} عزیز،\nسفارش #{{ order_id }} در {{ site_name }} ارسال شد و به‌زودی به دستتون می‌رسه.\nپیگیری مرسوله: {{ order_url }}",
+    "parameters": [
+      "customer_name",
+      "order_id",
+      "site_name",
+      "order_url"
+    ]
+  },
+  "order_cancelled": {
+    "label": "لغو سفارش",
+    "text": "{{ customer_name }} عزیز،\nسفارش #{{ order_id }} در {{ site_name }} لغو شد.\nدر صورت سؤال با پشتیبانی در تماس باشید: {{ order_url }}",
+    "parameters": [
+      "customer_name",
+      "order_id",
+      "site_name",
+      "order_url"
+    ]
+  },
+  "order_on_hold": {
+    "label": "سفارش در انتظار",
+    "text": "{{ customer_name }} عزیز،\nسفارش #{{ order_id }} در {{ site_name }} در انتظار بررسیه.\nوضعیت لحظه‌ای: {{ order_url }}",
+    "parameters": [
+      "customer_name",
+      "order_id",
+      "site_name",
+      "order_url"
+    ]
+  },
+  "order_refunded": {
+    "label": "بازپرداخت سفارش",
+    "text": "{{ customer_name }} عزیز،\nمبلغ سفارش #{{ order_id }} در {{ site_name }} عودت داده شد.\nجزئیات: {{ order_url }}",
+    "parameters": [
+      "customer_name",
+      "order_id",
+      "site_name",
+      "order_url"
+    ]
+  },
+  "delivery_eta": {
+    "label": "زمان تحویل",
+    "text": "{{ customer_name }} عزیز،\nسفارش #{{ order_id }} از {{ site_name }} تا {{ order_eta }} به مقصد می‌رسه.\nپیگیری: {{ order_url }}",
+    "parameters": [
+      "customer_name",
+      "order_id",
+      "site_name",
+      "order_eta",
+      "order_url"
+    ]
+  },
+  "post_purchase_discount": {
+    "label": "تخفیف پس از خرید",
+    "text": "{{ customer_name }} عزیز،\nبا کد {{ discount_code }} از خرید بعدی خود در {{ site_name }} تخفیف بگیرید.\nخرید: {{ tracked_url }}",
+    "parameters": [
+      "customer_name",
+      "discount_code",
+      "site_name",
+      "tracked_url"
+    ]
+  },
+  "reorder_reminder": {
+    "label": "یادآور سفارش مجدد",
+    "text": "{{ customer_name }} عزیز،\nموجودی {{ product_name }} رو به اتمامه؟ از {{ site_name }} دوباره سفارش بدید:\n{{ reorder_url }}",
+    "parameters": [
+      "customer_name",
+      "product_name",
+      "site_name",
+      "reorder_url"
+    ]
+  },
+  "inactive_customer": {
+    "label": "مشتری غیرفعال",
+    "text": "{{ customer_name }} عزیز،\nدر {{ site_name }} دلتنگتون شدیم! با کد {{ discount_code }} برگردید.\n{{ tracked_url }}",
+    "parameters": [
+      "customer_name",
+      "site_name",
+      "discount_code",
+      "tracked_url"
+    ]
+  },
+  "customer_winback": {
+    "label": "بازگشت مشتری",
+    "text": "{{ customer_name }} عزیز،\nخیلی وقته از {{ site_name }} خرید نکردید. هدیه ما برای بازگشت: کد {{ discount_code }}.\nببینید: {{ tracked_url }}",
+    "parameters": [
+      "customer_name",
+      "site_name",
+      "discount_code",
+      "tracked_url"
+    ]
+  },
+  "campaign": {
+    "label": "کمپین تبلیغاتی",
+    "text": "{{ site_name }}:\n{{ campaign_message }}\n{{ tracked_url }}",
+    "parameters": [
+      "site_name",
+      "campaign_message",
+      "tracked_url"
+    ]
+  },
+  "winback_soft": {
+    "label": "بازگشت مشتری — مرحله ۱",
+    "text": "{{ customer_name }} عزیز،\nجای شما در {{ site_name }} خالیه! سری به ما بزنید:\n{{ tracked_url }}",
+    "parameters": [
+      "customer_name",
+      "site_name",
+      "tracked_url"
+    ]
+  },
+  "winback_offer": {
+    "label": "بازگشت مشتری — مرحله ۲",
+    "text": "{{ customer_name }} عزیز،\n{{ site_name }} به‌خاطر بازگشتتون یک هدیه داره: کد {{ discount_code }}.\nهمین حالا استفاده کنید: {{ tracked_url }}",
+    "parameters": [
+      "customer_name",
+      "site_name",
+      "discount_code",
+      "tracked_url"
+    ]
+  },
+  "winback_last": {
+    "label": "بازگشت مشتری — مرحله ۳",
+    "text": "{{ customer_name }} عزیز،\nآخرین فرصت! کد {{ discount_code }} در {{ site_name }} به‌زودی منقضی می‌شه.\nاز دستش ندید: {{ tracked_url }}",
+    "parameters": [
+      "customer_name",
+      "discount_code",
+      "site_name",
+      "tracked_url"
+    ]
+  },
+  "birthday": {
+    "label": "تبریک تولد",
+    "text": "{{ customer_name }} عزیز،\nتولدتون مبارک! 🎉\nکد تخفیف ویژه شما در {{ site_name }}: {{ discount_code }}\n{{ tracked_url }}",
+    "parameters": [
+      "customer_name",
+      "site_name",
+      "discount_code",
+      "tracked_url"
+    ]
+  },
+  "discount_expiry": {
+    "label": "انقضای کد تخفیف",
+    "text": "کد تخفیف {{ discount_code }} در {{ site_name }} به‌زودی منقضی می‌شه.\nاز فرصت استفاده کنید: {{ tracked_url }}",
+    "parameters": [
+      "discount_code",
+      "site_name",
+      "tracked_url"
+    ]
+  },
+  "first_order_thanks": {
+    "label": "تشکر از اولین خرید",
+    "text": "{{ customer_name }} عزیز،\nممنون از اولین خرید شما در {{ site_name }}!\nکد تخفیف خرید بعدی: {{ discount_code }}\n{{ tracked_url }}",
+    "parameters": [
+      "customer_name",
+      "site_name",
+      "discount_code",
+      "tracked_url"
+    ]
+  },
+  "review_request": {
+    "label": "درخواست ثبت نظر",
+    "text": "{{ customer_name }} عزیز،\nنظرتون درباره سفارش #{{ order_id }} از {{ site_name }} برای ما مهمه.\nثبت نظر: {{ review_url }}",
+    "parameters": [
+      "customer_name",
+      "order_id",
+      "site_name",
+      "review_url"
+    ]
+  },
+  "cashback_earned": {
+    "label": "افزوده‌شدن کش‌بک",
+    "text": "{{ customer_name }} عزیز،\n{{ cashback_percent }}٪ معادل {{ cashback_amount }} تومان به کیف پول شما در {{ site_name }} اضافه شد.\nموجودی: {{ cashback_balance }} تومان\nاستفاده از اعتبار: {{ wallet_url }}",
+    "parameters": [
+      "customer_name",
+      "cashback_percent",
+      "cashback_amount",
+      "site_name",
+      "cashback_balance",
+      "wallet_url"
+    ]
+  },
+  "cashback_redeemed": {
+    "label": "مصرف اعتبار کش‌بک",
+    "text": "{{ customer_name }} عزیز،\n{{ cashback_amount }} تومان از کیف پول شما در {{ site_name }} برای سفارش #{{ order_id }} استفاده شد.\nموجودی جدید: {{ cashback_balance }} تومان\nجزئیات کیف پول: {{ wallet_url }}",
+    "parameters": [
+      "customer_name",
+      "cashback_amount",
+      "site_name",
+      "order_id",
+      "cashback_balance",
+      "wallet_url"
+    ]
+  },
+  "cashback_expiring": {
+    "label": "یادآوری انقضای کش‌بک",
+    "text": "{{ customer_name }} عزیز،\n{{ cashback_amount }} تومان از اعتبار شما در {{ site_name }} تا {{ expires_at }} منقضی می‌شود.\nبرای خرید بعدی استفاده کنید: {{ shop_url }}",
+    "parameters": [
+      "customer_name",
+      "cashback_amount",
+      "site_name",
+      "expires_at",
+      "shop_url"
+    ]
+  },
+  "loyalty_milestone": {
+    "label": "سطح باشگاه مشتریان",
+    "text": "{{ customer_name }} عزیز،\nدر {{ site_name }} به سطح {{ loyalty_level }} رسیدید!\nکد ویژه شما: {{ discount_code }}\n{{ tracked_url }}",
+    "parameters": [
+      "customer_name",
+      "site_name",
+      "loyalty_level",
+      "discount_code",
+      "tracked_url"
+    ]
+  },
+  "wishlist_reminder": {
+    "label": "یادآور لیست علاقه‌مندی",
+    "text": "{{ customer_name }} عزیز،\n{{ product_name }} هنوز در لیست علاقه‌مندی شما در {{ site_name }} هست.\nمشاهده: {{ product_url }}",
+    "parameters": [
+      "customer_name",
+      "product_name",
+      "site_name",
+      "product_url"
+    ]
+  },
+  "wishlist_discounted": {
+    "label": "تخفیف محصول علاقه‌مندی",
+    "text": "{{ customer_name }} عزیز،\n{{ product_name }} از لیست علاقه‌مندی شما در {{ site_name }} تخفیف خورد!\n{{ product_url }}",
+    "parameters": [
+      "customer_name",
+      "product_name",
+      "site_name",
+      "product_url"
+    ]
+  },
+  "price_drop": {
+    "label": "کاهش قیمت",
+    "text": "قیمت {{ product_name }} در {{ site_name }} از {{ old_price }} به {{ new_price }} تومان کاهش یافت.\nالان بخرید: {{ product_url }}",
+    "parameters": [
+      "product_name",
+      "site_name",
+      "old_price",
+      "new_price",
+      "product_url"
+    ]
+  },
+  "back_in_stock": {
+    "label": "بازگشت به موجودی",
+    "text": "{{ product_name }} دوباره در {{ site_name }} موجود شد.\nسفارش: {{ product_url }}",
+    "parameters": [
+      "product_name",
+      "site_name",
+      "product_url"
+    ]
+  },
+  "out_of_stock": {
+    "label": "اتمام موجودی",
+    "text": "موجودی {{ product_name }} در {{ site_name }} تموم شد.\nلیست انتظار: {{ product_url }}",
+    "parameters": [
+      "product_name",
+      "site_name",
+      "product_url"
+    ]
+  },
+  "stock_running_low": {
+    "label": "موجودی کم",
+    "text": "تنها چند عدد از {{ product_name }} در {{ site_name }} باقی مونده.\nتا دیر نشده: {{ product_url }}",
+    "parameters": [
+      "product_name",
+      "site_name",
+      "product_url"
+    ]
+  },
+  "high_views": {
+    "label": "محصول پربازدید",
+    "text": "{{ product_name }} این روزها در {{ site_name }} پربازدید شده.\nببینید: {{ product_url }}",
+    "parameters": [
+      "product_name",
+      "site_name",
+      "product_url"
+    ]
+  },
+  "cart_recovery_followup": {
+    "label": "پیگیری سبد رهاشده",
+    "text": "{{ customer_name }} عزیز،\nسبد خرید شما در {{ site_name }} هنوز منتظره.\nکد تخفیف ویژه شما: {{ discount_code }}\n{{ cart_url }}",
+    "parameters": [
+      "customer_name",
+      "site_name",
+      "discount_code",
+      "cart_url"
+    ]
+  },
+  "user_registered": {
+    "label": "ثبت‌نام کاربر",
+    "text": "{{ customer_name }} عزیز،\nبه {{ site_name }} خوش آمدید! 🎉\nبرای شروع خرید: {{ tracked_url }}",
+    "parameters": [
+      "customer_name",
+      "site_name",
+      "tracked_url"
+    ]
+  },
+  "otp_login": {
+    "label": "کد یکبارمصرف ورود",
+    "text": "کد ورود شما به {{ site_name }}:\n{{ otp_code }}",
+    "parameters": [
+      "site_name",
+      "otp_code"
+    ]
+  },
+  "order_processing_admin": {
+    "label": "ثبت سفارش (ادمین)",
+    "text": "{{ site_name }}\nسفارش جدید #{{ order_id }} ثبت شد.\nمشتری: {{ customer_name }}\nمبلغ: {{ order_total }} تومان\n{{ order_url }}",
+    "parameters": [
+      "site_name",
+      "order_id",
+      "customer_name",
+      "order_total",
+      "order_url"
+    ]
+  },
+  "order_completed_admin": {
+    "label": "تکمیل سفارش (ادمین)",
+    "text": "{{ site_name }}\nسفارش #{{ order_id }} تکمیل شد.\nمشتری: {{ customer_name }}\n{{ order_url }}",
+    "parameters": [
+      "site_name",
+      "order_id",
+      "customer_name",
+      "order_url"
+    ]
+  },
+  "order_shipped_admin": {
+    "label": "ارسال سفارش (ادمین)",
+    "text": "{{ site_name }}\nسفارش #{{ order_id }} ارسال شد.\nمشتری: {{ customer_name }}\n{{ order_url }}",
+    "parameters": [
+      "site_name",
+      "order_id",
+      "customer_name",
+      "order_url"
+    ]
+  },
+  "order_cancelled_admin": {
+    "label": "لغو سفارش (ادمین)",
+    "text": "{{ site_name }}\nسفارش #{{ order_id }} لغو شد.\nمشتری: {{ customer_name }}\n{{ order_url }}",
+    "parameters": [
+      "site_name",
+      "order_id",
+      "customer_name",
+      "order_url"
+    ]
+  },
+  "order_on_hold_admin": {
+    "label": "سفارش در انتظار (ادمین)",
+    "text": "{{ site_name }}\nسفارش #{{ order_id }} در انتظار بررسی است.\nمشتری: {{ customer_name }}\n{{ order_url }}",
+    "parameters": [
+      "site_name",
+      "order_id",
+      "customer_name",
+      "order_url"
+    ]
+  },
+  "order_refunded_admin": {
+    "label": "بازپرداخت سفارش (ادمین)",
+    "text": "{{ site_name }}\nبازپرداخت سفارش #{{ order_id }} انجام شد.\nمشتری: {{ customer_name }}\n{{ order_url }}",
+    "parameters": [
+      "site_name",
+      "order_id",
+      "customer_name",
+      "order_url"
+    ]
+  },
+  "payment_success_admin": {
+    "label": "پرداخت موفق (ادمین)",
+    "text": "{{ site_name }}\nپرداخت موفق سفارش #{{ order_id }}.\nمشتری: {{ customer_name }}\nمبلغ: {{ order_total }} تومان\n{{ order_url }}",
+    "parameters": [
+      "site_name",
+      "order_id",
+      "customer_name",
+      "order_total",
+      "order_url"
+    ]
+  },
+  "payment_failed_admin": {
+    "label": "پرداخت ناموفق (ادمین)",
+    "text": "{{ site_name }}\nپرداخت ناموفق سفارش #{{ order_id }}.\nمشتری: {{ customer_name }}\n{{ order_url }}",
+    "parameters": [
+      "site_name",
+      "order_id",
+      "customer_name",
+      "order_url"
+    ]
+  },
+  "back_in_stock_admin": {
+    "label": "بازگشت به موجودی (ادمین)",
+    "text": "{{ site_name }}\nمحصول {{ product_name }} دوباره موجود شد.\n{{ product_url }}",
+    "parameters": [
+      "site_name",
+      "product_name",
+      "product_url"
+    ]
+  },
+  "out_of_stock_admin": {
+    "label": "اتمام موجودی (ادمین)",
+    "text": "{{ site_name }}\nموجودی {{ product_name }} تمام شد.\n{{ product_url }}",
+    "parameters": [
+      "site_name",
+      "product_name",
+      "product_url"
+    ]
+  },
+  "user_registered_admin": {
+    "label": "ثبت‌نام کاربر (ادمین)",
+    "text": "{{ site_name }}\nکاربر جدید ثبت‌نام کرد: {{ customer_name }}",
+    "parameters": [
+      "site_name",
+      "customer_name"
+    ]
+  },
+  "order_shipped_tracking": {
+    "label": "ارسال سفارش با کد رهگیری",
+    "text": "{{ customer_name }} عزیز،\nسفارش #{{ order_id }} از {{ site_name }} با {{ shipping_method }} ارسال شد.\nکد رهگیری: {{ tracking_code }}\nپیگیری مرسوله: {{ tracking_url }}",
+    "parameters": [
+      "customer_name",
+      "order_id",
+      "site_name",
+      "shipping_method",
+      "tracking_code",
+      "tracking_url"
+    ]
+  },
+  "order_shipped_tracking_code_only": {
+    "label": "ارسال سفارش با کد رهگیری (بدون لینک)",
+    "text": "{{ customer_name }} عزیز،\nسفارش #{{ order_id }} از {{ site_name }} ارسال شد.\nکد رهگیری: {{ tracking_code }}",
+    "parameters": [
+      "customer_name",
+      "order_id",
+      "site_name",
+      "tracking_code"
+    ]
+  },
+  "admin_notice": {
+    "label": "اعلان مدیر",
+    "text": "{{ message }}",
+    "parameters": [
+      "message"
+    ]
+  }
+}

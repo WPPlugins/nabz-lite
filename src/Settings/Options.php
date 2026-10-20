@@ -406,11 +406,16 @@ class Options {
         return ! empty( $enabled[ $type ] );
     }
 
-    /** API access is tied to the signed-in wallet account, not a product license. */
-    public static function delivery_connected(): bool {
+    /** The revocable site credential survives expiry of the owner's portal session. */
+    public static function account_connected(): bool {
         return strlen( trim( (string) self::get( 'installation_token', '' ) ) ) >= 8
-            && trim( (string) self::get( 'account_session_cookie', '' ) ) !== ''
             && (int) self::get( 'account_user_id', 0 ) > 0;
+    }
+
+    /** Delivery uses the configured personal panel or the connected Nabz account. */
+    public static function delivery_connected(): bool {
+        if ( \Nabz\Sms\GatewaySettings::external() ) { return \Nabz\Sms\GatewaySettings::ready(); }
+        return self::account_connected();
     }
 
     public static function connection_status_label(): string {
@@ -418,6 +423,7 @@ class Options {
     }
 
     public static function active_message_types(): array {
+        if ( \Nabz\Sms\GatewaySettings::external() ) { return array_keys( \Nabz\Sms\LocalTemplates::all() ); }
         $types = self::get( 'active_message_types', [] );
         return is_array( $types ) ? $types : [];
     }

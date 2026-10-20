@@ -31,6 +31,7 @@ use Nabz\Admin\OrderTrackingMetaBox;
 use Nabz\Jobs\Dispatcher;
 use Nabz\Jobs\JobManager;
 use Nabz\Jobs\Schema;
+use Nabz\Jobs\Scheduler;
 use Nabz\Jobs\Worker;
 use Nabz\Settings\Options;
 use Nabz\Sms\Sender;
@@ -40,7 +41,6 @@ class Plugin {
     private static ?Plugin $instance = null;
     private Container $container;
     private bool $booted = false;
-    private ?string $daily_refresh_lock_token = null;
 
     public static function instance(): self {
         if ( self::$instance === null ) {
@@ -59,10 +59,6 @@ class Plugin {
     }
 
     public static function on_activate(): void {
-        // The custom schedule must be registered before wp_schedule_event().
-        // Activation runs before the normal boot hook, so registering this only
-        // inside boot can silently leave low-traffic sites without a tick.
-        add_filter( 'cron_schedules', [ self::class, 'cron_schedules' ] );
         Privacy::register();
         // Rename legacy SMART SMS tables/options before installing schemas,
         // otherwise Schema::install() would create empty tables and block the rename.
@@ -72,12 +68,6 @@ class Plugin {
         AnalyticsSchema::install();
         CrmSchema::install();
         CashbackSchema::install();
-        if ( ! wp_next_scheduled( 'nabz_tick' ) ) {
-            wp_schedule_event( time() + 60, 'nabz_minute', 'nabz_tick' );
-        }
-        // Customer/RFM refreshes are scheduled as one-shot jobs by the init
-        // watchdog below. A recurring event here made low-traffic stores depend
-        // on an unreliable WP-Cron cadence and could overlap a manual rebuild.
         // Lite owns short links, customer login and cart recovery.
         add_rewrite_rule( '^ss/([a-zA-Z0-9]{4,12})/?$', 'index.php?nabz_track=$matches[1]', 'top' );
         if ( method_exists( CashbackFrontend::class, 'add_account_endpoint' ) ) {
@@ -93,19 +83,12 @@ class Plugin {
         update_option( 'nabz_onboarding_pending', '1' );
     }
 
-    /** Register Nabz's one-minute queue tick for activation and normal boot. */
-    public static function cron_schedules( array $schedules ): array {
-        $schedules['nabz_minute'] = [
-            'interval' => 60,
-            'display'  => __( 'Every minute (Nabz)', 'nabz-lite' ),
-        ];
-        return $schedules;
-    }
-
     public static function on_deactivate(): void {
         wp_clear_scheduled_hook( 'nabz_tick' );
         wp_clear_scheduled_hook( 'nabz_daily_refresh' );
         wp_clear_scheduled_hook( 'nabz_rfm_recompute' );
+        wp_clear_scheduled_hook( 'nabz_rfm_currency_rebuild' );
+        delete_option( 'nabz_runner_dispatch' );
         flush_rewrite_rules( false );
     }
 
@@ -141,15 +124,7 @@ class Plugin {
             $this->maybe_daily_inventory_sync();
         } );
 
-        add_filter( 'cron_schedules', [ self::class, 'cron_schedules' ] );
-        // Self-heal installs upgraded before the custom schedule was registered,
-        // or sites where WP-Cron was cleared. The central watchdog can then wake
-        // the standard wp-cron endpoint even when the storefront has no traffic.
-        if ( ! wp_next_scheduled( 'nabz_tick' ) ) {
-            wp_schedule_event( time() + 60, 'nabz_minute', 'nabz_tick' );
-        }
-
-        // Cron tick → kick a non-blocking loopback to admin-ajax to actually run the worker.
+        // Old external tick callers remain compatible; init owns scheduling.
         add_action( 'nabz_tick', [ $this, 'fire_tick_loopback' ] );
 
         // The loopback target.
@@ -160,7 +135,7 @@ class Plugin {
         add_action( 'nabz_daily_refresh', [ $this, 'refresh_inventory' ] );
         add_action( 'nabz_rfm_recompute', [ self::class, 'run_rfm_recompute' ] );
         add_action( 'woocommerce_order_status_changed', [ self::class, 'schedule_rfm_after_order' ], 90, 3 );
-        add_action( 'user_register', [ self::class, 'schedule_rfm_refresh' ], 90 );
+        add_action( 'user_register', [ self::class, 'schedule_rfm_refresh' ], 90, 0 );
 
         // Optional server-cron endpoint. It uses the same per-install secret as
         // the AJAX loopback and never accepts an anonymous unsigned tick.
@@ -231,15 +206,23 @@ class Plugin {
         // RFM calculation is local and does not require a subscription.
         add_action( 'nabz_daily_refresh', [ $this, 'run_daily_refresh' ], 10 );
 
-        // The refresh watchdog runs from init and only schedules a one-shot
-        // WP-Cron event when the last completed daily pipeline is older than
-        // 24 hours.
-        // The heavy scan therefore never runs inside a storefront/admin request.
-        add_action( 'init', [ $this, 'maybe_schedule_daily_refresh' ], 20 );
-
         // The paid add-on attaches its hooks here. The base plugin never boots paid
         // execution paths, even though it renders their read-only previews.
         do_action( 'nabz_premium_runtime', $this->container );
+
+        $scheduler = $this->container->get( Scheduler::class );
+        $scheduler->register( 'rfm', [ self::class, 'run_rfm_recompute' ], DAY_IN_SECONDS, 10, 'last_customer_refresh' );
+        $scheduler->register( 'currency_rebuild', [ self::class, 'repair_rfm_currency_units' ] );
+        $scheduler->register( 'inventory', [ $this, 'refresh_inventory' ], DAY_IN_SECONDS, 90 );
+        $analytics_sync = new \Nabz\Analytics\Sync( $this->container->get( Client::class ) );
+        $scheduler->register( 'analytics_sync', [ $analytics_sync, 'run' ], MINUTE_IN_SECONDS, 95 );
+        $scheduler->register( 'pulse', function (): void {
+            $this->maybe_heartbeat();
+            do_action( 'nabz_worker_tick' );
+        }, MINUTE_IN_SECONDS, 100 );
+        do_action( 'nabz_register_tasks', $scheduler );
+        add_action( 'init', [ $scheduler, 'on_init' ], 100 );
+        add_action( 'shutdown', [ $scheduler, 'on_shutdown' ], 2 );
     }
 
     /** Flush on the first request after Premium deactivation, without its rules. */
@@ -255,6 +238,11 @@ class Plugin {
         $c->set( CircuitBreaker::class, fn () => new CircuitBreaker() );
         $c->set( Client::class,         fn ( $c ) => new Client( $c->get( CircuitBreaker::class ) ) );
         $c->set( JobManager::class,     fn () => new JobManager() );
+        $c->set( Scheduler::class, fn ( $c ) => new Scheduler(
+            $c->get( JobManager::class ),
+            $c->get( Worker::class ),
+            [ $this, 'fire_tick_loopback' ]
+        ) );
         $c->set( Sender::class,         fn ( $c ) => new Sender( $c->get( Client::class ) ) );
         $c->set( Dispatcher::class,     fn ( $c ) => new Dispatcher( $c->get( JobManager::class ) ) );
         $c->set( CashbackLedger::class, fn () => new CashbackLedger() );
@@ -267,15 +255,15 @@ class Plugin {
         ) );
     }
 
-    /** Fired by WP-Cron each minute. Sends a non-blocking loopback so the worker runs in its own request. */
-    public function fire_tick_loopback(): void {
-        $url = admin_url( 'admin-ajax.php?action=nabz_tick&token=' . $this->tick_token() );
-        wp_remote_post( $url, [
+    /** Signed non-blocking handoff to the native queue runner. */
+    public function fire_tick_loopback() {
+        $url = admin_url( 'admin-ajax.php?action=nabz_tick' );
+        return wp_remote_post( $url, [
             'timeout'   => 0.1,
             'blocking'  => false,
             // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- `https_local_ssl_verify` is a WordPress core filter, not a plugin-defined hook.
             'sslverify' => apply_filters( 'https_local_ssl_verify', false ),
-            'body'      => [],
+            'body'      => [ 'token' => $this->tick_token() ],
         ] );
     }
 
@@ -289,25 +277,7 @@ class Plugin {
             echo 'denied';
             wp_die();
         }
-        // Backend heartbeat — keeps the site marked "online" and refreshes cached
-        // connection settings. Throttled to ~10 min so the per-minute tick stays cheap.
-        $this->maybe_heartbeat();
-
-        if ( ! Options::delivery_connected() ) {
-            if ( wp_doing_ajax() ) {
-                wp_send_json_success( [ 'ok' => true, 'delivery_connected' => false ] );
-            }
-            return;
-        }
-
-        /** @var Worker $worker */
-        $worker = $this->container->get( Worker::class );
-        $worker->run( 25 ); // up to 25 jobs per tick or until budget elapses
-
-        // Periodic maintenance that must run in the same (loopback/heartbeat) request
-        // as the worker — e.g. the abandoned-cart sweep. Runs more reliably here than
-        // on the raw WP-Cron `nabz_tick` event, which low-traffic sites rarely fire.
-        do_action( 'nabz_worker_tick' );
+        $this->container->get( Scheduler::class )->run();
 
         if ( wp_doing_ajax() ) {
             wp_send_json_success( [ 'ok' => true ] );
@@ -368,12 +338,10 @@ class Plugin {
         }
 
         // v12: rebuild the derived RFM cache once so historical IRR and IRT
-        // orders are stored in one unit. Use cron to keep plugin boot fast on
+        // orders are stored in one unit. Use the native queue to keep boot fast on
         // large stores; the version is advanced only after a successful run.
         if ( $current < 12 ) {
-            if ( ! wp_next_scheduled( 'nabz_rfm_currency_rebuild' ) ) {
-                wp_schedule_single_event( time() + 30, 'nabz_rfm_currency_rebuild' );
-            }
+            $this->container->get( Scheduler::class )->enqueue( 'currency_rebuild', 30, true, false );
             return;
         }
 
@@ -431,103 +399,31 @@ class Plugin {
     }
 
     public static function repair_rfm_currency_units(): void {
-        if ( ! function_exists( 'wc_get_orders' ) ) {
-            return;
-        }
-        $result = ( new RfmCalculator() )->recompute();
-        if ( empty( $result['skipped'] ) && empty( $result['failed'] ) && (int) Options::get( 'db_version', 0 ) < 12 ) {
+        self::run_rfm_recompute();
+        if ( (int) Options::get( 'db_version', 0 ) < 12 ) {
             Options::set( 'db_version', 12 );
         }
     }
 
-    /**
-     * Schedule the customer refresh at most once per 24 hours from init.
-     *
-     * This is deliberately a one-shot WP-Cron event rather than a recurring
-     * event. The cheap staleness check runs on normal requests, while the full
-     * WooCommerce order scan runs in a separate cron request and never blocks a
-     * storefront or the customers admin page.
-     */
-    public function maybe_schedule_daily_refresh(): void {
-        if ( ! function_exists( 'wc_get_orders' ) || ( function_exists( 'wp_doing_cron' ) && wp_doing_cron() ) ) {
-            return;
-        }
-        // Let older one-shot migrations (notably the currency rebuild) finish
-        // before the new customer scheduler starts another full scan.
-        if ( (int) Options::get( 'db_version', 0 ) < 15 ) {
-            return;
-        }
-
-        $last = (int) Options::get( 'last_daily_refresh', 0 );
-        if ( $last > 0 && ( time() - $last ) < DAY_IN_SECONDS ) {
-            return;
-        }
-        $scheduled = function_exists( 'wp_get_scheduled_event' )
-            ? wp_get_scheduled_event( 'nabz_daily_refresh' )
-            : null;
-        if ( $scheduled && ! empty( $scheduled->schedule ) ) {
-            // Remove a recurring event left by <=1.1.10 upgrades. New events
-            // are intentionally one-shot and must remain scheduled.
-            wp_clear_scheduled_hook( 'nabz_daily_refresh' );
-            $scheduled = null;
-        }
-        if ( $scheduled || wp_next_scheduled( 'nabz_daily_refresh' ) ) {
-            // Retry the non-blocking loopback on later traffic when a hosting
-            // firewall dropped the first spawn attempt.
-            $due_at = $scheduled && isset( $scheduled->timestamp )
-                ? (int) $scheduled->timestamp
-                : (int) wp_next_scheduled( 'nabz_daily_refresh' );
-            if ( $due_at > 0 && $due_at <= time() && function_exists( 'spawn_cron' ) ) {
-                spawn_cron( time() );
-            }
-            return;
-        }
-
-        // Run the job in a separate, non-blocking cron request immediately.
-        // If loopback is unavailable, the due single event is still picked up
-        // by the next normal WordPress cron opportunity.
-        $now = time();
-        wp_schedule_single_event( $now, 'nabz_daily_refresh' );
-        if ( function_exists( 'spawn_cron' ) ) {
-            spawn_cron( $now );
-        }
-    }
-
-    /** Run the expensive daily pipeline behind a cross-request lock. */
+    /** Compatibility entry point for integrations using the former daily hook. */
     public function run_daily_refresh(): void {
-        $last = (int) Options::get( 'last_daily_refresh', 0 );
-        if ( $last > 0 && ( time() - $last ) < DAY_IN_SECONDS ) {
-            // A previous one-shot event (or an overlapping cron runner) has
-            // already completed today's maintenance pipeline.
-            return;
-        }
-        if ( ! $this->acquire_daily_refresh_lock() ) {
-            return;
-        }
-
-        try {
-            $customer_last = (int) Options::get( 'last_customer_refresh', 0 );
-            if ( $customer_last <= 0 || ( time() - $customer_last ) >= DAY_IN_SECONDS ) {
-                $result = ( new RfmCalculator() )->recompute();
-                if ( ! empty( $result['skipped'] ) || ! empty( $result['failed'] ) ) {
-                    return;
-                }
-                Options::set( 'last_customer_refresh', time() );
-            }
-            Options::set( 'last_daily_refresh', time() );
-        } finally {
-            $this->release_daily_refresh_lock();
-        }
+        $this->maybe_schedule_daily_refresh();
     }
 
-    /** Async handler used by the admin «recompute now» button. */
+    public function maybe_schedule_daily_refresh(): void {
+        $this->container->get( Scheduler::class )->schedule_due();
+    }
+
+    /** Queue retries own failures; never publish a successful timestamp early. */
     public static function run_rfm_recompute(): void {
-        $result = ( new RfmCalculator() )->recompute();
-        if ( empty( $result['skipped'] ) && empty( $result['failed'] ) ) {
-            Options::set( 'last_customer_refresh', time() );
-        } elseif ( ( $result['failed'] ?? '' ) !== 'storage_engine' ) {
-            self::schedule_rfm_refresh();
+        if ( ! function_exists( 'wc_get_orders' ) ) {
+            throw new \RuntimeException( 'woocommerce_unavailable' );
         }
+        $result = ( new RfmCalculator() )->recompute();
+        if ( ! empty( $result['skipped'] ) || ! empty( $result['failed'] ) ) {
+            throw new \RuntimeException( 'rfm_' . (string) ( $result['skipped'] ?? $result['failed'] ) );
+        }
+        Options::set( 'last_customer_refresh', time() );
     }
 
     public static function schedule_rfm_after_order( $order_id, string $from, string $to ): void {
@@ -537,46 +433,24 @@ class Plugin {
         }
     }
 
-    /** Debounce new purchases/registrations into one background rebuild. */
-    public static function schedule_rfm_refresh(): void {
-        if ( ! wp_next_scheduled( 'nabz_rfm_recompute' ) ) {
-            wp_schedule_single_event( time() + 60, 'nabz_rfm_recompute' );
+    /** Coalesce untouched purchases; an order during a scan gets a successor. */
+    public static function schedule_rfm_refresh( int $delay = 60 ): ?int {
+        $id = self::instance()->container()->get( Scheduler::class )->enqueue( 'rfm', $delay );
+        if ( ! $id ) {
+            \Nabz\Support\Logger::error( 'maintenance_enqueue_failed', 'Could not queue the customer refresh.' );
         }
+        return $id;
     }
 
-    private function acquire_daily_refresh_lock(): bool {
-        $now      = time();
-        $existing = get_option( 'nabz_daily_refresh_lock', false );
-        if ( is_array( $existing ) && (int) ( $existing['expires'] ?? 0 ) > $now ) {
-            return false;
+    public function refresh_inventory(): bool {
+        if ( (string) Options::get( 'installation_token', '' ) === '' ) {
+            return true;
         }
-        if ( false !== $existing ) {
-            delete_option( 'nabz_daily_refresh_lock' );
-        }
-        $token = function_exists( 'wp_generate_uuid4' ) ? wp_generate_uuid4() : uniqid( 'nabz_daily_', true );
-        if ( ! add_option( 'nabz_daily_refresh_lock', [ 'token' => $token, 'expires' => $now + 1800 ], '', 'no' ) ) {
-            return false;
-        }
-        $this->daily_refresh_lock_token = $token;
-        return true;
-    }
-
-    private function release_daily_refresh_lock(): void {
-        if ( $this->daily_refresh_lock_token === null ) {
-            return;
-        }
-        $current = get_option( 'nabz_daily_refresh_lock', false );
-        if ( is_array( $current ) && (string) ( $current['token'] ?? '' ) === $this->daily_refresh_lock_token ) {
-            delete_option( 'nabz_daily_refresh_lock' );
-        }
-        $this->daily_refresh_lock_token = null;
-    }
-
-    public function refresh_inventory(): void {
         /** @var Client $client */
         $client = $this->container->get( Client::class );
         // Report liveness and package inventory; refresh delivery and wallet settings.
-        $client->announce();
+        $result = $client->announce();
+        return ! empty( $result['ok'] );
     }
 
     /** Retry connection telemetry after a transient backend failure. */
@@ -616,7 +490,7 @@ class Plugin {
         $client->announce();
     }
 
-    /** Catch up a missed daily cron on the first request after 24 hours. */
+    /** Catch up inventory on the first request after 24 hours. */
     private function maybe_daily_inventory_sync(): void {
         if ( (string) Options::get( 'installation_token', '' ) === '' ) {
             return;

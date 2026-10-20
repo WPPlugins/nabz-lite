@@ -59,6 +59,7 @@ class Menu {
         add_action( 'admin_menu',          [ $this, 'register_pages' ] );
         add_action( 'admin_enqueue_scripts', [ $this, 'enqueue' ] );
         ( new PetReporter() )->register();
+        SmsGatewayForm::register();
 
         if ( defined( 'NABZ_DEV' ) && NABZ_DEV ) {
             add_action( 'admin_notices', static function () {
@@ -168,7 +169,7 @@ class Menu {
             'nabz-messengers',
             AccountGate::page( 'پیام‌رسان‌ها', 'chat', static function () use ( $messengers ): void {
                 PremiumPreview::render_page( Features::MESSENGERS, $messengers ? [ $messengers, 'render' ] : null );
-            } )
+            }, false )
         );
         add_submenu_page(
             'nabz',

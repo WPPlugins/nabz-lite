@@ -48,12 +48,12 @@ final class AccountGate {
     }
 
     /** Check account access before rendering forms or making API requests. */
-    public static function page( string $title, string $icon, callable $renderer ): callable {
-        return static function () use ( $title, $icon, $renderer ): void {
+    public static function page( string $title, string $icon, callable $renderer, bool $allow_external_sms = true ): callable {
+        return static function () use ( $title, $icon, $renderer, $allow_external_sms ): void {
             if ( ! current_user_can( 'manage_options' ) ) {
                 return;
             }
-            if ( BusinessAccount::is_authenticated() ) {
+            if ( BusinessAccount::is_authenticated() || ( $allow_external_sms && \Nabz\Sms\GatewaySettings::ready() ) ) {
                 $renderer();
                 return;
             }
@@ -76,7 +76,7 @@ final class AccountGate {
         <section class="ss-card nbz-account-gate<?php echo $section ? ' nbz-account-gate--section' : ''; ?>" aria-label="ورود به حساب نبض">
             <span class="nbz-account-gate__icon"><?php echo Icons::get( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
             <h2>لطفاً ابتدا وارد شوید</h2>
-            <p>برای استفاده از این بخش، وارد حساب نبض شوید.</p>
+            <p>برای استفاده از پیامک، در صفحهٔ اتصال و اعتبار پنل خود را تنظیم کنید یا وارد حساب نبض شوید.</p>
             <a class="button button-primary" href="<?php echo esc_url( self::login_url() ); ?>">ورود به حساب نبض</a>
         </section>
         <?php
@@ -85,7 +85,8 @@ final class AccountGate {
     /** Prevent stale tabs and direct form submissions from bypassing the gate. */
     public static function require_login(): void {
         $can_manage = current_user_can( 'manage_options' );
-        if ( $can_manage && BusinessAccount::is_authenticated() ) {
+        $local_sms = strpos( current_filter(), 'nabz_messenger_' ) === false && \Nabz\Sms\GatewaySettings::ready();
+        if ( $can_manage && ( BusinessAccount::is_authenticated() || $local_sms ) ) {
             return;
         }
         $message = $can_manage ? 'لطفاً ابتدا وارد شوید' : 'دسترسی کافی ندارید.';

@@ -30,12 +30,19 @@ class Sender {
                 'error'  => 'اعلان سبد رهاشده برای مدیر حذف شده است.',
             ];
         }
+        if ( $job_type === 'messenger_send' && GatewaySettings::external() ) {
+            return ExternalGateway::failure( 'پنل ارسال پس از ایجاد صف تغییر کرده است؛ صف پیام‌رسان قبلی را بررسی کنید.', 409 );
+        }
         if ( $job_type !== 'sms_send' ) {
             $extension_response = apply_filters( 'nabz_dispatch_extension_job', null, $job_type, $payload );
             if ( is_array( $extension_response ) ) {
                 return $extension_response;
             }
             return [ 'ok' => false, 'status' => 0, 'body' => null, 'error' => 'unknown_job_type' ];
+        }
+        $queued_provider = (string) ( $payload['sms_provider'] ?? 'nabz' );
+        if ( $queued_provider !== GatewaySettings::provider() ) {
+            return ExternalGateway::failure( 'پنل پیامکی پس از ایجاد صف تغییر کرده است؛ پیام قبلی برای جلوگیری از ارسال ناخواسته متوقف شد.', 409 );
         }
         $message_type   = (string) ( $payload['message_type'] ?? '' );
         $customer       = (string) ( $payload['customer_number'] ?? '' );

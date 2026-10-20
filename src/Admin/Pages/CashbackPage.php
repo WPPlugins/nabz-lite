@@ -238,7 +238,7 @@ final class CashbackPage {
     }
 
     private function render_sms( bool $cashback_enabled ): void {
-        if ( ! \Nabz\Auth\BusinessAccount::is_authenticated() ) {
+        if ( ! \Nabz\Auth\BusinessAccount::is_authenticated() && ! \Nabz\Sms\GatewaySettings::ready() ) {
             \Nabz\Admin\AccountGate::render( true );
             return;
         }

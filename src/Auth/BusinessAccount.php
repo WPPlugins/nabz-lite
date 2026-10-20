@@ -37,7 +37,8 @@ final class BusinessAccount {
         $display_phone = preg_replace( '/^(?:\+98|0098|98)(9[0-9]{9})$/D', '0$1', $phone );
         $last_error = (string) ( Options::get( 'account_last_error', '' ) ?: Options::get( 'last_sync_error', '' ) );
         return [
-            'authenticated' => $phone !== '' && trim( (string) Options::get( 'account_session_cookie', '' ) ) !== '',
+            'authenticated' => self::portal_authenticated() || Options::account_connected(),
+            'reauth_required' => Options::account_connected() && ! self::portal_authenticated(),
             'phone'         => $phone,
             'phone_display' => $display_phone,
             'phone_masked'   => self::mask_phone( $phone ),
@@ -59,6 +60,27 @@ final class BusinessAccount {
     public static function is_authenticated(): bool {
         $state = self::state();
         return ! empty( $state['authenticated'] );
+    }
+
+    private static function portal_authenticated(): bool {
+        return trim( (string) Options::get( 'account_phone', '' ) ) !== ''
+            && trim( (string) Options::get( 'account_session_cookie', '' ) ) !== ''
+            && trim( (string) Options::get( 'account_csrf_token', '' ) ) !== '';
+    }
+
+    /** A portal 401 is not revocation of the separately authenticated site credential. */
+    private static function expire_portal_session(): void {
+        Options::update( [ 'account_session_cookie' => '', 'account_csrf_token' => '' ] );
+    }
+
+    private static function require_portal_login(): void {
+        wp_send_json_error( [
+            'code' => 'account_reauth_required',
+            'msg' => Options::account_connected()
+                ? 'برای شارژ کیف پول دوباره کد تأیید را وارد کنید. اتصال ارسال پیام تغییری نکرده است.'
+                : 'ابتدا با کد تأیید وارد حساب نبض شوید.',
+            'state' => self::state(),
+        ], 401 );
     }
 
     public function ajax_request_otp(): void {
@@ -160,6 +182,7 @@ final class BusinessAccount {
             wp_send_json_error( [
                 'msg'  => $this->provider_error( $response, 'خواندن وضعیت حساب از nabz.business ناموفق بود.' ),
                 'code' => 'context_failed',
+                'state' => self::state(),
             ], $this->http_status( $response ) );
         }
         wp_send_json_success( [ 'state' => self::state() ] );
@@ -167,8 +190,8 @@ final class BusinessAccount {
 
     public function ajax_checkout_options(): void {
         $this->authorize_ajax();
-        if ( ! self::is_authenticated() ) {
-            wp_send_json_error( [ 'msg' => 'ابتدا وارد حساب نبض شوید.' ], 401 );
+        if ( ! self::portal_authenticated() ) {
+            self::require_portal_login();
         }
         $response = $this->client->account_checkout_options(
             (string) Options::get( 'account_session_cookie', '' ),
@@ -176,7 +199,8 @@ final class BusinessAccount {
         );
         if ( ! $response['ok'] || ! is_array( $response['body'] ?? null ) ) {
             if ( (int) ( $response['status'] ?? 0 ) === 401 ) {
-                self::clear();
+                self::expire_portal_session();
+                self::require_portal_login();
             }
             wp_send_json_error( [ 'msg' => $this->provider_error( $response, 'دریافت گزینه‌های خرید ممکن نشد.' ) ], $this->http_status( $response ) );
         }
@@ -185,8 +209,8 @@ final class BusinessAccount {
 
     public function ajax_create_invoice(): void {
         $this->authorize_ajax();
-        if ( ! self::is_authenticated() ) {
-            wp_send_json_error( [ 'msg' => 'ابتدا وارد حساب نبض شوید.' ], 401 );
+        if ( ! self::portal_authenticated() ) {
+            self::require_portal_login();
         }
         $kind = isset( $_POST['kind'] ) ? sanitize_key( (string) wp_unslash( $_POST['kind'] ) ) : '';
         $amount_raw = isset( $_POST['amount_irr'] ) ? (string) wp_unslash( $_POST['amount_irr'] ) : '';
@@ -213,7 +237,8 @@ final class BusinessAccount {
         );
         if ( ! $response['ok'] || ! is_array( $response['body'] ?? null ) ) {
             if ( (int) ( $response['status'] ?? 0 ) === 401 ) {
-                self::clear();
+                self::expire_portal_session();
+                self::require_portal_login();
             }
             wp_send_json_error( [ 'msg' => $this->provider_error( $response, 'ساخت فاکتور ممکن نشد.' ) ], $this->http_status( $response ) );
         }
@@ -266,12 +291,18 @@ final class BusinessAccount {
         $session = trim( (string) Options::get( 'account_session_cookie', '' ) );
         $csrf    = trim( (string) Options::get( 'account_csrf_token', '' ) );
         if ( $session === '' || $csrf === '' ) {
+            if ( Options::account_connected() ) {
+                return $this->sync_connection();
+            }
             return [ 'ok' => false, 'status' => 401, 'body' => null, 'error' => 'not_authenticated' ];
         }
         $response = $this->client->account_context( $session, $csrf );
         if ( ! $response['ok'] || ! is_array( $response['body'] ?? null ) ) {
             if ( (int) ( $response['status'] ?? 0 ) === 401 ) {
-                self::clear();
+                self::expire_portal_session();
+                if ( Options::account_connected() ) {
+                    return $this->sync_connection();
+                }
             }
             Options::set( 'account_last_error', (string) ( $response['error'] ?? 'context_failed' ) );
             if ( ! Options::delivery_connected() ) {
@@ -315,6 +346,16 @@ final class BusinessAccount {
                 Options::set( 'account_last_error', (string) ( $announcement['error'] ?? 'context_failed' ) );
                 return $announcement;
             }
+        }
+        return $response;
+    }
+
+    /** Check the existing site token with the API; never create or renew a portal session. */
+    private function sync_connection(): array {
+        $response = array_merge( [ 'status' => 0, 'body' => null, 'error' => '' ], $this->client->announce() );
+        Options::set( 'account_last_error', empty( $response['ok'] ) ? (string) ( $response['error'] ?? 'context_failed' ) : '' );
+        if ( ! empty( $response['ok'] ) ) {
+            Options::set( 'account_last_sync', time() );
         }
         return $response;
     }

@@ -30,6 +30,13 @@ final class Cart {
         add_filter( 'woocommerce_order_item_get_name', [ $this, 'order_coupon_label' ], 10, 2 );
         add_filter( 'nabz_cashback_applied_amount', [ $this, 'applied_amount_irr' ], 10, 2 );
         add_action( 'woocommerce_before_calculate_totals', [ $this, 'sync_coupon' ], 5, 1 );
+        // A wallet can change while a customer keeps checkout open (for
+        // example, after another tab finishes an order). Refresh the virtual
+        // coupon immediately before classic checkout creates its order and
+        // during Store API draft updates so the order total and ledger debit
+        // use the same current balance.
+        add_action( 'woocommerce_before_checkout_process', [ $this, 'refresh_checkout_coupon' ], 1 );
+        add_action( 'woocommerce_store_api_checkout_update_draft', [ $this, 'refresh_checkout_coupon' ], 1 );
         add_action( 'wp_ajax_nabz_cashback_toggle_wallet', [ $this, 'ajax_toggle' ] );
         add_action( 'wp_ajax_nopriv_nabz_cashback_toggle_wallet', [ $this, 'ajax_guest' ] );
     }
@@ -133,6 +140,64 @@ final class Cart {
             }
         } finally {
             $this->syncing = false;
+        }
+    }
+
+    /**
+     * Rebuild the wallet coupon from the authoritative balance before checkout.
+     *
+     * WooCommerce may keep the same applied coupon code in the session while
+     * its virtual amount was calculated earlier. Removing and applying the
+     * account-bound code again makes `virtual_coupon_data()` read the latest
+     * ledger balance before WooCommerce copies cart totals into an order.
+     */
+    public function refresh_checkout_coupon( ...$ignored ): void {
+        if ( function_exists( 'wc_load_cart' ) && ( ! function_exists( 'WC' ) || ! WC()->cart ) ) {
+            wc_load_cart();
+        }
+        if ( ! function_exists( 'WC' ) || ! WC()->cart || ! is_object( WC()->cart ) ) {
+            return;
+        }
+
+        $cart = WC()->cart;
+        if ( $this->syncing || ! method_exists( $cart, 'has_discount' ) ) {
+            return;
+        }
+
+        $user_id = get_current_user_id();
+        $this->remove_foreign_wallet_coupons( $cart, $user_id );
+        if ( $user_id <= 0 ) {
+            return;
+        }
+        $code = self::coupon_code( $user_id );
+        if ( $code === '' ) {
+            return;
+        }
+
+        $this->syncing = true;
+        try {
+            // Re-creating the virtual coupon is intentional. The current
+            // balance may be lower or higher than the amount held by the
+            // checkout page since its last totals calculation.
+            if ( $cart->has_discount( $code ) && method_exists( $cart, 'remove_coupon' ) ) {
+                $cart->remove_coupon( $code );
+            }
+
+            $should_use = $this->should_use_wallet()
+                && $this->service->enabled()
+                && $this->service->balance_irr( $user_id ) > 0;
+            if ( $should_use && method_exists( $cart, 'apply_coupon' ) ) {
+                $cart->apply_coupon( $code );
+            }
+        } finally {
+            $this->syncing = false;
+        }
+
+        if ( method_exists( $cart, 'calculate_totals' ) ) {
+            $cart->calculate_totals();
+        }
+        if ( method_exists( $cart, 'set_session' ) ) {
+            $cart->set_session();
         }
     }
 

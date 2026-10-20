@@ -177,7 +177,9 @@
         state = state || {};
         var authenticated = !!state.authenticated;
         card.setAttribute('data-authenticated', authenticated ? '1' : '0');
-        if (login) login.hidden = authenticated;
+        if (login) login.hidden = authenticated && !state.reauth_required;
+        var reauthHint = card.querySelector('[data-nbz-account-reauth]');
+        if (reauthHint) reauthHint.hidden = !state.reauth_required;
         if (summary) summary.hidden = !authenticated;
         if (details) details.hidden = !authenticated;
         if (description) description.textContent = authenticated
@@ -290,6 +292,7 @@
                         setMessage(summaryStatus, 'وضعیت حساب به‌روز شد.', 'success');
                     }
                 } else {
+                    if (result && result.data && result.data.state) applyState(result.data.state);
                     setMessage(summaryStatus, responseMessage(result, 'به‌روزرسانی وضعیت ناموفق بود.'), 'error');
                 }
             });
@@ -303,9 +306,14 @@
         }
     });
 
+    document.addEventListener('nbz:account-state', function (event) {
+        applyState(event.detail);
+        if (event.detail && event.detail.reauth_required && mobileInput) mobileInput.focus();
+    });
+
     if (card.getAttribute('data-authenticated') === '1') {
         request('nbz_account_context', {}).then(function (result) {
-            if (result && result.success) applyState(result.data && result.data.state);
+            if (result && result.data && result.data.state) applyState(result.data.state);
         });
     }
 
@@ -314,7 +322,7 @@
     window.addEventListener('pageshow', function (event) {
         if (event.persisted && card.getAttribute('data-authenticated') === '1') {
             request('nbz_account_context', {}).then(function (result) {
-                if (result && result.success) applyState(result.data && result.data.state);
+                if (result && result.data && result.data.state) applyState(result.data.state);
             });
         }
     });

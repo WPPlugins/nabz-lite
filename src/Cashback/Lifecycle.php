@@ -126,6 +126,20 @@ final class Lifecycle {
             'description' => 'استفاده از اعتبار در سفارش #' . $order->get_order_number(),
         ] );
         if ( is_wp_error( $result ) ) {
+            $error_data = $result->get_error_data();
+            if ( ! is_array( $error_data ) ) {
+                $error_data = [];
+            }
+            if ( function_exists( 'wc_get_logger' ) ) {
+                wc_get_logger()->error( 'Cashback wallet reservation failed.', [
+                    'source'        => 'nabz-cashback',
+                    'error_code'    => $result->get_error_code(),
+                    'user_id'       => $user_id,
+                    'order_id'      => $order_id,
+                    'requested_irr' => $amount,
+                    'available_irr'  => isset( $error_data['available_irr'] ) ? (int) $error_data['available_irr'] : $this->service->balance_irr( $user_id ),
+                ] );
+            }
             // Never let checkout continue with a discount that could not be
             // reserved. WooCommerce turns this exception into a checkout notice.
             throw new \Exception( esc_html__( 'موجودی کش‌بک شما تغییر کرده است. لطفاً سبد خرید را تازه کنید.', 'nabz-lite' ) );

@@ -56,6 +56,7 @@ final class LogFormatter {
             'attribution'               => 'انتساب سفارش به پیامک',
             'winback'                   => 'بازگشت مشتری',
             'rfm_recompute'             => 'به‌روزرسانی دسته‌بندی مشتریان',
+            'maintenance_retry'         => 'تلاش مجدد محاسبات و نگهداری',
         ][ $event ] ?? 'رویداد سامانه';
     }
 
@@ -87,6 +88,8 @@ final class LogFormatter {
     /** Persian explanation for a known error code; empty for an unknown code. */
     public static function error_code_message( string $code ): string {
         $exact = [
+            'rfm_storage_engine'               => 'جدول محاسبات مشتریان به InnoDB نیاز دارد؛ تبدیل خودکار جدول انجام نشد. دسترسی ALTER و پشتیبانی InnoDB پایگاه‌داده را بررسی کنید.',
+            'rfm_busy'                         => 'محاسبهٔ دیگری در حال اجراست؛ پس از آزادشدن قفل دوباره تلاش می‌شود.',
             'connection_invalid'               => 'اعتبار اتصال حساب نامعتبر است؛ دوباره وارد حساب نبض شوید.',
             'account_connection_required'       => 'اتصال حساب نبض برقرار نیست؛ در پیشخوان نبض دوباره وارد حساب شوید یا وضعیت اتصال را همگام کنید.',
             'account_connection_unavailable'    => 'حساب وارد شده است، اما سرور مجوز اتصال سرویس ارسال را صادر نکرد؛ اتصال دوباره بررسی می‌شود.',
@@ -186,6 +189,9 @@ final class LogFormatter {
             $raw = preg_replace( '/^.*?retry:\s*/is', '', $message );
             return 'کار' . $job_number . ' ناموفق بود و برای تلاش مجدد در صف قرار گرفت: ' . self::error( (string) $raw );
         }
+        if ( $event === 'maintenance_retry' ) {
+            return 'اجرای محاسبات یا نگهداری ناموفق بود و دوباره تلاش می‌شود: ' . self::error( (string) ( $context['error'] ?? $message ) );
+        }
         if ( $event === 'job_dead' ) {
             $raw = preg_replace( '/^.*?dropped:\s*/is', '', $message );
             return 'کار' . $job_number . ' پس از پایان تلاش‌ها متوقف شد: ' . self::error( (string) $raw );
@@ -271,6 +277,8 @@ final class LogFormatter {
             'attempts'          => 'تعداد تلاش',
             'retry'             => 'ارسال مجدد',
             'error'             => 'خطا',
+            'task'              => 'نام کار',
+            'retry_after'       => 'تلاش مجدد پس از (ثانیه)',
             'response'          => 'پاسخ سرور',
             'backend'           => 'نتیجه سرور',
             'job'               => 'اطلاعات کار',

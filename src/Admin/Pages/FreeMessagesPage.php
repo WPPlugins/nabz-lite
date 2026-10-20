@@ -32,7 +32,7 @@ final class FreeMessagesPage {
         $groups        = MessageGroups::event_groups();
 
         $previews = [];
-        if ( (string) Options::get( 'installation_token', '' ) !== '' ) {
+        if ( Options::delivery_connected() ) {
             $response = $this->container->get( Client::class )->message_previews();
             if ( ! empty( $response['ok'] ) && is_array( $response['body']['previews'] ?? null ) ) {
                 $previews = $response['body']['previews'];
@@ -49,7 +49,7 @@ final class FreeMessagesPage {
                             مدیریت پیام‌ها
                             <?php echo wp_kses( HelpLink::get( 'message-types', 'مدیریت پیام‌ها' ), HelpLink::allowed_html() ); ?>
                         </h1>
-                        <p class="ss-header__subtitle">همهٔ رویدادهای پیام را ببینید و پیام‌های رایگان را مدیریت کنید. رویدادهای قفل‌شده با نبض پریمیوم فعال می‌شوند. هزینهٔ ارسال از کیف پول سرویس نبض کسر می‌شود.</p>
+                        <p class="ss-header__subtitle">همهٔ رویدادهای پیام را ببینید و پیام‌های رایگان را مدیریت کنید. رویدادهای قفل‌شده با نبض پریمیوم فعال می‌شوند. هزینهٔ ارسال از پنل پیامکی انتخاب‌شده کسر می‌شود.</p>
                     </div>
                     <span class="ss-header__badge"><?php echo esc_html( number_format_i18n( count( $free_types ) ) ); ?> نوع پیام رایگان</span>
                 </div>
@@ -81,7 +81,7 @@ final class FreeMessagesPage {
                             </div>
                             <?php $first = true; foreach ( $groups as $key => $group ) : ?>
                                 <div id="nbz-message-panel-<?php echo esc_attr( $key ); ?>" class="ss-tab-panel<?php echo $first ? ' is-active' : ''; ?>" data-tab-panel="<?php echo esc_attr( $key ); ?>" role="tabpanel" aria-labelledby="nbz-message-tab-<?php echo esc_attr( $key ); ?>">
-                                    <?php if ( $key === 'cashback' ) : ?><p class="ss-field__hint">کش‌بک، کیف پول و پیامک‌های خودکار این بخش در لایت فعال‌اند؛ هزینهٔ ارسال از اعتبار حساب نبض کسر می‌شود.</p><?php endif; ?>
+                                    <?php if ( $key === 'cashback' ) : ?><p class="ss-field__hint">کش‌بک، کیف پول و پیامک‌های خودکار این بخش در لایت فعال‌اند؛ هزینهٔ ارسال از اعتبار پنل انتخاب‌شده کسر می‌شود.</p><?php endif; ?>
                                     <div class="ss-msg-grid">
                                         <?php foreach ( $group['types'] as $type ) : ?>
                                             <?php $this->render_event_item( $type, ! empty( $enabled[ $type ] ), ! empty( $enabled_admin[ $type ] ), $previews, ! isset( $free_types[ $type ] ) ); ?>
@@ -153,7 +153,7 @@ final class FreeMessagesPage {
             'admin_recipients'         => $recipients,
             'order_tracking_auto_send' => ! empty( $_POST['order_tracking_auto_send'] ),
         ], \Nabz\Settings\CartRecovery::posted_settings( $_POST, $enabled ) ) );
-        if ( (string) Options::get( 'installation_token', '' ) !== '' ) {
+        if ( ! \Nabz\Sms\GatewaySettings::external() && Options::delivery_connected() ) {
             Options::set( 'last_heartbeat_attempt', 0 );
             $this->container->get( Client::class )->announce();
         }

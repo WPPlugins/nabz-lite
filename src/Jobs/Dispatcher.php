@@ -28,6 +28,7 @@ class Dispatcher {
      */
     private function route_for( string $message_type ): string {
         try {
+            if ( \Nabz\Sms\GatewaySettings::external() ) { return ''; }
             return sanitize_key( (string) apply_filters( 'nabz_delivery_route', '', $message_type ) );
         } catch ( \Throwable $e ) {
             return '';
@@ -37,6 +38,7 @@ class Dispatcher {
     /** SMS availability for a resolved/default payload. */
     private function sms_enabled(): bool {
         try {
+            if ( \Nabz\Sms\GatewaySettings::external() ) { return true; }
             return (bool) apply_filters( 'nabz_sms_delivery_enabled', true );
         } catch ( \Throwable $e ) {
             return true;
@@ -45,6 +47,7 @@ class Dispatcher {
 
     /** Explicit overrides must never degrade to another transport. */
     private function channel_available( string $channel ): bool {
+        if ( \Nabz\Sms\GatewaySettings::external() ) { return $channel === 'sms' && \Nabz\Sms\GatewaySettings::ready(); }
         try {
             return (bool) apply_filters(
                 'nabz_delivery_channel_available',
@@ -239,6 +242,7 @@ class Dispatcher {
             'customer_number' => $customer_number,
             'parameters'      => $parameters,
             'channel'         => 'sms',
+            'sms_provider'    => \Nabz\Sms\GatewaySettings::provider(),
             // Version the local tracking contract at enqueue time. Previously
             // attempted jobs must keep their original backend fingerprint.
             'analytics_tracking' => 1,

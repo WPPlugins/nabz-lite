@@ -5947,3 +5947,12 @@ body.nbz-account-logout-modal-open { overflow: hidden; }
 .nbz-account-logout-modal__box { max-width: 460px; }
 .nbz-account-logout-modal__actions { display: flex; align-items: center; justify-content: flex-start; gap: 10px; margin-top: 18px; }
 .nbz-account-logout-modal__actions .button-primary { display: inline-flex; align-items: center; }
+
+/* Customer-owned SMS gateway settings. */
+.nabz-gateway-profile { border:1px solid var(--ss-border,#dce5df); border-radius:12px; padding:16px; margin-top:16px; }
+.nabz-gateway-profile summary { cursor:pointer; padding:6px 0; }
+.nabz-gateway-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:16px; margin-block:16px; }
+.nabz-gateway-fields label { display:flex; flex-direction:column; gap:8px; }
+.nabz-gateway-fields input { width:100%; max-width:100%; }
+.nabz-gateway-pattern { padding:10px 0; border-top:1px solid var(--ss-border,#dce5df); }
+.nabz-gateway-copy { line-height:1.9; padding:12px; background:#f4f8f5; border-radius:8px; overflow-wrap:anywhere; }

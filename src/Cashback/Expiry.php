@@ -15,6 +15,9 @@ final class Expiry {
 
     public function register(): void {
         add_action( 'nabz_daily_refresh', [ $this, 'run' ], 30 );
+        add_action( 'nabz_register_tasks', function ( \Nabz\Jobs\Scheduler $scheduler ): void {
+            $scheduler->register( 'cashback_expiry', [ $this, 'run' ], DAY_IN_SECONDS, 30 );
+        } );
     }
 
     public function run(): void {
@@ -24,7 +27,7 @@ final class Expiry {
         for ( $batch = 0; $batch < 20; $batch++ ) {
             $result = $this->service->expire_all_due( null, 100 );
             if ( is_wp_error( $result ) ) {
-                break;
+                throw new \RuntimeException( $result->get_error_code() );
             }
             $count = is_array( $result ) ? (int) ( $result['processed'] ?? 0 ) : 0;
             if ( $count < 100 || empty( $result['has_more'] ) ) {
