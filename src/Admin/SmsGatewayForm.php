@@ -5,6 +5,7 @@ defined( 'ABSPATH' ) || exit;
 
 use Nabz\Sms\GatewaySettings;
 use Nabz\Sms\LocalTemplates;
+use Nabz\Product\Features;
 
 final class SmsGatewayForm {
     public static function register(): void { add_action( 'admin_post_nabz_save_sms_gateway', [ self::class, 'save' ] ); }
@@ -12,6 +13,9 @@ final class SmsGatewayForm {
     public static function save(): void {
         if ( ! current_user_can( 'manage_options' ) ) { wp_die( 'دسترسی کافی ندارید.', '', [ 'response' => 403 ] ); }
         check_admin_referer( 'nabz_save_sms_gateway' );
+        if ( ! GatewaySettings::available() ) {
+            wp_die( 'اتصال پنل پیامکی شخصی فقط در نبض پریمیوم فعال است.', '', [ 'response' => 403 ] );
+        }
         try {
             $input = isset( $_POST['gateway'] ) && is_array( $_POST['gateway'] ) ? wp_unslash( $_POST['gateway'] ) : [];
             GatewaySettings::save( $input );
@@ -22,6 +26,15 @@ final class SmsGatewayForm {
     }
 
     public static function render(): void {
+        if ( ! GatewaySettings::available() ) {
+            ?>
+            <p>در نسخهٔ رایگان، پیامک و کد ورود از سرویس نبض و اعتبار حساب نبض ارسال می‌شود.</p>
+            <p><a class="button button-primary" href="<?php echo esc_url( AccountGate::login_url() ); ?>">اتصال و شارژ حساب نبض</a></p>
+            <p class="ss-field__hint">اتصال پنل شخصی ملی‌پیامک، فراز، کاوه‌نگار، SMS.ir و قاصدک فقط در نبض پریمیوم فعال است. تنظیمات قبلی پنل شخصی حفظ می‌شوند و با فعال‌سازی پریمیوم دوباره در دسترس خواهند بود.</p>
+            <a class="button" href="<?php echo esc_url( Features::upgrade_url( Features::PERSONAL_SMS_GATEWAYS ) ); ?>" target="_blank" rel="noopener noreferrer">خرید نبض پریمیوم</a>
+            <?php
+            return;
+        }
         $provider = GatewaySettings::provider();
         ?>
         <p class="ss-field__hint">از سرویس نبض یا پنل پیامکی خودتان استفاده کنید. پنل شخصی به حساب یا شارژ کیف پول نبض نیاز ندارد؛ هزینهٔ پیامک از همان پنل کسر می‌شود.</p>

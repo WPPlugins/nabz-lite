@@ -11,6 +11,9 @@ final class ExternalOtp {
     private const COOLDOWN = 60;
 
     public static function request( string $mobile, string $previous = '' ): array {
+        if ( ! GatewaySettings::available() ) {
+            return ExternalGateway::failure( 'اتصال پنل پیامکی شخصی فقط در نبض پریمیوم فعال است.', 403 );
+        }
         $mobile = ExternalGateway::mobile( $mobile );
         if ( $mobile === '' ) { return ExternalGateway::failure( 'شمارهٔ موبایل معتبر نیست.' ); }
         return ExternalGateway::locked( 'otp|' . $mobile, static function () use ( $mobile ): array {
@@ -46,12 +49,18 @@ final class ExternalOtp {
     }
 
     public static function retry( string $id ): array {
+        if ( ! GatewaySettings::available() ) {
+            return ExternalGateway::failure( 'اتصال پنل پیامکی شخصی فقط در نبض پریمیوم فعال است.', 403 );
+        }
         $challenge = preg_match( '/^[a-f0-9]{48}$/D', $id ) ? get_transient( self::key( $id ) ) : false;
         if ( ! is_array( $challenge ) ) { return ExternalGateway::failure( 'درخواست منقضی شده؛ دوباره کد بگیرید.', 400 ); }
         return self::request( $challenge['mobile'], $id );
     }
 
     public static function verify( string $id, string $code, string $mobile ): array {
+        if ( ! GatewaySettings::available() ) {
+            return ExternalGateway::failure( 'اتصال پنل پیامکی شخصی فقط در نبض پریمیوم فعال است.', 403 );
+        }
         $mobile = ExternalGateway::mobile( $mobile );
         if ( $mobile === '' || ! preg_match( '/^[a-f0-9]{48}$/D', $id ) || ! preg_match( '/^[0-9]{6}$/D', $code ) ) {
             return ExternalGateway::failure( 'کد تأیید معتبر نیست.', 400 );

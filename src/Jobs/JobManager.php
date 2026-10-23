@@ -86,9 +86,9 @@ class JobManager {
     /**
      * Insert a one-shot job or refresh its payload while it is still untouched.
      *
-     * LAST_INSERT_ID(id) makes the existing row id available to the caller on a
-     * duplicate. Once a worker has claimed the row, its payload and backend
-     * idempotency key are immutable.
+     * A duplicate may refresh event data, but its original transport and
+     * idempotency key stay authoritative even after a provider or edition change.
+     * Once a worker has claimed the row, its entire payload is immutable.
      */
     public function enqueue_or_refresh_pending( string $job_type, array $payload, string $event_signature, int $delay_seconds = 0, int $max_attempts = 5 ): ?int {
         global $wpdb;
@@ -101,14 +101,9 @@ class JobManager {
         }
 
         $sql = $wpdb->prepare(
-            "INSERT INTO {$table}
+            "INSERT IGNORE INTO {$table}
              (job_type, payload, status, attempts, max_attempts, available_at, event_signature, created_at, updated_at)
-             VALUES (%s, %s, 'queued', 0, %d, %s, %s, %s, %s)
-             ON DUPLICATE KEY UPDATE
-               id=LAST_INSERT_ID(id),
-               payload=IF(status='queued' AND attempts=0 AND lock_key IS NULL AND first_attempted_at IS NULL, VALUES(payload), payload),
-               available_at=IF(status='queued' AND attempts=0 AND lock_key IS NULL AND first_attempted_at IS NULL, LEAST(available_at, VALUES(available_at)), available_at),
-               updated_at=IF(status='queued' AND attempts=0 AND lock_key IS NULL AND first_attempted_at IS NULL, VALUES(updated_at), updated_at)",
+             VALUES (%s, %s, 'queued', 0, %d, %s, %s, %s, %s)",
             $job_type,
             $encoded,
             max( 1, $max_attempts ),
@@ -126,6 +121,9 @@ class JobManager {
             return $id;
         }
         $row = $this->find_by_signature( $job_type, $event_signature );
+        if ( $row ) {
+            $this->refresh_pending_row( $row, $payload, $avail );
+        }
         return $row ? (int) $row['id'] : null;
     }
 
@@ -201,19 +199,57 @@ class JobManager {
 
     /** Replace a queued job by id only before its first worker claim. */
     public function refresh_pending_payload( int $id, array $payload ): bool {
+        $row = $this->find( $id );
+        return $row ? $this->refresh_pending_row( $row, $payload ) : false;
+    }
+
+    /** Refresh event data without allowing a settings change to reroute a saved send. */
+    private function refresh_pending_row( array $row, array $payload, ?string $available_at = null ): bool {
         global $wpdb;
-        $encoded = wp_json_encode( $payload );
-        if ( $id <= 0 || ! is_string( $encoded ) ) {
+        $original = (string) ( $row['payload'] ?? '' );
+        $stored = json_decode( $original, true );
+        if ( ! is_array( $stored ) ) {
             return false;
         }
+        if ( in_array( (string) ( $row['job_type'] ?? '' ), [ 'sms_send', 'messenger_send' ], true ) ) {
+            $payload['sms_provider'] = $stored['sms_provider'] ?? 'nabz';
+            $payload['channel'] = $stored['channel'] ?? 'sms';
+            foreach ( [ 'platform', 'idempotency_key' ] as $key ) {
+                if ( array_key_exists( $key, $stored ) ) {
+                    $payload[ $key ] = $stored[ $key ];
+                } else {
+                    unset( $payload[ $key ] );
+                }
+            }
+            if ( ! empty( $stored['platform'] ) ) {
+                $payload['chat_id'] = $payload['customer_number'] ?? ( $stored['chat_id'] ?? '' );
+            } elseif ( array_key_exists( 'chat_id', $stored ) ) {
+                $payload['chat_id'] = $stored['chat_id'];
+            } else {
+                unset( $payload['chat_id'] );
+            }
+        }
+        $encoded = wp_json_encode( $payload );
+        if ( ! is_string( $encoded ) ) {
+            return false;
+        }
+        $availability_sql = $available_at === null ? '' : ', available_at=LEAST(available_at, %s)';
+        $arguments = [ $encoded, current_time( 'mysql', true ) ];
+        if ( $available_at !== null ) {
+            $arguments[] = $available_at;
+        }
+        $arguments[] = (int) $row['id'];
+        $arguments[] = $original;
+        // Compare the exact payload read above so a concurrent refresh cannot
+        // overwrite newer data or revive a different transport. Claim guards
+        // remain in the same atomic update as the payload replacement.
         $affected = $wpdb->query( $wpdb->prepare(
             "UPDATE {$this->table()}
-             SET payload=%s, updated_at=%s
+             SET payload=%s, updated_at=%s{$availability_sql}
              WHERE id=%d AND status='queued' AND attempts=0
-               AND lock_key IS NULL AND first_attempted_at IS NULL",
-            $encoded,
-            current_time( 'mysql', true ),
-            $id
+               AND lock_key IS NULL AND first_attempted_at IS NULL
+               AND BINARY payload=%s",
+            ...$arguments
         ) );
         return $affected === 1;
     }

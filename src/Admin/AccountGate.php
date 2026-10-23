@@ -76,7 +76,9 @@ final class AccountGate {
         <section class="ss-card nbz-account-gate<?php echo $section ? ' nbz-account-gate--section' : ''; ?>" aria-label="ورود به حساب نبض">
             <span class="nbz-account-gate__icon"><?php echo Icons::get( 'lock' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
             <h2>لطفاً ابتدا وارد شوید</h2>
-            <p>برای استفاده از پیامک، در صفحهٔ پیام‌رسان‌ها پنل خود را تنظیم کنید. برای اتصال پیام‌رسان یا استفاده از سرویس نبض، وارد حساب نبض شوید.</p>
+            <p><?php echo \Nabz\Sms\GatewaySettings::available()
+                ? 'برای استفاده از پیامک، در صفحهٔ پیام‌رسان‌ها پنل خود را تنظیم کنید. برای اتصال پیام‌رسان یا استفاده از سرویس نبض، وارد حساب نبض شوید.'
+                : 'برای ارسال پیامک و کد ورود، وارد حساب نبض شوید و اعتبار آن را شارژ کنید. اتصال پنل پیامکی شخصی فقط در نبض پریمیوم فعال است.'; ?></p>
             <a class="button button-primary" href="<?php echo esc_url( self::login_url() ); ?>">ورود به حساب نبض</a>
         </section>
         <?php

@@ -409,7 +409,7 @@ class Client {
         return (string) ( $response['error'] ?? '' ) ?: 'ارسال کد فعلاً امکان‌پذیر نیست؛ کمی بعد دوباره تلاش کنید.';
     }
 
-    /** Customer OTP uses the selected SMS service in both editions; Nabz account OTP stays central. */
+    /** Lite OTP uses Nabz; Premium may select a personal panel. Account OTP stays central. */
     public function otp_send( string $mobile, string $idempotency_key = '' ): array {
         if ( \Nabz\Sms\GatewaySettings::external() ) { return \Nabz\Sms\ExternalOtp::request( $mobile ); }
         $idempotency_key = $idempotency_key !== '' ? $idempotency_key : wp_generate_uuid4();

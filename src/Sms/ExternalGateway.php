@@ -10,9 +10,8 @@ final class ExternalGateway {
     }
 
     public static function send( string $type, string $mobile, array $parameters, string $key ): array {
-        $base_type = preg_replace( '/_admin$/', '', $type );
-        if ( ! \Nabz\Product\Features::premium_active() && ! in_array( $base_type, array_merge( MessageGroups::free_types(), [ 'otp_login', 'admin_notice' ] ), true ) ) {
-            return self::failure( 'این نوع پیام به نبض پریمیوم نیاز دارد.', 403 );
+        if ( ! GatewaySettings::available() ) {
+            return self::failure( 'اتصال پنل پیامکی شخصی فقط در نبض پریمیوم فعال است.', 403 );
         }
         if ( ! GatewaySettings::ready() ) { return self::failure( 'اطلاعات پنل پیامکی کامل نیست.' ); }
         $mobile = self::mobile( $mobile );

@@ -3,9 +3,15 @@ namespace Nabz\Sms;
 
 defined( 'ABSPATH' ) || exit;
 
+use Nabz\Product\Features;
+
 /** Customer-owned gateway configuration. Secrets never enter Nabz telemetry. */
 final class GatewaySettings {
     private const OPTION = 'nabz_sms_gateways';
+
+    public static function available(): bool {
+        return Features::available( Features::PERSONAL_SMS_GATEWAYS );
+    }
 
     public static function providers(): array {
         return [
@@ -31,6 +37,8 @@ final class GatewaySettings {
     }
 
     public static function provider(): string {
+        // Keep encrypted profiles on downgrade; only Premium may route to them.
+        if ( ! self::available() ) { return 'nabz'; }
         $provider = self::all()['provider'] ?? 'nabz';
         return isset( self::providers()[ $provider ] ) ? $provider : 'nabz';
     }
@@ -51,6 +59,7 @@ final class GatewaySettings {
     }
 
     public static function secret( string $provider ): string {
+        if ( ! self::available() ) { return ''; }
         $encoded = self::profile( $provider )['secret'] ?? '';
         if ( ! is_string( $encoded ) || ! function_exists( 'openssl_decrypt' ) ) { return ''; }
         $raw = base64_decode( $encoded, true );
@@ -64,6 +73,9 @@ final class GatewaySettings {
 
     /** Validate the complete form before writing anything; blank passwords preserve existing values. */
     public static function save( array $input ): void {
+        if ( ! self::available() ) {
+            throw new \LogicException( 'اتصال پنل پیامکی شخصی فقط در نبض پریمیوم فعال است.', 403 );
+        }
         $next = self::all();
         $provider = (string) ( $input['provider'] ?? 'nabz' );
         if ( $provider !== 'nabz' && ! isset( self::providers()[ $provider ] ) ) {

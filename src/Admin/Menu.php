@@ -176,7 +176,7 @@ class Menu {
                     $messengers->render();
                     return;
                 }
-                // The same SMS card remains free outside the paid messenger surface.
+                // SMS status is shared; the form gates personal panels independently.
                 echo '<div class="wrap"><hr class="wp-header-end"><div class="nabz-wrap">';
                 echo '<div class="ss-header"><div><h1 class="ss-header__title">پیام‌رسان‌ها</h1>';
                 echo '<p class="ss-header__subtitle">پنل پیامکی و حساب‌های پیام‌رسان فروشگاه را از اینجا مدیریت کنید.</p></div></div>';

@@ -18,9 +18,14 @@ final class Features {
     public const SMS_LOGIN           = 'sms_login';
     public const MESSENGERS          = 'messengers';
     public const CASHBACK_SMS        = 'cashback_sms';
+    public const PERSONAL_SMS_GATEWAYS = 'personal_sms_gateways';
 
     /** @var array<string,array{label:string,description:string}> */
     private const PREMIUM = [
+        self::PERSONAL_SMS_GATEWAYS => [
+            'label'       => 'اتصال پنل پیامکی شخصی',
+            'description' => 'ارسال پیامک و کد ورود از ملی‌پیامک، فراز، کاوه‌نگار، SMS.ir و قاصدک را فعال می‌کند.',
+        ],
         self::SMART_CAMPAIGNS => [
             'label'       => 'کمپین هوشمند',
             'description' => 'پیشنهاد کمپین، انتخاب مخاطب، قالب‌های ذخیره‌شده و ارسال هدفمند را فعال می‌کند.',

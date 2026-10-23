@@ -1,9 +1,9 @@
 {
     "schema": 1,
     "product": "nabz",
-    "version": "1.5.23",
+    "version": "1.5.24",
     "flavor": "source",
-    "source_date_epoch": 1792759643,
+    "source_date_epoch": 1792781181,
     "requires": {
         "php": ">=7.4",
         "wordpress": ">=6.0",
@@ -13,8 +13,8 @@
     },
     "files": {
         "CHANGELOG.md": {
-            "sha256": "79d14b652d004d67799df201c58cbea70ff69f130e2b5e191c7885276c2f045f",
-            "bytes": 52774
+            "sha256": "7ad8d1b1ba3cc3ab2db0e55a3e7339bde001fd0fc6f5355c2c10b08e617844c3",
+            "bytes": 53490
         },
         "LICENSE": {
             "sha256": "1e9737f10797d8d4f6ab9e98d22418deb88a8f00188fdb0fcc1bcf431563db24",
@@ -253,7 +253,7 @@
             "bytes": 8387
         },
         "build-meta/sbom.spdx.json": {
-            "sha256": "2da2df82add9644e422b97994735e13bc99598e34f5d57d5a59c01ab5f17bd22",
+            "sha256": "21dcb2050fbf65ceb485cfea569b8557c1b39edc9283ebe54f699f4a7a826aae",
             "bytes": 2092
         },
         "composer.json": {
@@ -261,24 +261,24 @@
             "bytes": 283
         },
         "nabz.php": {
-            "sha256": "e518f3b9d209a28ef02add6e58911fce4149e2e11ebe80b31f03f8ecc20a12c0",
+            "sha256": "0db9edca82251231b119f78505d6c4c6e7fda469cdee20f118ebd32837436a5e",
             "bytes": 2921
         },
         "readme.txt": {
-            "sha256": "fb07bc6665d28015030c0baddd93c026fae62146180117b8a03fc79cf4bc3828",
-            "bytes": 22939
+            "sha256": "9de19fcc07bdb18165abb210a1253dacc58aae8e7006c9482d3079156e8a9e58",
+            "bytes": 24886
         },
         "src/Admin/AccountGate.php": {
-            "sha256": "25cc92d3e3dd2e3dda8c45f19c85edb52f52944c17c4af0414628171937f57c2",
-            "bytes": 4762
+            "sha256": "bb7ffacae04647a39bc55840dc979e8fa8fb7329e5c3f258774b0d51db6f16f7",
+            "bytes": 5076
         },
         "src/Admin/AdminRecipients.php": {
             "sha256": "b0afae5e9b7bedf5a97e36a7f55a0ab5955e4b89959ee5c64a3a5b875b8bcdc3",
             "bytes": 2724
         },
         "src/Admin/Menu.php": {
-            "sha256": "e740cd8bfa96c0b7f52ed5c1f86d1bc3a2c03d6de1d26308ad2f91000fdd58b8",
-            "bytes": 19801
+            "sha256": "c5384fe5838e4267819cd65dd216b96ccdf67d914a30e50ce8d8c359267727bd",
+            "bytes": 19802
         },
         "src/Admin/Onboarding.php": {
             "sha256": "facd819b1d0651082e818f5d44e2588f9c0989550db4d916ea8a097787f6fe10",
@@ -337,8 +337,8 @@
             "bytes": 5637
         },
         "src/Admin/SmsGatewayForm.php": {
-            "sha256": "ee455e9a37672efaf80f567a1fb7c1551045be36647eccbbd5965ed7f445db05",
-            "bytes": 9404
+            "sha256": "953c679cbf5ab97a9372f393050842e73e75181194e6d56a366733e6db6e5f97",
+            "bytes": 10604
         },
         "src/Admin/Views/AnalyticsView.php": {
             "sha256": "1ff8692dbdc69d5699a71f6d7c69f50ef3baabee67aa93a3c68cef964805a5c7",
@@ -365,8 +365,8 @@
             "bytes": 31480
         },
         "src/Admin/Views/SmsChannelView.php": {
-            "sha256": "3479a2a2b446a03976ae1dc1b74e95828dc03c2f3ad9a7abfaefe0a1672cade7",
-            "bytes": 3703
+            "sha256": "a43066749059d8cf9964bf962906a7facd70d12c2b23300eea3dc81ccdd427b2",
+            "bytes": 3685
         },
         "src/Admin/Views/SmsLoginView.php": {
             "sha256": "5afd34dd2e4417082b9785d957f63fb4c049f76332c666eea8d0ba73874685eb",
@@ -405,8 +405,8 @@
             "bytes": 2567
         },
         "src/Api/Client.php": {
-            "sha256": "79129f198e0f4c6c825236cd9dbafe53dd5e68a90ad28d36d2873edc7d50a275",
-            "bytes": 35478
+            "sha256": "083059bb216e67d5d18745616bd41556ac6ef35af5c0bb74c79ede82a3a6ce84",
+            "bytes": 35469
         },
         "src/Auth/BusinessAccount.php": {
             "sha256": "a14947aa6550139f280cb1021f90bf7964da91e48c984332621529595dc21f6f",
@@ -553,8 +553,8 @@
             "bytes": 12494
         },
         "src/Jobs/JobManager.php": {
-            "sha256": "e10ba07e47061d30702dfda88357f486a447e8d8651ba2c897e7bcf361d5ee0c",
-            "bytes": 34210
+            "sha256": "b2d0dd93b69147eda84bf6219debc688b1bc07ba59e53d2183e8d26e7ffe3944",
+            "bytes": 35765
         },
         "src/Jobs/Scheduler.php": {
             "sha256": "d9cbdc38e706c0602c382fa1d813e2cb52e1a009a2fe6fe643486fe098c8ce64",
@@ -589,8 +589,8 @@
             "bytes": 15332
         },
         "src/Product/Features.php": {
-            "sha256": "97733a24ddc249cadc14b7fa77cb0536aef3ee4ab639f6992597e6a237560b22",
-            "bytes": 4490
+            "sha256": "84a4af413f0acc66beb55975bfde005c441c3e88d7018bc50e422bd02eec270f",
+            "bytes": 4861
         },
         "src/Settings/CartRecovery.php": {
             "sha256": "2060d8f730e5ad449ec4fceb0cddbd8817d447110d469443e479112e58332463",
@@ -601,20 +601,20 @@
             "bytes": 24275
         },
         "src/Sms/ExternalGateway.php": {
-            "sha256": "080334d5187a144388a34c563dd79313ef3a85a06d428280161593bc34a4d985",
-            "bytes": 7557
+            "sha256": "305b17fccd720c7f04c68c7a954bed98a447b788d473c78012cb9579396f8420",
+            "bytes": 7395
         },
         "src/Sms/ExternalOtp.php": {
-            "sha256": "719a9934aa54c22f5265b749d06e93a4dba725e5aff0b55c719f1fa392c3399e",
-            "bytes": 5361
+            "sha256": "0362b302948812ecfa025b5cd98a471531f7ba4a6fdd45b8f2839e084723884e",
+            "bytes": 5973
         },
         "src/Sms/GatewayAdapters.php": {
             "sha256": "7922fe394905997e09bb5feaf32cd58a35b442f8f87e53f678cf08879b184690",
             "bytes": 8458
         },
         "src/Sms/GatewaySettings.php": {
-            "sha256": "5f2304b0afc715c131bfe6f0e19b4522575f2aadd4b60b0d6973355c6790f916",
-            "bytes": 8647
+            "sha256": "e5ae70f0af9763cb920dafb00ecbbade8af8a0df1597e633379d17ef518eca4e",
+            "bytes": 9172
         },
         "src/Sms/LocalTemplates.php": {
             "sha256": "fd2c7302ff541b448db45b67911424f858d74239b0b9897259475dac1e647c28",

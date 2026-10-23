@@ -6,7 +6,7 @@ defined( 'ABSPATH' ) || exit;
 use Nabz\Settings\Options;
 use Nabz\Sms\GatewaySettings;
 
-/** Shared SMS channel and free provider settings; paid transport actions stay gated. */
+/** Shared SMS channel; personal provider settings require Premium. */
 final class SmsChannelView {
     public static function render( array $state = [] ): void {
         $provider = GatewaySettings::provider();
