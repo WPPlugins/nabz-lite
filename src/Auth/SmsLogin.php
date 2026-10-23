@@ -837,13 +837,10 @@ class SmsLogin {
     private function form_markup( string $logo, array $labels ): void {
         $method         = (string) Options::get( 'sms_login_auth_method', 'otp' );
         $render_fields  = $this->registration_fields();
-        $register_open  = true; // ثبت‌نام همیشه باز است.
-        // رمز عبور بر اساس روش احراز هویت گرفته می‌شود، نه به‌عنوان فیلد ثبت‌نام دلخواه.
-        $needs_password = in_array( $method, [ 'password', 'both' ], true );
         $field_meta = [
             'first_name' => [ 'label' => $labels['first_name'], 'type' => 'text',  'autocomplete' => 'given-name',  'required' => false ],
             'last_name'  => [ 'label' => $labels['last_name'],  'type' => 'text',  'autocomplete' => 'family-name', 'required' => false ],
-            'email'      => [ 'label' => $labels['email'],      'type' => 'email', 'autocomplete' => 'email',       'required' => false ],
+            'email'      => [ 'label' => $labels['email'],      'type' => 'email', 'autocomplete' => 'email',       'required' => true ],
         ];
         foreach ( CustomRegistrationFields::form_fields() as $id => $field ) {
             $field_meta[ $id ] = [
@@ -980,17 +977,16 @@ class SmsLogin {
         }
         $existing = $this->find_user( $mobile );
 
+        if ( $existing && Options::get( 'sms_login_auth_method', 'otp' ) === 'password' ) {
+            wp_send_json_error( [ 'msg' => 'این شماره حساب دارد؛ با ایمیل یا موبایل و رمز عبور وارد شوید.', 'code' => 'password_required' ] );
+        }
+
         // smart mode: login if exists, offer register if new.
         if ( $mode === 'smart' ) {
             if ( $existing ) {
                 wp_send_json_success( $this->authenticated_login_payload( $existing, $mobile ) );
             }
-            $token = $this->issue_register_token( $mobile );
-            wp_send_json_success( [
-                'register' => true,
-                'token'    => $token,
-                'fields'   => $this->registration_fields(),
-            ] );
+            wp_send_json_success( $this->registration_after_verified_mobile( $mobile ) );
         }
 
         if ( $mode === 'login' ) {
@@ -1004,25 +1000,21 @@ class SmsLogin {
         if ( $existing ) {
             wp_send_json_error( [ 'msg' => 'این شماره قبلاً ثبت‌نام شده است.', 'code' => 'already_registered' ] );
         }
-        $token = $this->issue_register_token( $mobile );
-        wp_send_json_success( [
-            'msg'      => '',
-            'register' => true,
-            'token'    => $token,
-            'fields'   => $this->registration_fields(),
-        ] );
+        wp_send_json_success( $this->registration_after_verified_mobile( $mobile ) );
     }
 
     public function ajax_complete_profile(): void {
         check_ajax_referer( 'nabz_login', '_wpnonce' );
         $this->reject_when_disabled();
-        $this->reject_when_otp_disabled();
         $mobile = $this->normalize_mobile( $_POST['mobile'] ?? '' );
         $token  = isset( $_POST['token'] ) ? sanitize_text_field( wp_unslash( $_POST['token'] ) ) : '';
         $profile_user  = $mobile !== '' ? $this->profile_user_from_token( $mobile, $token ) : null;
         $register_flow = ! $profile_user && $this->register_token_is_valid( $mobile, $token );
         if ( $mobile === '' || ( ! $profile_user && ! $register_flow ) ) {
             wp_send_json_error( [ 'msg' => 'نشست تکمیل حساب منقضی شده — لطفاً مجدداً تلاش کنید.', 'code' => 'token_expired' ] );
+        }
+        if ( $register_flow && $this->find_user( $mobile ) ) {
+            wp_send_json_error( [ 'msg' => 'این شماره قبلاً ثبت‌نام شده است. وارد شوید.', 'code' => 'already_registered' ] );
         }
 
         $data = [];
@@ -1052,23 +1044,63 @@ class SmsLogin {
             $this->send_profile_error( $clean );
         }
 
-        $auth_method   = (string) Options::get( 'sms_login_auth_method', 'otp' );
-        $needs_password = in_array( $auth_method, [ 'password', 'both' ], true );
-        if ( $needs_password ) {
-            $clean['password'] = isset( $_POST['reg_password'] ) ? (string) wp_unslash( $_POST['reg_password'] ) : '';
-            $err = $this->validate_password_strength( $clean['password'] );
-            if ( $err !== null ) {
-                wp_send_json_error( [ 'msg' => $err, 'field' => 'reg_password', 'code' => 'weak_password' ] );
+        if ( empty( $clean['email'] ) ) {
+            wp_send_json_error( [ 'msg' => 'ایمیل خود را وارد کنید.', 'field' => 'reg_email', 'code' => 'email_required' ] );
+        }
+        $clean['password'] = isset( $_POST['reg_password'] ) && is_string( $_POST['reg_password'] ) ? wp_unslash( $_POST['reg_password'] ) : '';
+        $err = $this->validate_password_strength( $clean['password'] );
+        if ( $err !== null ) {
+            wp_send_json_error( [ 'msg' => $err, 'field' => 'reg_password', 'code' => 'weak_password' ] );
+        }
+        $result = $this->create_verified_account( $mobile, $token, $clean, $custom_data );
+        if ( is_wp_error( $result ) ) {
+            $this->send_profile_error( $result );
+        }
+        $user = $result['user'];
+        $checkout = $result['checkout'];
+        // Checkout authenticates after the order, preserving its guest nonce and form state.
+        if ( ! $checkout ) {
+            $this->sign_in( $user );
+        }
+        wp_send_json_success( [ 'msg' => 'حساب شما با موفقیت ساخته شد.', 'redirect' => $this->safe_redirect(), 'checkout' => $checkout ] );
+    }
+
+    /** Serialize token consumption and uniqueness across simultaneous form submissions. */
+    private function create_verified_account( string $mobile, string $token, array $clean, array $custom_data ) {
+        global $wpdb;
+        $keys = [ 'phone:' . $mobile, 'email:' . strtolower( $clean['email'] ) ];
+        sort( $keys );
+        $locks = [];
+        try {
+            foreach ( $keys as $key ) {
+                $lock = 'nabz_registration_' . $this->security_fingerprint( $key );
+                if ( (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 3)', $lock ) ) !== '1' ) {
+                    return new \WP_Error( 'registration_busy', 'ثبت‌نام در حال پردازش است؛ کمی بعد دوباره تلاش کنید.' );
+                }
+                $locks[] = $lock;
+            }
+            if ( ! $this->register_token_is_valid( $mobile, $token ) ) {
+                return new \WP_Error( 'token_expired', 'نشست ثبت‌نام منقضی شده است؛ دوباره کد تأیید دریافت کنید.' );
+            }
+            if ( $this->find_user( $mobile ) ) {
+                return new \WP_Error( 'already_registered', 'این شماره قبلاً ثبت‌نام شده است. وارد شوید.' );
+            }
+            if ( email_exists( $clean['email'] ) ) {
+                return new \WP_Error( 'email_exists', 'این ایمیل قبلاً برای حساب دیگری ثبت شده است.', [ 'field' => 'email' ] );
+            }
+            $user = $this->create_user( $mobile, $clean );
+            if ( ! $user ) {
+                return new \WP_Error( 'registration_failed', 'ساخت حساب کاربری ناموفق بود.' );
+            }
+            CustomRegistrationFields::save_user( $user->ID, $custom_data );
+            $checkout = $this->register_token_is_checkout( $mobile );
+            $this->consume_register_token( $mobile );
+            return [ 'user' => $user, 'checkout' => $checkout ];
+        } finally {
+            foreach ( array_reverse( $locks ) as $lock ) {
+                $wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
             }
         }
-        $user = $this->create_user( $mobile, $clean );
-        if ( ! $user ) {
-            wp_send_json_error( [ 'msg' => 'ساخت حساب کاربری ناموفق بود.' ] );
-        }
-        CustomRegistrationFields::save_user( $user->ID, $custom_data );
-        $this->consume_register_token( $mobile );
-        $this->sign_in( $user );
-        wp_send_json_success( [ 'msg' => 'حساب شما با موفقیت ساخته شد.', 'redirect' => $this->safe_redirect() ] );
     }
 
     /**
@@ -1108,7 +1140,8 @@ class SmsLogin {
 
     /** OTP endpoints must follow the selected authentication method. */
     private function reject_when_otp_disabled(): void {
-        if ( ! in_array( (string) Options::get( 'sms_login_auth_method', 'otp' ), [ 'otp', 'both' ], true ) ) {
+        if ( Options::get( 'sms_login_auth_method', 'otp' ) === 'password'
+            && ( ! isset( $_POST['mode'] ) || $_POST['mode'] !== 'register' ) ) {
             wp_send_json_error( [
                 'msg'  => 'ورود با کد یکبارمصرف غیرفعال است.',
                 'code' => 'otp_disabled',
@@ -1168,27 +1201,36 @@ class SmsLogin {
         if ( ! in_array( $method, [ 'password', 'both' ], true ) ) {
             wp_send_json_error( [ 'msg' => 'ورود با رمز عبور غیرفعال است.' ] );
         }
-        $mobile = $this->normalize_mobile( $_POST['mobile'] ?? '' );
-        $pwd    = isset( $_POST['password'] ) ? (string) wp_unslash( $_POST['password'] ) : '';
-        if ( $mobile === '' || $pwd === '' ) {
-            wp_send_json_error( [ 'msg' => 'شماره موبایل و رمز عبور لازم است.' ] );
-        }
+        $raw = $_POST['identifier'] ?? $_POST['mobile'] ?? '';
+        $identifier = is_string( $raw ) ? trim( wp_unslash( $raw ) ) : '';
+        $email_login = strpos( $identifier, '@' ) !== false;
+        $mobile = $email_login ? '' : $this->normalize_mobile( $identifier );
+        $identity = $email_login ? strtolower( $identifier ) : $mobile;
+        $pwd    = isset( $_POST['password'] ) && is_string( $_POST['password'] ) ? wp_unslash( $_POST['password'] ) : '';
         $retry_after = max(
             $this->consume_local_limit( 'password_ip', $this->client_ip(), 30, 15 * MINUTE_IN_SECONDS ),
-            $this->consume_local_limit( 'password_mobile', $mobile, 5, 15 * MINUTE_IN_SECONDS )
+            $this->consume_local_limit( $email_login ? 'password_email' : 'password_mobile', $identity, 5, 15 * MINUTE_IN_SECONDS )
         );
         if ( $retry_after > 0 ) {
             $this->send_rate_limit( $retry_after );
         }
-        $user = $this->find_user( $mobile );
+        $user = $email_login
+            ? ( is_email( $identifier ) ? get_user_by( 'email', $identifier ) : false )
+            : ( $mobile !== '' ? $this->find_user( $mobile ) : null );
+        if ( $user && $email_login && ProfileFields::email_is_missing( $user ) ) {
+            $user = null;
+        }
         if ( defined( 'NABZ_DEV' ) && NABZ_DEV ) {
             Logger::info( 'dev_pwd_login', '[DEV] نتیجه جست‌وجوی کاربر ثبت شد.', [
                 'mobile_hash' => $this->security_fingerprint( $mobile ),
                 'found'       => (bool) $user,
             ] );
         }
-        if ( ! $user || ! wp_check_password( $pwd, $user->user_pass, $user->ID ) ) {
-            wp_send_json_error( [ 'msg' => 'شماره موبایل یا رمز عبور صحیح نیست.' ] );
+        $password_valid = $user
+            ? wp_check_password( $pwd, $user->user_pass, $user->ID )
+            : wp_check_password( $pwd, '$wp$2y$12$L/Tt10cbTSYFxKo7GL1y5Ouh5IVrE.wGAl/UJ/1nXcjUbIAcZU.O2' );
+        if ( ! $user || $pwd === '' || ! $password_valid ) {
+            wp_send_json_error( [ 'msg' => 'ایمیل، شماره موبایل یا رمز عبور صحیح نیست.', 'code' => 'invalid_credentials' ] );
         }
         wp_send_json_success( $this->authenticated_login_payload( $user, $mobile ) );
     }
@@ -1205,6 +1247,9 @@ class SmsLogin {
             return;
         }
         if ( ! function_exists( 'is_account_page' ) || ! is_account_page() ) {
+            return;
+        }
+        if ( function_exists( 'is_wc_endpoint_url' ) && is_wc_endpoint_url( 'lost-password' ) ) {
             return;
         }
         // فقط حالت «صفحه اختصاصی» از /my-account/ به صفحهٔ ورود هدایت می‌کند؛
@@ -1341,16 +1386,11 @@ class SmsLogin {
     private function create_user( string $mobile, array $data ): ?\WP_User {
         $username = $this->build_username( $data, $mobile );
 
-        $placeholder_email = false;
-        if ( ! empty( $data['email'] ) ) {
-            $email = sanitize_email( $data['email'] );
-        } else {
-            $digits = preg_replace( '/[^0-9]/', '', $mobile );
-            $email  = $digits . '@' . self::email_domain();
-            $placeholder_email = true;
+        if ( empty( $data['email'] ) || empty( $data['password'] ) ) {
+            return null;
         }
-
-        $pwd = ! empty( $data['password'] ) ? (string) $data['password'] : wp_generate_password( 24, true, true );
+        $email = sanitize_email( $data['email'] );
+        $pwd = (string) $data['password'];
         $uid = wp_insert_user( [
             'user_login'   => $username,
             'user_pass'    => $pwd,
@@ -1367,9 +1407,6 @@ class SmsLogin {
         update_user_meta( $uid, 'billing_first_name', $data['first_name'] ?? '' );
         update_user_meta( $uid, 'billing_last_name', $data['last_name'] ?? '' );
         update_user_meta( $uid, 'billing_email', $email );
-        if ( $placeholder_email ) {
-            ProfileFields::mark_placeholder_email( (int) $uid );
-        }
         return get_user_by( 'id', $uid );
     }
 
@@ -1379,11 +1416,11 @@ class SmsLogin {
         return [ 'msg' => 'با موفقیت وارد شدید…', 'redirect' => $this->safe_redirect() ];
     }
 
-    /** Optional profile inputs enabled by the shop administrator. */
+    /** Email is always collected for new accounts; names remain configurable. */
     private function registration_fields(): array {
         $configured = (array) Options::get( 'sms_login_register_fields', ProfileFields::optional() );
         return array_values( array_merge(
-            array_intersect( ProfileFields::optional(), $configured ),
+            array_unique( array_merge( array_intersect( ProfileFields::optional(), $configured ), [ 'email' ] ) ),
             CustomRegistrationFields::registration_field_ids()
         ) );
     }
@@ -1415,10 +1452,20 @@ class SmsLogin {
         return $to ?: home_url();
     }
 
-    private function issue_register_token( string $mobile ): string {
+    private function issue_register_token( string $mobile, bool $checkout = false ): string {
         $token = wp_generate_password( 32, false, false );
-        set_transient( $this->mobile_transient_key( 'ssl_reg_', $mobile ), $token, 10 * MINUTE_IN_SECONDS );
+        set_transient( $this->mobile_transient_key( 'ssl_reg_', $mobile ), [ 'token' => $token, 'checkout' => $checkout ], 10 * MINUTE_IN_SECONDS );
         return $token;
+    }
+
+    /** Internal handoff shared by login and checkout, only after a successful OTP. */
+    public function registration_after_verified_mobile( string $mobile, bool $checkout = false ): array {
+        return [
+            'register' => true,
+            'mobile'   => $mobile,
+            'token'    => $this->issue_register_token( $mobile, $checkout ),
+            'fields'   => $this->registration_fields(),
+        ];
     }
 
     private function register_token_is_valid( string $mobile, string $token ): bool {
@@ -1426,7 +1473,13 @@ class SmsLogin {
             return false;
         }
         $stored = get_transient( $this->mobile_transient_key( 'ssl_reg_', $mobile ) );
+        $stored = is_array( $stored ) ? ( $stored['token'] ?? '' ) : $stored;
         return (bool) $stored && hash_equals( (string) $stored, $token );
+    }
+
+    private function register_token_is_checkout( string $mobile ): bool {
+        $stored = get_transient( $this->mobile_transient_key( 'ssl_reg_', $mobile ) );
+        return is_array( $stored ) && ! empty( $stored['checkout'] );
     }
 
     private function consume_register_token( string $mobile ): void {
@@ -1461,8 +1514,4 @@ class SmsLogin {
         delete_transient( $this->mobile_transient_key( 'nabz_profile_', $mobile ) );
     }
 
-    private static function email_domain(): string {
-        $host = wp_parse_url( home_url(), PHP_URL_HOST );
-        return $host ?: 'example.test';
-    }
 }

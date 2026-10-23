@@ -63,7 +63,10 @@
         });
     }
 
-    function handleLoginSuccess(redirectUrl) {
+    function handleLoginSuccess(redirectUrl, form) {
+        if (form && !form.dispatchEvent(new CustomEvent('nabz:login-success', {
+            bubbles: true, cancelable: true, detail: { redirect: redirectUrl }
+        }))) return;
         window.location.href = redirectUrl || CFG.redirect || '/';
     }
 
@@ -178,6 +181,7 @@
         var requestPending = false;
         var otpDeadline = null;
         var expiryTimer = null;
+        var otpMode = method === 'password' ? 'register' : 'smart';
 
         function clearCode() {
             $$(form, '.ssl-otp-box').forEach(function (box) { box.value = ''; });
@@ -265,17 +269,37 @@
             if (first) try { first.focus(); } catch (err) {}
         }
 
+        form.addEventListener('nabz:complete-registration', function (event) {
+            var data = event.detail || {};
+            if (!data.mobile || !data.token) return;
+            mobile = data.mobile;
+            configureCompletion(data);
+        });
+
         /* OTP/password sub-tabs (method=both) */
         $$(form, '.ssl-tab').forEach(function (t) {
             t.addEventListener('click', function () {
-                $$(form, '.ssl-tab').forEach(function (x) { x.classList.remove('is-active'); });
+                if (requestPending) return;
+                $$(form, '.ssl-tab').forEach(function (x) { x.classList.remove('is-active'); x.setAttribute('aria-pressed', 'false'); });
                 t.classList.add('is-active');
+                t.setAttribute('aria-pressed', 'true');
                 activeMode = t.dataset.tab === 'password' ? 'password' : 'otp';
                 var pwdField = $(form, '.ssl-field--password');
                 if (pwdField) {
                     if (activeMode === 'password') pwdField.removeAttribute('hidden');
                     else pwdField.setAttribute('hidden', '');
                 }
+                var identity = $(form, 'input[name=mobile]');
+                var identityLabel = $(form, '[data-identity-label]');
+                if (identity) {
+                    if (activeMode === 'otp' && identity.value.indexOf('@') !== -1) identity.value = '';
+                    identity.type = activeMode === 'password' ? 'text' : 'tel';
+                    identity.setAttribute('inputmode', activeMode === 'password' ? 'text' : 'tel');
+                    identity.setAttribute('autocomplete', activeMode === 'password' ? 'username' : 'tel');
+                    identity.placeholder = activeMode === 'password' ? i18n.identifier_ph : i18n.mobile_ph;
+                }
+                if (identityLabel) identityLabel.textContent = activeMode === 'password' ? i18n.identifier : i18n.mobile;
+                setBtnLabel(form, activeMode === 'password' ? i18n.continue : i18n.send_otp);
                 setStatus(form, '');
             });
         });
@@ -298,7 +322,7 @@
             if (e.target.closest('[data-action="resend"]')) {
                 if (!mobile || requestPending) return;
                 setBusy(true);
-                postForm('nabz_request_otp', { mobile: mobile, mode: 'smart', challenge_id: challengeId }).then(function (j) {
+                postForm('nabz_request_otp', { mobile: mobile, mode: otpMode, challenge_id: challengeId }).then(function (j) {
                     if (j && j.success) {
                         challengeId = (j.data && j.data.challenge_id) || challengeId;
                         if (!(j.data && j.data.already)) clearCode();
@@ -317,7 +341,7 @@
         if (mobileInp) {
             mobileInp.addEventListener('input', function () {
                 var pos = mobileInp.selectionStart;
-                var converted = toLatinDigits(mobileInp.value);
+                var converted = activeMode === 'password' && mobileInp.value.indexOf('@') !== -1 ? mobileInp.value : toLatinDigits(mobileInp.value);
                 if (converted !== mobileInp.value) {
                     mobileInp.value = converted;
                     try { mobileInp.setSelectionRange(pos, pos); } catch (e) {}
@@ -354,12 +378,18 @@
                 if (activeMode === 'password') {
                     var pwdInp = $(form, '.ssl-field--password input');
                     var pwd    = pwdInp ? pwdInp.value : '';
-                    postForm('nabz_pwd_login', { mobile: mobile, password: pwd, redirect_to: CFG.redirect })
+                    if (!pwd) {
+                        setBusy(false);
+                        setStatus(form, i18n.pw_required, 'error');
+                        if (pwdInp) pwdInp.focus();
+                        return;
+                    }
+                    postForm('nabz_pwd_login', { identifier: mobile, password: pwd, redirect_to: CFG.redirect })
                         .then(function (j) {
                             setBusy(false);
                             if (j && j.success) {
                                 if (j.data && j.data.redirect) {
-                                    handleLoginSuccess(j.data.redirect);
+                                    handleLoginSuccess(j.data.redirect, form);
                                 } else {
                                     configureCompletion(j.data || {});
                                 }
@@ -371,7 +401,7 @@
                 }
 
                 /* حالت OTP */
-                postForm('nabz_request_otp', { mobile: mobile, mode: 'smart' }).then(function (j) {
+                postForm('nabz_request_otp', { mobile: mobile, mode: otpMode }).then(function (j) {
                     setBusy(false);
                     if (!j || !j.success) {
                         setStatus(form, (j && j.data && j.data.msg) || 'خطا', 'error');
@@ -406,7 +436,7 @@
                     setStatus(form, i18n.invalid_otp || 'کد تأیید لازم است', 'error');
                     return;
                 }
-                postForm('nabz_verify_otp', { mobile: mobile, challenge_id: challengeId, code: code, mode: 'smart', redirect_to: CFG.redirect })
+                postForm('nabz_verify_otp', { mobile: mobile, challenge_id: challengeId, code: code, mode: otpMode, redirect_to: CFG.redirect })
                     .then(function (j) {
                         setBusy(false);
                         if (!j || !j.success) {
@@ -414,7 +444,7 @@
                             return;
                         }
                         if (j.data && j.data.redirect) {
-                            handleLoginSuccess(j.data.redirect);
+                            handleLoginSuccess(j.data.redirect, form);
                             return;
                         }
                         startExpiry(null);
@@ -446,7 +476,7 @@
 
                 if (completionMode === 'register' && root.getAttribute('data-needs-password') === '1') {
                     var pwInp = $(form, 'input[name=reg_password]');
-                    if (pwInp && (!pwInp.value || pwScore(pwInp.value) < 3)) {
+                    if (!pwInp || pwInp.value.length < 8 || !/[0-9]/.test(pwInp.value) || !/[A-Za-z؀-ۿ]/.test(pwInp.value) || !/[^A-Za-z0-9؀-ۿ\s]/.test(pwInp.value)) {
                         setBusy(false);
                         setStatus(form, i18n.password_weak || 'رمز عبور ضعیف است', 'error');
                         try { pwInp.focus(); } catch (err) {}
@@ -465,7 +495,7 @@
                 postForm('nabz_complete', data).then(function (j) {
                     setBusy(false);
                     if (j && j.success) {
-                        handleLoginSuccess((j.data && j.data.redirect) || CFG.redirect || '/');
+                        handleLoginSuccess((j.data && j.data.redirect) || CFG.redirect || '/', form);
                     } else {
                         var d = j && j.data;
                         if (d && d.field) {

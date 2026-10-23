@@ -173,13 +173,16 @@
         updateCooldown();
     }
 
+    var renewalRequested = false;
+
     function applyState(state) {
         state = state || {};
         var authenticated = !!state.authenticated;
         card.setAttribute('data-authenticated', authenticated ? '1' : '0');
-        if (login) login.hidden = authenticated && !state.reauth_required;
+        if (!authenticated || !state.reauth_required) renewalRequested = false;
+        if (login) login.hidden = authenticated && !renewalRequested;
         var reauthHint = card.querySelector('[data-nbz-account-reauth]');
-        if (reauthHint) reauthHint.hidden = !state.reauth_required;
+        if (reauthHint) reauthHint.hidden = !renewalRequested;
         if (summary) summary.hidden = !authenticated;
         if (details) details.hidden = !authenticated;
         if (description) description.textContent = authenticated
@@ -306,9 +309,11 @@
         }
     });
 
+    // Wallet actions request renewal explicitly; background refreshes keep it hidden.
     document.addEventListener('nbz:account-state', function (event) {
+        renewalRequested = !!(event.detail && event.detail.authenticated && event.detail.reauth_required);
         applyState(event.detail);
-        if (event.detail && event.detail.reauth_required && mobileInput) mobileInput.focus();
+        if (renewalRequested && mobileInput) mobileInput.focus();
     });
 
     if (card.getAttribute('data-authenticated') === '1') {

@@ -27,10 +27,10 @@ class MessengersView {
 
             <div class="ss-header">
                 <div>
-                    <h1 class="ss-header__title">
+                    <?php echo $preview ? '<h2 class="ss-header__title">' : '<h1 class="ss-header__title">'; ?>
                         <?php echo wp_kses( \Nabz\Support\Icons::get( 'chat' ), \Nabz\Support\Icons::allowed_html() ); ?>
-                        پیام‌رسان‌ها
-                    </h1>
+                        <?php echo $preview ? 'حساب‌های پیام‌رسان' : 'پیام‌رسان‌ها'; ?>
+                    <?php echo $preview ? '</h2>' : '</h1>'; ?>
                     <p class="ss-header__subtitle">
                         حساب واقعی پیام‌رسان را وصل و آزمایش کنید، سپس برای هر نوع پیام
                         مشخص کنید از پیامک یا پیام‌رسان ارسال شود.
@@ -98,39 +98,19 @@ class MessengersView {
                     <?php if ( $preview ) : ?>
                         <p class="description">وضعیت کانال‌ها و شماره‌های متصل در پیش‌نمایش دریافت نمی‌شود؛ اتصال واقعی پس از فعال‌سازی پریمیوم قابل بررسی است.</p>
                     <?php endif; ?>
-                    <?php if ( $preview || $sms_entitled || $accounts ) : ?>
+                    <?php if ( ! $preview || $accounts ) : ?>
                         <div class="nbz-msgr-account-grid">
-                            <?php if ( $preview || $sms_entitled ) : ?>
-                                <article class="nbz-msgr-account nbz-msgr-account--sms">
-                                    <div class="nbz-msgr-account__head">
-                                        <span class="nbz-msgr-mark-shell nbz-msgr-mark-shell--sms" aria-hidden="true">SMS</span>
-                                        <div class="nbz-msgr-account__identity">
-                                            <div><strong>پیامک (SMS)</strong></div>
-                                            <span class="nbz-msgr-account__phone">کانال تراکنشی و کمپین‌های فروشگاه</span>
-                                        </div>
-                                        <span class="nbz-msgr-account__status ss-badge <?php echo esc_attr( $sms_available && $sms_enabled ? 'ss-badge--success' : 'ss-badge--dark' ); ?>">
-                                            <?php echo esc_html( $sms_available ? ( $sms_enabled ? 'اصلی · فعال' : 'غیرفعال' ) : 'وضعیت نامشخص' ); ?>
-                                        </span>
-                                    </div>
-                                    <div class="nbz-msgr-account__usage">
-                                        <div><span>وضعیت ارسال</span><b><?php echo esc_html( $sms_available ? ( $sms_enabled ? 'آمادهٔ ارسال' : 'ارسال متوقف است' ) : 'در انتظار دریافت وضعیت' ); ?></b></div>
-                                        <div class="nbz-msgr-account__track nbz-msgr-account__track--empty" aria-hidden="true"><i style="width:0%"></i></div>
-                                    </div>
-                                    <?php if ( ! $sms_enabled || ! empty( $accounts ) ) : ?>
-                                    <div class="nbz-msgr-account__actions">
-                                        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-                                            <?php wp_nonce_field( 'nabz_messenger_transport' ); ?>
-                                            <input type="hidden" name="action" value="nabz_messenger_save_transport">
-                                            <input type="hidden" name="default_messenger_channel" value="<?php echo esc_attr( $default_messenger ); ?>">
-                                            <input type="hidden" name="sms_channel_enabled" value="<?php echo $sms_enabled ? '0' : '1'; ?>">
-                                            <button type="submit" class="button" <?php disabled( ! $backend_available || ( $sms_enabled && ! $sms_can_disable ) ); ?>>
-                                                <?php echo esc_html( $sms_enabled ? 'غیرفعال‌کردن پیامک' : 'فعال‌کردن و اصلی‌کردن' ); ?>
-                                            </button>
-                                        </form>
-                                    </div>
-                                    <?php endif; ?>
-                                </article>
-                            <?php endif; ?>
+                            <?php if ( ! $preview ) {
+                                SmsChannelView::render( [
+                                    'sms_available' => $sms_available,
+                                    'sms_enabled' => $sms_enabled,
+                                    'backend_available' => $backend_available,
+                                    'sms_can_disable' => $sms_can_disable,
+                                    'default_messenger' => $default_messenger,
+                                    'accounts' => $accounts,
+                                    'can_manage_transport' => $sms_entitled,
+                                ] );
+                            } ?>
                             <?php foreach ( $accounts as $account ) :
                                 $raw_status = (string) ( $account['status'] ?? '' );
                                 [ $status_text, $status_class ] = self::status_label( $raw_status );

@@ -528,6 +528,9 @@ class CheckoutOtp {
                     <p class="nbz-cotp__status" data-cotp-status aria-live="polite"></p>
                 </div>
 
+                <div class="nbz-cotp__step" data-cotp-step="register" hidden>
+                    <?php echo ( new SmsLogin( $this->c ) )->shortcode( [] ); // Shared escaped registration form. ?>
+                </div>
                 <span class="nbz-cotp__spinner" data-cotp-spinner hidden aria-hidden="true"></span>
             </div>
         </div>
@@ -667,6 +670,7 @@ class CheckoutOtp {
         wp_send_json_success( [
             'token'  => $token,
             'exists' => $exists,
+            'registration' => $exists ? null : ( new SmsLogin( $this->c ) )->registration_after_verified_mobile( $mobile, true ),
         ] );
     }
 
@@ -746,19 +750,8 @@ class CheckoutOtp {
                 'user_id'     => $user->ID,
             ] );
         } else {
-            $uid = $this->create_user( $mobile );
-            if ( $uid === null ) {
-                Logger::error( 'checkout_otp_process', 'ساخت کاربر جدید ناموفق بود', [
-                    'mobile_hash' => $this->security_fingerprint( $mobile ),
-                ] );
-                wc_add_notice( 'ساخت حساب کاربری ناموفق بود. لطفاً دوباره تلاش کنید.', 'error' );
-                return;
-            }
-            $this->resolved_user_id = $uid;
-            Logger::info( 'checkout_otp_process', 'کاربر جدید ساخته شد', [
-                'mobile_hash' => $this->security_fingerprint( $mobile ),
-                'user_id'     => $uid,
-            ] );
+            wc_add_notice( 'برای ادامهٔ پرداخت، ابتدا ایمیل و رمز عبور حساب جدید را تکمیل کنید.', 'error' );
+            return;
         }
 
         $this->resolved_mobile = $mobile;
@@ -848,8 +841,15 @@ class CheckoutOtp {
             );
         }
 
-        // ساخت/به‌روزرسانی کاربر را به order_processed موکول می‌کنیم تا
-        // اگر ووکامرس نشانی/پرداخت را نامعتبر دانست، حساب نیمه‌کاره ساخته نشود.
+        if ( ! $this->find_user( $mobile ) ) {
+            throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException(
+                'nabz_checkout_registration_required',
+                'برای ادامهٔ پرداخت، ابتدا ایمیل و رمز عبور حساب جدید را تکمیل کنید.',
+                400
+            );
+        }
+
+        // Resolve the account after WooCommerce has validated the remaining order fields.
         $this->resolved_mobile = $mobile;
     }
 
@@ -877,14 +877,11 @@ class CheckoutOtp {
             }
             $this->resolved_user_id = (int) $updated->ID;
         } else {
-            $this->resolved_user_id = $this->create_user( $mobile, $profile );
-            if ( $this->resolved_user_id === null ) {
-                throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException(
-                    'nabz_checkout_account_failed',
-                    'ساخت حساب کاربری ناموفق بود. لطفاً دوباره تلاش کنید.',
-                    400
-                );
-            }
+            throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException(
+                'nabz_checkout_registration_required',
+                'برای ادامهٔ پرداخت، ابتدا ایمیل و رمز عبور حساب جدید را تکمیل کنید.',
+                400
+            );
         }
 
         $order->set_customer_id( $this->resolved_user_id );
@@ -973,60 +970,6 @@ class CheckoutOtp {
 
         $user = get_user_by( 'login', 'u_' . preg_replace( '/[^0-9]/', '', $mobile ) );
         return $user ?: null;
-    }
-
-    private function create_user( string $mobile, ?array $profile_values = null ): ?int {
-        $profile = ProfileFields::validate( $profile_values ?? $this->request_profile_values(), ProfileFields::optional() );
-        if ( is_wp_error( $profile ) ) {
-            Logger::warn( 'checkout_otp_create_user', 'اطلاعات اختیاری حساب نامعتبر است — ساخت کاربر لغو شد', [
-                'mobile_hash' => $this->security_fingerprint( $mobile ),
-                'wp_error'    => $profile->get_error_message(),
-                'error_key'   => $profile->get_error_code(),
-            ] );
-            return null;
-        }
-
-        $first = $profile['first_name'] ?? '';
-        $last  = $profile['last_name'] ?? '';
-        $email = $profile['email'] ?? '';
-        $placeholder_email = false;
-        if ( $email === '' ) {
-            $digits = preg_replace( '/[^0-9]/', '', $mobile );
-            $host   = (string) wp_parse_url( home_url(), PHP_URL_HOST );
-            $email  = $digits . '@' . ( $host ?: 'example.test' );
-            $placeholder_email = true;
-        }
-
-        $username = 'u_' . preg_replace( '/[^0-9]/', '', $mobile );
-        if ( username_exists( $username ) ) {
-            $username .= '_' . wp_generate_password( 4, false, false );
-        }
-        $uid = wp_insert_user( [
-            'user_login'   => $username,
-            'user_pass'    => wp_generate_password( 24, true, true ),
-            'user_email'   => $email,
-            'first_name'   => $first,
-            'last_name'    => $last,
-            'display_name' => trim( $first . ' ' . $last ) ?: $username,
-            'role'         => 'customer',
-        ] );
-
-        if ( is_wp_error( $uid ) ) {
-            Logger::error( 'checkout_otp_create_user', 'wp_insert_user خطا برگرداند', [
-                'mobile_hash' => $this->security_fingerprint( $mobile ),
-                'wp_error'    => $uid->get_error_message(),
-            ] );
-            return null;
-        }
-
-        update_user_meta( (int) $uid, 'billing_phone', $mobile );
-        update_user_meta( (int) $uid, 'billing_first_name', $first );
-        update_user_meta( (int) $uid, 'billing_last_name', $last );
-        update_user_meta( (int) $uid, 'billing_email', $email );
-        if ( $placeholder_email ) {
-            ProfileFields::mark_placeholder_email( (int) $uid );
-        }
-        return (int) $uid;
     }
 
     private function request_profile_values(): array {

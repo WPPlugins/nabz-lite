@@ -108,6 +108,7 @@ class SmsLoginPage {
         $reg_fields = isset( $_POST['sms_login_register_fields'] ) && is_array( $_POST['sms_login_register_fields'] )
             ? array_values( array_intersect( $allowed_fields, array_map( 'sanitize_key', wp_unslash( $_POST['sms_login_register_fields'] ) ) ) )
             : [];
+        $reg_fields = array_values( array_unique( array_merge( $reg_fields, [ 'email' ] ) ) );
         $custom_fields = isset( $_POST['sms_login_custom_fields'] ) && is_array( $_POST['sms_login_custom_fields'] )
             ? CustomRegistrationFields::sanitize_definitions( (array) wp_unslash( $_POST['sms_login_custom_fields'] ) )
             : [];

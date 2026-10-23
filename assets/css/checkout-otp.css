@@ -32,6 +32,9 @@
     z-index: 1;
     width: 100%;
     max-width: 400px;
+    max-height: calc(100dvh - 40px);
+    overflow-y: auto;
+    box-sizing: border-box;
     background: #fff;
     border-radius: 18px;
     padding: 30px 26px 26px;

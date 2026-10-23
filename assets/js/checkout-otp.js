@@ -352,6 +352,17 @@
                     return;
                 }
                 state.token = res.data.token;
+                if (res.data.registration) {
+                    showStep('register');
+                    var registrationForm = modal.querySelector('[data-cotp-step="register"] .ssl-form');
+                    if (!registrationForm) {
+                        setStatus('otp', 'فرم ثبت‌نام در دسترس نیست؛ صفحه را دوباره باز کنید.');
+                        showStep('otp');
+                        return;
+                    }
+                    registrationForm.dispatchEvent(new CustomEvent('nabz:complete-registration', { detail: res.data.registration }));
+                    return;
+                }
                 finish();
             })
             .catch(function () { setStatus('otp', CFG.i18n.network); })
@@ -502,6 +513,11 @@
         modal = document.querySelector('.nbz-cotp');
         if (!modal) return;
         bindDigits();
+        modal.addEventListener('nabz:login-success', function (event) {
+            if (!event.target.closest('[data-cotp-step="register"]')) return;
+            event.preventDefault();
+            finish();
+        });
 
         modal.addEventListener('click', function (e) {
             if (e.target.closest('[data-cotp-close]')) { closeModal(); return; }

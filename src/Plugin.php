@@ -160,6 +160,7 @@ class Plugin {
             ( new Menu( $this->container ) )->register();
             ( new \Nabz\Admin\Onboarding() )->register();
             ( new UserProfile() )->register();
+            ( new \Nabz\Auth\CustomRegistrationProfile() )->register();
         }
 
         // Central Nabz account authentication is available in Lite as well as

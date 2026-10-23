@@ -164,12 +164,31 @@ class Menu {
         add_submenu_page(
             'nabz',
             'پیام‌رسان‌ها',
-            PremiumPreview::menu_title( 'پیام‌رسان‌ها', Features::MESSENGERS ),
+            'پیام‌رسان‌ها',
             $cap,
             'nabz-messengers',
-            AccountGate::page( 'پیام‌رسان‌ها', 'chat', static function () use ( $messengers ): void {
-                PremiumPreview::render_page( Features::MESSENGERS, $messengers ? [ $messengers, 'render' ] : null );
-            }, false )
+            static function () use ( $messengers ): void {
+                if ( ! current_user_can( 'manage_options' ) ) {
+                    return;
+                }
+                $authenticated = \Nabz\Auth\BusinessAccount::is_authenticated();
+                if ( $authenticated && $messengers && Features::available( Features::MESSENGERS ) ) {
+                    $messengers->render();
+                    return;
+                }
+                // The same SMS card remains free outside the paid messenger surface.
+                echo '<div class="wrap"><hr class="wp-header-end"><div class="nabz-wrap">';
+                echo '<div class="ss-header"><div><h1 class="ss-header__title">پیام‌رسان‌ها</h1>';
+                echo '<p class="ss-header__subtitle">پنل پیامکی و حساب‌های پیام‌رسان فروشگاه را از اینجا مدیریت کنید.</p></div></div>';
+                \Nabz\Admin\Views\SmsChannelView::render();
+                if ( ! $authenticated ) {
+                    AccountGate::render( true );
+                }
+                echo '</div></div>';
+                if ( $authenticated ) {
+                    PremiumPreview::render_page( Features::MESSENGERS, $messengers ? [ $messengers, 'render' ] : null );
+                }
+            }
         );
         add_submenu_page(
             'nabz',

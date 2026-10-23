@@ -5956,3 +5956,13 @@ body.nbz-account-logout-modal-open { overflow: hidden; }
 .nabz-gateway-fields input { width:100%; max-width:100%; }
 .nabz-gateway-pattern { padding:10px 0; border-top:1px solid var(--ss-border,#dce5df); }
 .nabz-gateway-copy { line-height:1.9; padding:12px; background:#f4f8f5; border-radius:8px; overflow-wrap:anywhere; }
+
+/* Provider settings live inside the shared SMS channel, including in Lite. */
+.nabz-wrap .nbz-msgr-account.nbz-msgr-account--sms { grid-column: 1 / -1; }
+.nabz-wrap .nabz-sms-provider { display:flex; justify-content:space-between; gap:12px; color:var(--ss-text-3); font-size:12px; }
+.nabz-wrap .nabz-sms-settings { border-block-start:1px solid var(--ss-border); padding-block-start:16px; min-width:0; }
+.nabz-wrap .nabz-sms-settings > summary { cursor:pointer; font-size:13px; font-weight:700; padding-block:4px; }
+.nabz-wrap .nabz-sms-settings[open] > summary { margin-block-end:16px; }
+.nabz-wrap .nabz-sms-settings .nabz-gateway-form { text-align:start; }
+.nabz-wrap .nabz-gateway-form__actions { display:flex; justify-content:flex-end; margin-block-start:20px; }
+.nabz-wrap .nbz-msgr-account--sms .nbz-msgr-account__head { flex-wrap:wrap; }

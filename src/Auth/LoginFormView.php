@@ -10,7 +10,9 @@ final class LoginFormView {
     public static function labels(): array {
         return [
             'title'         => Options::get( 'sms_login_brand_title', '' ) ?: get_bloginfo( 'name' ),
-            'subtitle'      => Options::get( 'sms_login_brand_subtitle', '' ) ?: 'برای ورود یا ثبت‌نام شماره موبایل خود را وارد کنید',
+            'subtitle'      => Options::get( 'sms_login_brand_subtitle', '' ) ?: 'ورود با کد پیامکی یا ایمیل و رمز عبور؛ ثبت‌نام با تأیید موبایل',
+            'identifier'    => 'ایمیل یا شماره موبایل',
+            'identifier_ph' => 'name@example.com یا 09xxxxxxxxx',
             'mobile'        => 'شماره موبایل',
             'mobile_ph'     => '09xxxxxxxxx',
             'password'      => 'رمز عبور',
@@ -25,7 +27,7 @@ final class LoginFormView {
             'switch_otp'    => 'ورود با کد یکبارمصرف',
             'switch_pwd'    => 'ورود با رمز عبور',
             'resend'        => 'ارسال مجدد کد',
-            'register_hint' => 'در صورت تمایل اطلاعات تکمیلی حساب را وارد کنید',
+            'register_hint' => 'شماره موبایل شما تأیید شد. ایمیل و رمز عبور را برای ساخت حساب وارد کنید.',
             'profile_hint'  => 'در صورت تمایل اطلاعات ثبت‌نشده حساب را وارد کنید',
             'first_name'    => 'نام',
             'last_name'     => 'نام خانوادگی',
@@ -38,7 +40,7 @@ final class LoginFormView {
             'success'       => 'با موفقیت وارد شدید…',
             'sent'          => 'کد تأیید برای شما پیامک شد.',
             'invalid_otp'   => 'کد تأیید نامعتبر یا منقضی است.',
-            'invalid_pwd'   => 'شماره موبایل یا رمز عبور صحیح نیست.',
+            'invalid_pwd'   => 'ایمیل، شماره موبایل یا رمز عبور صحیح نیست.',
             'invalid_mobile'=> 'شماره موبایل وارد شده معتبر نیست.',
             'disabled'      => 'سرویس ورود پیامکی غیرفعال است.',
             'tab_login'     => 'ورود',
@@ -62,8 +64,9 @@ final class LoginFormView {
     }
 
     public static function render( string $logo, array $labels, string $method, array $render_fields, array $field_meta, bool $preview = false ): void {
-        $needs_password = in_array( $method, [ 'password', 'both' ], true );
+        $needs_password = true;
         $register_open = true;
+        $form_id = wp_unique_id( 'nabz-auth-' );
         ?>
         <div class="nabz-auth" data-method="<?php echo esc_attr( $method ); ?>" data-smart="1" data-needs-password="<?php echo $needs_password ? '1' : '0'; ?>">
             <div class="ssl-brand">
@@ -82,22 +85,23 @@ final class LoginFormView {
 
                 <!-- مرحله ۱: شماره موبایل (و رمز عبور در حالت password/both) -->
                 <div class="ssl-stage" data-stage="mobile">
-                    <?php if ( $method === 'both' ) : ?>
-                    <div class="ssl-tabs" role="tablist">
-                        <button type="button" class="ssl-tab is-active" data-tab="otp"<?php echo $preview ? ' data-nbz-demo-tab="otp"' : ''; ?>><?php echo esc_html( $labels['login_otp'] ); ?></button>
-                        <button type="button" class="ssl-tab" data-tab="password"<?php echo $preview ? ' data-nbz-demo-tab="password"' : ''; ?>><?php echo esc_html( $labels['login_pwd'] ); ?></button>
+                    <?php if ( $method !== 'otp' ) : ?>
+                    <div class="ssl-tabs" role="group" aria-label="روش ورود یا ثبت‌نام">
+                        <button type="button" class="ssl-tab<?php echo $method !== 'password' ? ' is-active' : ''; ?>" data-tab="otp" aria-pressed="<?php echo $method !== 'password' ? 'true' : 'false'; ?>"<?php echo $preview ? ' data-nbz-demo-tab="otp"' : ''; ?>><?php echo esc_html( $method === 'password' ? $labels['tab_register'] : $labels['login_otp'] ); ?></button>
+                        <button type="button" class="ssl-tab<?php echo $method === 'password' ? ' is-active' : ''; ?>" data-tab="password" aria-pressed="<?php echo $method === 'password' ? 'true' : 'false'; ?>"<?php echo $preview ? ' data-nbz-demo-tab="password"' : ''; ?>><?php echo esc_html( $labels['login_pwd'] ); ?></button>
                     </div>
                     <?php endif; ?>
 
                     <div class="ssl-field">
-                        <label class="ssl-field__label"><?php echo esc_html( $labels['mobile'] ); ?></label>
-                        <input class="ssl-input" type="tel" name="mobile" inputmode="numeric" autocomplete="tel" dir="ltr" placeholder="<?php echo esc_attr( $labels['mobile_ph'] ); ?>">
+                        <label class="ssl-field__label" for="<?php echo esc_attr( $form_id . '-mobile' ); ?>" data-identity-label><?php echo esc_html( $method === 'password' ? $labels['identifier'] : $labels['mobile'] ); ?></label>
+                        <input class="ssl-input" id="<?php echo esc_attr( $form_id . '-mobile' ); ?>" type="<?php echo $method === 'password' ? 'text' : 'tel'; ?>" name="mobile" inputmode="<?php echo $method === 'password' ? 'text' : 'tel'; ?>" autocomplete="<?php echo $method === 'password' ? 'username' : 'tel'; ?>" dir="ltr" placeholder="<?php echo esc_attr( $method === 'password' ? $labels['identifier_ph'] : $labels['mobile_ph'] ); ?>" required>
                     </div>
 
                     <?php if ( $method !== 'otp' ) : ?>
                     <div class="ssl-field ssl-field--password"<?php echo $method === 'password' ? '' : ' hidden'; ?>>
-                        <label class="ssl-field__label"><?php echo esc_html( $labels['password'] ); ?></label>
-                        <input class="ssl-input" type="password" name="password" autocomplete="current-password" placeholder="<?php echo esc_attr( $labels['password_ph'] ); ?>">
+                        <label class="ssl-field__label" for="<?php echo esc_attr( $form_id . '-password' ); ?>"><?php echo esc_html( $labels['password'] ); ?></label>
+                        <input class="ssl-input" id="<?php echo esc_attr( $form_id . '-password' ); ?>" type="password" name="password" autocomplete="current-password" placeholder="<?php echo esc_attr( $labels['password_ph'] ); ?>">
+                        <a class="ssl-link" href="<?php echo esc_url( wp_lostpassword_url() ); ?>">رمز عبور را فراموش کرده‌اید؟</a>
                     </div>
                     <?php endif; ?>
 
@@ -108,7 +112,6 @@ final class LoginFormView {
                     <p class="ssl-status" aria-live="polite"></p>
                 </div>
 
-                <?php if ( $method !== 'password' ) : ?>
                 <!-- مرحله ۲: کد تأیید -->
                 <div class="ssl-stage" data-stage="otp" hidden>
                     <p class="ssl-help" data-otp-hint></p>
@@ -132,7 +135,6 @@ final class LoginFormView {
                     <button type="button" class="ssl-link ssl-link--change" data-action="change-mobile"><?php echo esc_html( $labels['change_mobile'] ); ?></button>
                     <p class="ssl-status" aria-live="polite"></p>
                 </div>
-                <?php endif; ?>
 
                 <?php if ( $register_open ) : ?>
                 <!-- مرحله ۳: تکمیل اطلاعات کاربر جدید یا فیلدهای خالی کاربر موجود -->
@@ -143,24 +145,24 @@ final class LoginFormView {
                         $m = $field_meta[ $rf ];
                     ?>
                         <div class="ssl-field" data-profile-field="<?php echo esc_attr( $rf ); ?>">
-                            <label class="ssl-field__label"><?php echo esc_html( $m['label'] ); ?><?php if ( ! empty( $m['required'] ) ) : ?> <span class="ssl-field__required" aria-hidden="true">*</span><span class="screen-reader-text"> (الزامی)</span><?php endif; ?></label>
+                            <label class="ssl-field__label" for="<?php echo esc_attr( $form_id . '-reg-' . $rf ); ?>"><?php echo esc_html( $m['label'] ); ?><?php if ( ! empty( $m['required'] ) ) : ?> <span class="ssl-field__required" aria-hidden="true">*</span><span class="screen-reader-text"> (الزامی)</span><?php endif; ?></label>
                             <?php if ( $m['type'] === 'select' ) : ?>
-                                <select class="ssl-input" name="reg_<?php echo esc_attr( $rf ); ?>"<?php echo ! empty( $m['required'] ) ? ' required aria-required="true"' : ''; ?>>
+                                <select class="ssl-input" id="<?php echo esc_attr( $form_id . '-reg-' . $rf ); ?>" name="reg_<?php echo esc_attr( $rf ); ?>"<?php echo ! empty( $m['required'] ) ? ' required aria-required="true"' : ''; ?>>
                                     <option value="">انتخاب کنید</option>
                                     <?php foreach ( (array) $m['options'] as $option ) : ?>
                                         <option value="<?php echo esc_attr( (string) $option ); ?>"><?php echo esc_html( (string) $option ); ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             <?php else : ?>
-                                <input class="ssl-input" type="<?php echo esc_attr( $m['type'] ); ?>" name="reg_<?php echo esc_attr( $rf ); ?>" autocomplete="<?php echo esc_attr( $m['autocomplete'] ); ?>"<?php echo ! empty( $m['required'] ) ? ' required aria-required="true"' : ''; ?>>
+                                <input class="ssl-input" id="<?php echo esc_attr( $form_id . '-reg-' . $rf ); ?>" type="<?php echo esc_attr( $m['type'] ); ?>" name="reg_<?php echo esc_attr( $rf ); ?>" autocomplete="<?php echo esc_attr( $m['autocomplete'] ); ?>"<?php echo ! empty( $m['required'] ) ? ' required aria-required="true"' : ''; ?>>
                             <?php endif; ?>
                         </div>
                     <?php endforeach; ?>
 
-                    <?php if ( $needs_password ) : // رمز عبور فقط وقتی روش احراز هویت آن را لازم دارد. ?>
+                    <?php if ( $needs_password ) : ?>
                         <div class="ssl-field ssl-field--reg-password" data-register-password>
-                            <label class="ssl-field__label"><?php echo esc_html( $labels['password'] ); ?></label>
-                            <input class="ssl-input" type="password" name="reg_password" autocomplete="new-password">
+                            <label class="ssl-field__label" for="<?php echo esc_attr( $form_id . '-reg-password' ); ?>"><?php echo esc_html( $labels['password'] ); ?> <span class="ssl-field__required" aria-hidden="true">*</span></label>
+                            <input class="ssl-input" id="<?php echo esc_attr( $form_id . '-reg-password' ); ?>" type="password" name="reg_password" autocomplete="new-password" minlength="8" required aria-required="true">
                             <div class="ssl-strength" hidden>
                                 <div class="ssl-strength__bar"><span class="ssl-strength__fill" style="width:0%"></span></div>
                                 <p class="ssl-strength__text"></p>

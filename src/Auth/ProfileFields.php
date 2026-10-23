@@ -50,7 +50,7 @@ final class ProfileFields {
             }
             if ( $field === 'email' ) {
                 $value = sanitize_email( $raw );
-                if ( $value === '' || ! is_email( $value ) ) {
+                if ( $value === '' || ! is_email( trim( $raw ) ) ) {
                     return new \WP_Error(
                         'invalid_email',
                         'ایمیل وارد شده معتبر نیست.',
@@ -137,7 +137,7 @@ final class ProfileFields {
         update_user_meta( $user_id, '_nabz_email_placeholder', '1' );
     }
 
-    private static function email_is_missing( \WP_User $user ): bool {
+    public static function email_is_missing( \WP_User $user ): bool {
         $email = sanitize_email( (string) $user->user_email );
         if ( $email === '' || ! is_email( $email ) ) {
             return true;
@@ -146,7 +146,8 @@ final class ProfileFields {
             return true;
         }
 
-        // Legacy Nabz accounts used {phone}@site-host or {username}@site-host.
+        // Recognize legacy phone-derived placeholders without rejecting real
+        // store-domain addresses whose local part happens to match the username.
         $parts = explode( '@', strtolower( $email ), 2 );
         $host  = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
         if ( count( $parts ) !== 2 || ! in_array( $parts[1], array_filter( [ $host, 'example.test' ] ), true ) ) {
@@ -156,7 +157,6 @@ final class ProfileFields {
         $phone  = (string) get_user_meta( $user->ID, 'billing_phone', true );
         $digits = preg_replace( '/[^0-9]/', '', $phone );
         $locals = array_filter( [
-            strtolower( (string) $user->user_login ),
             $digits,
             $digits !== '' ? 'u_' . $digits : '',
         ] );

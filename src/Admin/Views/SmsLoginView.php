@@ -235,7 +235,7 @@ class SmsLoginView {
                                 روش احراز هویت
                                 <?php echo wp_kses( \Nabz\Support\HelpLink::get( 'otp-login', 'روش احراز هویت' ), \Nabz\Support\HelpLink::allowed_html() ); ?>
                             </h2>
-                            <p class="ss-card__desc">انتخاب کنید کاربران چطور وارد شوند: کد یکبارمصرف، رمز عبور یا هر دو.</p>
+                            <p class="ss-card__desc">روش ورود را انتخاب کنید. ثبت‌نام جدید در همهٔ حالت‌ها به تأیید موبایل، ایمیل و تعیین رمز نیاز دارد.</p>
                         </div>
                     </div>
                     <div class="ss-card__body">
@@ -250,13 +250,13 @@ class SmsLoginView {
                                 <input type="radio" name="sms_login_auth_method" value="password" <?php checked( $method, 'password' ); ?> class="ss-pick__choice">
                                 <button type="button" class="ss-pick__preview" data-ss-preview="auth-password" title="پیش‌نمایش" aria-label="پیش‌نمایش"><svg class="ss-icon-eye" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
                                 <strong>فقط رمز عبور</strong>
-                                <p class="description" style="margin:6px 0 0">کاربر با شماره موبایل و رمز عبور وارد می‌شود.</p>
+                                <p class="description" style="margin:6px 0 0">ورود با ایمیل یا شماره موبایل و رمز عبور؛ ثبت‌نام با تأیید پیامکی موبایل.</p>
                             </label>
                             <label class="ss-card ss-pick" style="margin:0; padding:16px; cursor:pointer; <?php echo $method === 'both' ? 'border-color:#0a0a0a;' : ''; ?>">
                                 <input type="radio" name="sms_login_auth_method" value="both" <?php checked( $method, 'both' ); ?> class="ss-pick__choice">
                                 <button type="button" class="ss-pick__preview" data-ss-preview="auth-both" title="پیش‌نمایش" aria-label="پیش‌نمایش"><svg class="ss-icon-eye" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>
                                 <strong>هر دو روش (پیشنهادی)</strong>
-                                <p class="description" style="margin:6px 0 0">کاربر می‌تواند بین کد پیامکی و رمز عبور انتخاب کند.</p>
+                                <p class="description" style="margin:6px 0 0">ورود با کد پیامکی یا ایمیل/موبایل و رمز عبور.</p>
                             </label>
                         </div>
                     </div>
@@ -311,7 +311,7 @@ class SmsLoginView {
                                 فیلدهای ثبت‌نام
                                 <?php echo wp_kses( \Nabz\Support\HelpLink::get( 'otp-login', 'فیلدهای ثبت‌نام' ), \Nabz\Support\HelpLink::allowed_html() ); ?>
                             </h2>
-                            <p class="ss-card__desc">فقط شماره موبایل برای ورود و ثبت‌نام الزامی است. نام، نام خانوادگی و ایمیل اختیاری‌اند.</p>
+                            <p class="ss-card__desc">موبایل، تأیید پیامکی، ایمیل و رمز عبور برای حساب جدید الزامی‌اند. نام و نام خانوادگی اختیاری‌اند.</p>
                         </div>
                     </div>
                     <div class="ss-card__body">
@@ -324,8 +324,8 @@ class SmsLoginView {
                                         <code style="margin-top:4px; display:inline-block"><?php echo esc_html( $key ); ?></code>
                                     </div>
                                     <span class="ss-switch">
-                                        <input type="checkbox" name="sms_login_register_fields[]" value="<?php echo esc_attr( $key ); ?>" data-switch-label-on="فعال" data-switch-label-off="غیرفعال" <?php checked( in_array( $key, $reg_flds, true ) ); ?>>
-                                        <span class="ss-switch__label" aria-live="polite"><?php echo in_array( $key, $reg_flds, true ) ? 'فعال' : 'غیرفعال'; ?></span>
+                                        <input type="checkbox" name="sms_login_register_fields[]" value="<?php echo esc_attr( $key ); ?>" data-switch-label-on="فعال" data-switch-label-off="غیرفعال" <?php checked( $key === 'email' || in_array( $key, $reg_flds, true ) ); ?> <?php disabled( $key === 'email' ); ?>>
+                                        <span class="ss-switch__label" aria-live="polite"><?php echo $key === 'email' ? 'الزامی' : ( in_array( $key, $reg_flds, true ) ? 'فعال' : 'غیرفعال' ); ?></span>
                                     </span>
                                 </label>
                             <?php endforeach; ?>
@@ -334,7 +334,7 @@ class SmsLoginView {
                                 <strong>سفارشی</strong>
                             </button>
                         </div>
-                        <p class="description" style="margin-top:14px">فیلدهای فعال هنگام ساخت حساب نمایش داده می‌شوند، اما کاربر می‌تواند آن‌ها را خالی بگذارد.</p>
+                        <p class="description" style="margin-top:14px">ایمیل همیشه نمایش داده می‌شود و الزامی است؛ نام و نام خانوادگی فعال‌شده می‌توانند خالی بمانند.</p>
 
                             <div class="nbz-custom-fields__saved" data-nbz-custom-fields-saved<?php echo $custom_flds ? '' : ' hidden'; ?>>
                                 <div class="nbz-custom-fields__saved-head">

@@ -16,25 +16,24 @@ final class SmsGatewayForm {
             $input = isset( $_POST['gateway'] ) && is_array( $_POST['gateway'] ) ? wp_unslash( $_POST['gateway'] ) : [];
             GatewaySettings::save( $input );
             $args = [ 'gateway_saved' => 1 ];
-        } catch ( \Throwable $e ) { $args = [ 'err' => $e->getMessage() ]; }
-        wp_safe_redirect( add_query_arg( $args, admin_url( 'admin.php?page=nabz' ) ) );
+        } catch ( \Throwable $e ) { $args = [ 'gateway_error' => $e->getMessage() ]; }
+        wp_safe_redirect( add_query_arg( $args, admin_url( 'admin.php?page=nabz-messengers#nabz-sms-channel' ) ) );
         exit;
     }
 
     public static function render(): void {
         $provider = GatewaySettings::provider();
         ?>
-        <section class="ss-card" aria-labelledby="nabz-sms-gateway-title">
-            <div class="ss-card__header"><div>
-                <h2 class="ss-card__title" id="nabz-sms-gateway-title">پنل ارسال پیامک</h2>
-                <p class="ss-card__desc">از سرویس نبض یا پنل پیامکی خودتان استفاده کنید. پنل شخصی به حساب یا شارژ کیف پول نبض نیاز ندارد؛ هزینهٔ پیامک از همان پنل کسر می‌شود.</p>
-            </div></div>
-            <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+        <p class="ss-field__hint">از سرویس نبض یا پنل پیامکی خودتان استفاده کنید. پنل شخصی به حساب یا شارژ کیف پول نبض نیاز ندارد؛ هزینهٔ پیامک از همان پنل کسر می‌شود.</p>
+            <form class="nabz-gateway-form" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
                 <?php wp_nonce_field( 'nabz_save_sms_gateway' ); ?>
                 <input type="hidden" name="action" value="nabz_save_sms_gateway">
-                <div class="ss-card__body">
+                <div class="nabz-gateway-form__fields">
                     <?php if ( isset( $_GET['gateway_saved'] ) ) : ?>
                         <p role="status">تنظیمات پنل پیامکی ذخیره شد.</p>
+                    <?php endif; ?>
+                    <?php if ( ! empty( $_GET['gateway_error'] ) ) : ?>
+                        <p role="alert"><?php echo esc_html( sanitize_text_field( wp_unslash( $_GET['gateway_error'] ) ) ); ?></p>
                     <?php endif; ?>
                     <p><label for="nabz-sms-provider"><strong>پنل فعال</strong></label></p>
                     <select id="nabz-sms-provider" class="ss-input" name="gateway[provider]">
@@ -87,9 +86,8 @@ final class SmsGatewayForm {
                         </details>
                     <?php endforeach; ?>
                 </div>
-                <div class="ss-card__footer"><button type="submit" class="button button-primary">ذخیرهٔ پنل پیامکی</button></div>
+                <div class="nabz-gateway-form__actions"><button type="submit" class="button button-primary">ذخیرهٔ پنل پیامکی</button></div>
             </form>
-        </section>
         <?php
     }
 }

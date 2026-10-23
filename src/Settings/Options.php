@@ -157,7 +157,7 @@ class Options {
             'account_last_error'       => '',
 
             // Auth method: 'otp' | 'password' | 'both'
-            'sms_login_auth_method'    => 'otp',
+            'sms_login_auth_method'    => 'both',
             // حالت نمایش فرم اصلی: 'popup' (مدال) | 'page' (صفحه اختصاصی).
             // شورت‌کد [nabz_login] و تریگر data-nabz-login در هر دو حالت همیشه فعال‌اند.
             'sms_login_display_mode'   => 'popup',
