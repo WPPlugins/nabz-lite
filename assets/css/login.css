@@ -176,6 +176,14 @@
 }
 .nabz-auth--inline { box-shadow: none; }
 
+/* Keep both login methods in the same footprint, without exposing the hidden
+   password controls to focus or assistive technology. Registration can grow. */
+body.nabz-login-body .nabz-auth .ssl-field.ssl-field--password[hidden] {
+    display: block !important;
+    visibility: hidden;
+    pointer-events: none;
+}
+
 /* ====== برندینگ (لوگو + عنوان) ====== */
 .nabz-auth .ssl-brand {
     text-align: center;
@@ -438,7 +446,9 @@ body.nabz-login-body {
     min-height: 100vh;
 }
 .ssl-page {
+    box-sizing: border-box;
     min-height: 100vh;
+    min-height: 100svh;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -447,9 +457,27 @@ body.nabz-login-body {
     background-position: center;
 }
 .ssl-page__inner {
+    box-sizing: border-box;
     width: 100%;
-    max-width: 460px;
+    max-width: 520px;
     display: flex;
+}
+.ssl-page__form {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+}
+body.nabz-layout-card .ssl-page__form > .nabz-auth,
+body.nabz-layout-minimal .ssl-page__form > .nabz-auth {
+    max-width: 100%;
+    padding: 40px;
+}
+@media (max-width: 540px) {
+    .ssl-page { padding: 20px 16px; }
+    body.nabz-layout-card .ssl-page__form > .nabz-auth,
+    body.nabz-layout-minimal .ssl-page__form > .nabz-auth {
+        padding: 28px 24px;
+    }
 }
 body.nabz-layout-split .ssl-page {
     background: none;

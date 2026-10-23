@@ -1404,6 +1404,7 @@ class SmsLogin {
             return null;
         }
         update_user_meta( $uid, 'billing_phone', $mobile );
+        update_user_meta( $uid, 'phone', $mobile );
         update_user_meta( $uid, 'billing_first_name', $data['first_name'] ?? '' );
         update_user_meta( $uid, 'billing_last_name', $data['last_name'] ?? '' );
         update_user_meta( $uid, 'billing_email', $email );

@@ -179,6 +179,7 @@ class Plugin {
         ( new OrderEvents( $this->container ) )->register();
         ( new CustomerEvents( $this->container ) )->register();
         ( new SmsLogin( $this->container ) )->register();
+        ( new \Nabz\Auth\LegacyPhoneMigration() )->register();
         ( new CheckoutOtp( $this->container ) )->register();
         ( new CartLinkController() )->register();
         ( new CartEvents( $this->container ) )->register();
