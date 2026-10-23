@@ -235,6 +235,8 @@
                 var passwordMode = sampleTab.getAttribute('data-nbz-demo-tab') === 'password';
                 $$('.ssl-tab', sampleForm).forEach(function (item) { item.classList.toggle('is-active', item === sampleTab); });
                 $('.ssl-field--password', sampleForm).hidden = !passwordMode;
+                var otpNote = $('.ssl-otp-note', sampleForm);
+                if (otpNote) otpNote.hidden = passwordMode;
                 $('.ssl-btn__label', sampleForm).textContent = passwordMode ? 'ادامه' : 'دریافت کد تأیید';
             }
             var close = e.target.closest('[data-ss-close]');

@@ -20,6 +20,7 @@ final class LoginFormView {
             'otp'           => 'کد تأیید',
             'otp_ph'        => 'کد ۶ رقمی ارسال‌شده',
             'send_otp'      => 'دریافت کد تأیید',
+            'otp_help'      => 'کد تأیید برای این شماره پیامک می‌شود. در مرحلهٔ بعد آن را وارد کنید.',
             'login_otp'     => 'ورود با کد پیامکی',
             'login_pwd'     => 'ورود با رمز عبور',
             'continue'      => 'ادامه',
@@ -98,10 +99,15 @@ final class LoginFormView {
                     </div>
 
                     <?php if ( $method !== 'otp' ) : ?>
-                    <div class="ssl-field ssl-field--password"<?php echo $method === 'password' ? '' : ' hidden'; ?>>
-                        <label class="ssl-field__label" for="<?php echo esc_attr( $form_id . '-password' ); ?>"><?php echo esc_html( $labels['password'] ); ?></label>
-                        <input class="ssl-input" id="<?php echo esc_attr( $form_id . '-password' ); ?>" type="password" name="password" autocomplete="current-password" placeholder="<?php echo esc_attr( $labels['password_ph'] ); ?>">
-                        <a class="ssl-link" href="<?php echo esc_url( wp_lostpassword_url() ); ?>">رمز عبور را فراموش کرده‌اید؟</a>
+                    <div class="ssl-mode-details">
+                        <div class="ssl-field ssl-field--password"<?php echo $method === 'password' ? '' : ' hidden'; ?>>
+                            <div class="ssl-field__heading">
+                                <label class="ssl-field__label" for="<?php echo esc_attr( $form_id . '-password' ); ?>"><?php echo esc_html( $labels['password'] ); ?></label>
+                                <a class="ssl-link" href="<?php echo esc_url( wp_lostpassword_url() ); ?>">فراموشی رمز عبور</a>
+                            </div>
+                            <input class="ssl-input" id="<?php echo esc_attr( $form_id . '-password' ); ?>" type="password" name="password" autocomplete="current-password" placeholder="<?php echo esc_attr( $labels['password_ph'] ); ?>">
+                        </div>
+                        <p class="ssl-help ssl-otp-note"<?php echo $method === 'password' ? ' hidden' : ''; ?>><?php echo esc_html( $labels['otp_help'] ); ?></p>
                     </div>
                     <?php endif; ?>
 
@@ -161,7 +167,7 @@ final class LoginFormView {
 
                     <?php if ( $needs_password ) : ?>
                         <div class="ssl-field ssl-field--reg-password" data-register-password>
-                            <label class="ssl-field__label" for="<?php echo esc_attr( $form_id . '-reg-password' ); ?>"><?php echo esc_html( $labels['password'] ); ?> <span class="ssl-field__required" aria-hidden="true">*</span></label>
+                            <label class="ssl-field__label" for="<?php echo esc_attr( $form_id . '-reg-password' ); ?>"><?php echo esc_html( $labels['password'] ); ?> <span class="ssl-field__required" aria-hidden="true">*</span><span class="screen-reader-text"> (الزامی)</span></label>
                             <input class="ssl-input" id="<?php echo esc_attr( $form_id . '-reg-password' ); ?>" type="password" name="reg_password" autocomplete="new-password" minlength="8" required aria-required="true">
                             <div class="ssl-strength" hidden>
                                 <div class="ssl-strength__bar"><span class="ssl-strength__fill" style="width:0%"></span></div>

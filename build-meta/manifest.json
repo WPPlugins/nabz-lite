@@ -1,9 +1,9 @@
 {
     "schema": 1,
     "product": "nabz",
-    "version": "1.5.22",
+    "version": "1.5.23",
     "flavor": "source",
-    "source_date_epoch": 1792757705,
+    "source_date_epoch": 1792759643,
     "requires": {
         "php": ">=7.4",
         "wordpress": ">=6.0",
@@ -13,8 +13,8 @@
     },
     "files": {
         "CHANGELOG.md": {
-            "sha256": "648e4a347d44ded2f0920bb4aa667d5f56ecbc78b59e4222400614e750536536",
-            "bytes": 52241
+            "sha256": "79d14b652d004d67799df201c58cbea70ff69f130e2b5e191c7885276c2f045f",
+            "bytes": 52774
         },
         "LICENSE": {
             "sha256": "1e9737f10797d8d4f6ab9e98d22418deb88a8f00188fdb0fcc1bcf431563db24",
@@ -49,8 +49,8 @@
             "bytes": 826
         },
         "assets/css/login.css": {
-            "sha256": "fe573c8fd75098b35cb016c6625dd6436ab55c7977a7e3da4d552a4a81c2798e",
-            "bytes": 24549
+            "sha256": "13108a6397305f67ba6ee0f326dcaf148e94255f575314e1b18b778e306a4ffd",
+            "bytes": 25389
         },
         "assets/css/messengers.css": {
             "sha256": "6d606c42d7c00622f13e2ecfeb143e67a1699c695b3a0e35d3c6c70a2432bfd1",
@@ -221,12 +221,12 @@
             "bytes": 1075
         },
         "assets/js/login-settings-preview.js": {
-            "sha256": "ea2403dbb061b385ef2eb00505c44a9f3f26e89f2eccbf93940fbfe2846a626c",
-            "bytes": 14479
+            "sha256": "43f8d72d30dee39bb1c1684872ebdf41526971e7611f17efb4eb9611096a2b41",
+            "bytes": 14601
         },
         "assets/js/login.js": {
-            "sha256": "2501f0e031c966ff80b4fef5be4a668e9ecdc472e4310a6ef50b066fc9ae0495",
-            "bytes": 32923
+            "sha256": "0d52b9c5f2279fe5d01a3b65562e03ef01ce7b27c593c846db304adb1f6d2d94",
+            "bytes": 33052
         },
         "assets/js/onboarding.js": {
             "sha256": "963b69d22eedbbe691cb6732a0693e9b8f3c41489ce381cfca5788908db32cd1",
@@ -253,7 +253,7 @@
             "bytes": 8387
         },
         "build-meta/sbom.spdx.json": {
-            "sha256": "80790c074f5dad064cdfd6f0845d425b1a252a7a5f90a9a2fde7f906d8948699",
+            "sha256": "2da2df82add9644e422b97994735e13bc99598e34f5d57d5a59c01ab5f17bd22",
             "bytes": 2092
         },
         "composer.json": {
@@ -261,12 +261,12 @@
             "bytes": 283
         },
         "nabz.php": {
-            "sha256": "e0155c7d78f0a01f9e5ba9bc4270734d51ba2658888f3072fea2920228283b12",
+            "sha256": "e518f3b9d209a28ef02add6e58911fce4149e2e11ebe80b31f03f8ecc20a12c0",
             "bytes": 2921
         },
         "readme.txt": {
-            "sha256": "55befb08b528cd34d53c39f586ea14a250c8d398cb8d7cdf8c7cbd6f331a2675",
-            "bytes": 22603
+            "sha256": "fb07bc6665d28015030c0baddd93c026fae62146180117b8a03fc79cf4bc3828",
+            "bytes": 22939
         },
         "src/Admin/AccountGate.php": {
             "sha256": "25cc92d3e3dd2e3dda8c45f19c85edb52f52944c17c4af0414628171937f57c2",
@@ -429,8 +429,8 @@
             "bytes": 10644
         },
         "src/Auth/LoginFormView.php": {
-            "sha256": "b863196fd2b8b7d468b0abef07107dda8f45e65be616c5d4fa6c154ac34c4735",
-            "bytes": 13881
+            "sha256": "5924b48d6b22b1f8d646e9364fc0c8c07d09ab20bfa15678b2569d4cb94b11df",
+            "bytes": 14434
         },
         "src/Auth/ProfileFields.php": {
             "sha256": "12458ce46627bf167087c70278030bcb90006b9706fc0b7f785850de982b5c14",

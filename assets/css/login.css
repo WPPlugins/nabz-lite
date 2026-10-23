@@ -176,14 +176,6 @@
 }
 .nabz-auth--inline { box-shadow: none; }
 
-/* Keep both login methods in the same footprint, without exposing the hidden
-   password controls to focus or assistive technology. Registration can grow. */
-body.nabz-login-body .nabz-auth .ssl-field.ssl-field--password[hidden] {
-    display: block !important;
-    visibility: hidden;
-    pointer-events: none;
-}
-
 /* ====== برندینگ (لوگو + عنوان) ====== */
 .nabz-auth .ssl-brand {
     text-align: center;
@@ -276,8 +268,41 @@ body.nabz-login-body .nabz-auth .ssl-field.ssl-field--password[hidden] {
 }
 .nabz-auth .ssl-field__required {
     color: #dc2626;
-    font-weight: 800;
+    font-family: Arial, Helvetica, sans-serif;
+    font-weight: 700;
+    font-style: normal;
 }
+.nabz-auth .ssl-field__heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+.nabz-auth .ssl-field__heading .ssl-field__label { margin: 0; }
+.nabz-auth .ssl-field__heading .ssl-link {
+    margin: 0;
+    padding: 0;
+    font-size: 12px;
+}
+/* Overlay the method details so both tabs share a compact, content-sized row.
+   Hidden content reserves its size but stays inaccessible and unfocusable. */
+.nabz-auth .ssl-mode-details {
+    display: grid;
+    margin-bottom: 16px;
+}
+.nabz-auth .ssl-mode-details > * {
+    grid-area: 1 / 1;
+    margin: 0;
+    min-width: 0;
+    align-self: center;
+}
+.nabz-auth .ssl-mode-details > [hidden] {
+    display: block !important;
+    visibility: hidden;
+    pointer-events: none;
+}
+.nabz-auth .ssl-mode-details .ssl-otp-note { margin: 0; }
 .nabz-auth .screen-reader-text {
     position: absolute;
     width: 1px;
@@ -436,6 +461,10 @@ body.nabz-login-body .nabz-auth .ssl-field.ssl-field--password[hidden] {
 }
 .nabz-auth .ssl-status.is-error   { color: var(--ssl-danger); }
 .nabz-auth .ssl-status.is-success { color: var(--ssl-success); }
+.nabz-auth .ssl-status:empty {
+    margin: 0;
+    min-height: 0;
+}
 
 /* ============== صفحه‌ی کامل (template_redirect) ============== */
 body.nabz-login-body {
@@ -470,13 +499,19 @@ body.nabz-login-body {
 body.nabz-layout-card .ssl-page__form > .nabz-auth,
 body.nabz-layout-minimal .ssl-page__form > .nabz-auth {
     max-width: 100%;
-    padding: 40px;
+    padding: 28px 32px;
+}
+body.nabz-login-body .ssl-brand { margin-bottom: 20px; }
+body.nabz-login-body .ssl-brand__logo {
+    max-width: 64px;
+    max-height: 64px;
+    margin-bottom: 10px;
 }
 @media (max-width: 540px) {
     .ssl-page { padding: 20px 16px; }
     body.nabz-layout-card .ssl-page__form > .nabz-auth,
     body.nabz-layout-minimal .ssl-page__form > .nabz-auth {
-        padding: 28px 24px;
+        padding: 24px;
     }
 }
 body.nabz-layout-split .ssl-page {

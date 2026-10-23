@@ -289,6 +289,8 @@
                     if (activeMode === 'password') pwdField.removeAttribute('hidden');
                     else pwdField.setAttribute('hidden', '');
                 }
+                var otpNote = $(form, '.ssl-otp-note');
+                if (otpNote) otpNote.hidden = activeMode === 'password';
                 var identity = $(form, 'input[name=mobile]');
                 var identityLabel = $(form, '[data-identity-label]');
                 if (identity) {
