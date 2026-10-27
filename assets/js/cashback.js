@@ -445,7 +445,7 @@
     // state and form attributes, but replace only customer-visible text/ARIA.
     function maskWalletCouponCode() {
         var code = String(config.walletCouponCode || '');
-        var label = String(config.walletCouponLabel || 'اعتبار کش‌بک نبض');
+        var label = String(config.walletCouponLabel || 'اعتبار کش‌بک');
         if (!code || !document.body || !window.MutationObserver) return;
         var changing = false;
         var queued = false;

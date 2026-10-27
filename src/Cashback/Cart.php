@@ -58,7 +58,7 @@ final class Cart {
             return $data;
         }
 
-        $amount = max( 0.0, $this->service->from_irr( $this->service->balance_irr( $user_id ) ) );
+        $amount = max( 0.0, $this->service->from_irr( $this->service->spendable_balance_irr( $user_id ) ) );
         if ( $amount <= 0 ) {
             return $data;
         }
@@ -89,12 +89,12 @@ final class Cart {
         return $this->service->enabled()
             && $user_id > 0
             && $this->is_wallet_code( $code, $user_id )
-            && $this->service->balance_irr( $user_id ) > 0;
+            && $this->service->spendable_balance_irr( $user_id ) > 0;
     }
 
     public function coupon_label( string $label, $coupon ): string {
         if ( is_object( $coupon ) && method_exists( $coupon, 'get_code' ) && strpos( (string) $coupon->get_code(), 'nbz-cashback-' ) === 0 ) {
-            return __( 'اعتبار کش‌بک نبض', 'nabz-lite' );
+            return __( 'اعتبار کش‌بک', 'nabz-lite' );
         }
         return $label;
     }
@@ -103,7 +103,7 @@ final class Cart {
     public function order_coupon_label( string $name, $item ): string {
         if ( is_object( $item ) && is_a( $item, 'WC_Order_Item_Coupon' ) && method_exists( $item, 'get_code' ) ) {
             if ( strpos( (string) $item->get_code(), 'nbz-cashback-' ) === 0 ) {
-                return __( 'اعتبار کش‌بک نبض', 'nabz-lite' );
+                return __( 'اعتبار کش‌بک', 'nabz-lite' );
             }
         }
         return $name;
@@ -132,7 +132,7 @@ final class Cart {
         try {
             $should_use = $this->should_use_wallet()
                 && $this->service->enabled()
-                && $this->service->balance_irr( $user_id ) > 0;
+                && $this->service->spendable_balance_irr( $user_id ) > 0;
             if ( $should_use && ! $cart->has_discount( $code ) ) {
                 $cart->apply_coupon( $code );
             } elseif ( ! $should_use && $cart->has_discount( $code ) ) {
@@ -185,7 +185,7 @@ final class Cart {
 
             $should_use = $this->should_use_wallet()
                 && $this->service->enabled()
-                && $this->service->balance_irr( $user_id ) > 0;
+                && $this->service->spendable_balance_irr( $user_id ) > 0;
             if ( $should_use && method_exists( $cart, 'apply_coupon' ) ) {
                 $cart->apply_coupon( $code );
             }
@@ -241,13 +241,16 @@ final class Cart {
             WC()->cart->set_session();
         }
 
+        $using = $use && WC()->cart->has_discount( self::coupon_code( $user_id ) );
         wp_send_json_success( [
-            'using'      => $use && WC()->cart->has_discount( self::coupon_code( $user_id ) ),
+            'using'      => $using,
             'balance'    => $this->service->format_irr( $this->service->balance_irr( $user_id ) ),
             'earning'    => $this->service->format_irr( $this->service->estimate_cart_irr( WC()->cart ) ),
-            'message'    => $use
+            'message'    => $using
                 ? __( 'اعتبار کیف پول روی سبد خرید اعمال شد.', 'nabz-lite' )
-                : __( 'استفاده از اعتبار کیف پول برداشته شد.', 'nabz-lite' ),
+                : ( $use
+                    ? __( 'اعتبار قابل استفاده‌ای برای این سبد وجود ندارد؛ باقیمانده در کیف پول شما حفظ می‌شود.', 'nabz-lite' )
+                    : __( 'استفاده از اعتبار کیف پول برداشته شد.', 'nabz-lite' ) ),
         ] );
     }
 

@@ -78,18 +78,31 @@
     /* ====== Password strength ====== */
     function pwScore(pwd) {
         if (!pwd) return 0;
+        var length = typeof Array.from === 'function' ? Array.from(pwd).length : pwd.length;
         var s = 0;
-        if (pwd.length >= 8)  s++;
-        if (pwd.length >= 12) s++;
+        if (length >= 8)  s++;
+        if (length >= 12) s++;
         if (/[0-9]/.test(pwd) && /[A-Za-z؀-ۿ]/.test(pwd)) s++;
         if (/[^A-Za-z0-9؀-ۿ\s]/.test(pwd)) s++;
         return Math.min(s, 4);
+    }
+    function passwordStrengthEnabled(form) {
+        var root = form && form.closest ? form.closest('.nabz-auth') : null;
+        if (root && root.getAttribute('data-password-strength') === '0') return false;
+        return CFG.passwordStrengthEnabled !== false
+            && CFG.passwordStrengthEnabled !== 0
+            && CFG.passwordStrengthEnabled !== '0'
+            && CFG.passwordStrengthEnabled !== '';
     }
     function bindPasswordMeter(form, i18n) {
         var pwd = $(form, 'input[name=reg_password]');
         if (!pwd) return;
         var box = pwd.closest('.ssl-field') && pwd.closest('.ssl-field').querySelector('.ssl-strength');
         if (!box) return;
+        if (!passwordStrengthEnabled(form)) {
+            box.setAttribute('hidden', '');
+            return;
+        }
         var fill = box.querySelector('.ssl-strength__fill');
         var text = box.querySelector('.ssl-strength__text');
         var labels = [
@@ -182,6 +195,7 @@
         var otpDeadline = null;
         var expiryTimer = null;
         var otpMode = method === 'password' ? 'register' : 'smart';
+        var otpOrigin = 'mobile';
 
         function clearCode() {
             $$(form, '.ssl-otp-box').forEach(function (box) { box.value = ''; });
@@ -308,15 +322,47 @@
 
         /* کلیک‌های درون فرم: ویرایش شماره + ارسال مجدد کد */
         form.addEventListener('click', function (e) {
+            if (e.target.closest('[data-action="register-start"]')) {
+                if (requestPending) return;
+                var registrationMobile = $(form, 'input[name=registration_mobile]');
+                var loginIdentity = $(form, 'input[name=mobile]');
+                if (registrationMobile) {
+                    registrationMobile.readOnly = false;
+                    registrationMobile.value = loginIdentity && loginIdentity.value.indexOf('@') === -1
+                        ? toLatinDigits(loginIdentity.value.trim()) : '';
+                }
+                goStage('registration-start');
+                if (registrationMobile) try { registrationMobile.focus(); } catch (err) {}
+                return;
+            }
+            var forgot = e.target.closest('[data-action="forgot-password"]');
+            if (forgot) {
+                e.preventDefault();
+                if (requestPending) return;
+                var resetEmail = $(form, 'input[name=password_reset_email]');
+                var emailIdentity = $(form, 'input[name=mobile]');
+                if (resetEmail) resetEmail.value = emailIdentity && emailIdentity.value.indexOf('@') !== -1
+                    ? emailIdentity.value.trim() : '';
+                goStage('password-reset');
+                if (resetEmail) try { resetEmail.focus(); } catch (err) {}
+                return;
+            }
+            if (e.target.closest('[data-action="password-reset-back"], [data-action="registration-back"]')) {
+                if (requestPending) return;
+                goStage('mobile');
+                var identity = $(form, 'input[name=mobile]');
+                if (identity) try { identity.focus(); } catch (err) {}
+                return;
+            }
             if (e.target.closest('[data-action="change-mobile"]')) {
                 if (requestPending) return;
                 startExpiry(null);
                 clearCode();
-                goStage('mobile');
+                goStage(otpOrigin);
                 mobile = '';
                 challengeId = '';
                 registerToken = '';
-                var mInp = $(form, 'input[name=mobile]');
+                var mInp = $(form, otpOrigin === 'registration-start' ? 'input[name=registration_mobile]' : 'input[name=mobile]');
                 if (mInp) { mInp.readOnly = false; mInp.value = ''; }
                 try { if (mInp) mInp.focus(); } catch (err) {}
                 return;
@@ -340,16 +386,17 @@
 
         /* تبدیل اعداد فارسی در فیلد شماره موبایل */
         var mobileInp = $(form, 'input[name=mobile]');
-        if (mobileInp) {
-            mobileInp.addEventListener('input', function () {
-                var pos = mobileInp.selectionStart;
-                var converted = activeMode === 'password' && mobileInp.value.indexOf('@') !== -1 ? mobileInp.value : toLatinDigits(mobileInp.value);
-                if (converted !== mobileInp.value) {
-                    mobileInp.value = converted;
-                    try { mobileInp.setSelectionRange(pos, pos); } catch (e) {}
+        [mobileInp, $(form, 'input[name=registration_mobile]')].forEach(function (input) {
+            if (!input) return;
+            input.addEventListener('input', function () {
+                var pos = input.selectionStart;
+                var converted = input === mobileInp && activeMode === 'password' && input.value.indexOf('@') !== -1 ? input.value : toLatinDigits(input.value);
+                if (converted !== input.value) {
+                    input.value = converted;
+                    try { input.setSelectionRange(pos, pos); } catch (e) {}
                 }
             });
-        }
+        });
 
         /* متر قدرت رمز عبور */
         bindPasswordMeter(form, i18n);
@@ -364,20 +411,43 @@
             setBusy(true);
             setStatus(form, '');
 
-            var mInp    = $(form, 'input[name=mobile]');
+            var mInp    = $(form, stage === 'registration-start' ? 'input[name=registration_mobile]' : 'input[name=mobile]');
             var mobileVal = mInp ? mInp.value.trim() : '';
 
+            /* ── بازیابی رمز عبور با ایمیل ───────────────── */
+            if (stage === 'password-reset') {
+                var resetEmail = $(form, 'input[name=password_reset_email]');
+                var emailValue = resetEmail ? resetEmail.value.trim() : '';
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue)) {
+                    setBusy(false);
+                    setStatus(form, i18n.password_reset_invalid_email || 'ایمیل واردشده معتبر نیست.', 'error');
+                    if (resetEmail) try { resetEmail.focus(); } catch (err) {}
+                    return;
+                }
+                postForm('nabz_request_password_reset', { email: emailValue }).then(function (j) {
+                    setBusy(false);
+                    if (j && j.success) {
+                        setStatus(form, (j.data && j.data.msg) || i18n.password_reset_sent || 'لینک بازیابی ارسال شد.', 'success');
+                        toast((j.data && j.data.msg) || i18n.password_reset_sent || 'لینک بازیابی ارسال شد.', 'success');
+                    } else {
+                        setStatus(form, (j && j.data && j.data.msg) || 'ارسال ایمیل بازیابی ناموفق بود.', 'error');
+                    }
+                });
+                return;
+            }
+
             /* ── مرحله شماره ─────────────────────────── */
-            if (stage === 'mobile') {
+            if (stage === 'mobile' || stage === 'registration-start') {
                 if (!mobileVal) {
                     setBusy(false);
                     setStatus(form, i18n.invalid_mobile || 'شماره موبایل لازم است', 'error');
+                    if (mInp) try { mInp.focus(); } catch (err) {}
                     return;
                 }
                 mobile = mobileVal;
 
                 /* حالت رمز عبور */
-                if (activeMode === 'password') {
+                if (stage === 'mobile' && activeMode === 'password') {
                     var pwdInp = $(form, '.ssl-field--password input');
                     var pwd    = pwdInp ? pwdInp.value : '';
                     if (!pwd) {
@@ -403,6 +473,8 @@
                 }
 
                 /* حالت OTP */
+                otpOrigin = stage;
+                otpMode = stage === 'registration-start' || method === 'password' ? 'register' : 'smart';
                 postForm('nabz_request_otp', { mobile: mobile, mode: otpMode }).then(function (j) {
                     setBusy(false);
                     if (!j || !j.success) {
@@ -478,7 +550,7 @@
 
                 if (completionMode === 'register' && root.getAttribute('data-needs-password') === '1') {
                     var pwInp = $(form, 'input[name=reg_password]');
-                    if (!pwInp || pwInp.value.length < 8 || !/[0-9]/.test(pwInp.value) || !/[A-Za-z؀-ۿ]/.test(pwInp.value) || !/[^A-Za-z0-9؀-ۿ\s]/.test(pwInp.value)) {
+                    if (passwordStrengthEnabled(form) && pwInp && pwInp.value && pwScore(pwInp.value) < 2) {
                         setBusy(false);
                         setStatus(form, i18n.password_weak || 'رمز عبور ضعیف است', 'error');
                         try { pwInp.focus(); } catch (err) {}

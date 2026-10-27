@@ -272,19 +272,6 @@
     font-weight: 700;
     font-style: normal;
 }
-.nabz-auth .ssl-field__heading {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 8px;
-}
-.nabz-auth .ssl-field__heading .ssl-field__label { margin: 0; }
-.nabz-auth .ssl-field__heading .ssl-link {
-    margin: 0;
-    padding: 0;
-    font-size: 12px;
-}
 /* Overlay the method details so both tabs share a compact, content-sized row.
    Hidden content reserves its size but stays inaccessible and unfocusable. */
 .nabz-auth .ssl-mode-details {
@@ -444,7 +431,35 @@
     display: inline-block;
 }
 .nabz-auth .ssl-link:hover { color: var(--ssl-accent); }
+.nabz-auth .ssl-link:focus-visible {
+    outline: 2px solid var(--ssl-accent);
+    outline-offset: 3px;
+}
 .nabz-auth .ssl-link[hidden] { display: none !important; }
+.nabz-auth .ssl-link--forgot {
+    display: block;
+    width: fit-content;
+    margin: 6px 0 0;
+    padding: 4px 0;
+    font-size: 12px;
+    text-align: start;
+}
+.nabz-auth .ssl-account-prompt {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 12px 0 0;
+    color: var(--ssl-text-2);
+    font-size: 13px;
+}
+.nabz-auth .ssl-account-prompt .ssl-link {
+    margin: 0;
+    padding: 4px;
+    color: var(--ssl-text);
+    font-weight: 600;
+}
 .nabz-auth .ssl-link--change {
     text-align: center;
     width: 100%;

@@ -58,6 +58,21 @@ final class Service {
         return max( 0, (int) apply_filters( 'nabz_cashback_balance_irr', $balance, $user_id ) );
     }
 
+    /**
+     * Credit representable at the store's checkout precision, rounded down.
+     *
+     * A zero-decimal toman store cannot spend 854 rials as 85.4 tomans:
+     * WooCommerce can distribute that fractional coupon as 86 whole tomans.
+     * Leave the four-rial remainder in the ledger for a later purchase.
+     */
+    public function spendable_balance_irr( ?int $user_id = null ): int {
+        $balance = $this->balance_irr( $user_id );
+        $decimals = function_exists( 'wc_get_price_decimals' ) ? wc_get_price_decimals() : 2;
+        $precision = pow( 10, max( 0, min( 8, (int) $decimals ) ) );
+        $amount = floor( $this->from_irr( $balance ) * $precision + 0.00000001 ) / $precision;
+        return min( $balance, $this->to_irr( $amount ) );
+    }
+
     /** Signed wallet balance, useful for administrators diagnosing refund debt. */
     public function raw_balance_irr( ?int $user_id = null ): int {
         $user_id = $this->resolve_user_id( $user_id );

@@ -108,7 +108,6 @@ class SmsLoginPage {
         $reg_fields = isset( $_POST['sms_login_register_fields'] ) && is_array( $_POST['sms_login_register_fields'] )
             ? array_values( array_intersect( $allowed_fields, array_map( 'sanitize_key', wp_unslash( $_POST['sms_login_register_fields'] ) ) ) )
             : [];
-        $reg_fields = array_values( array_unique( array_merge( $reg_fields, [ 'email' ] ) ) );
         $custom_fields = isset( $_POST['sms_login_custom_fields'] ) && is_array( $_POST['sms_login_custom_fields'] )
             ? CustomRegistrationFields::sanitize_definitions( (array) wp_unslash( $_POST['sms_login_custom_fields'] ) )
             : [];
@@ -167,6 +166,7 @@ class SmsLoginPage {
         $update = [
             'sms_login_enabled'        => $sms_login_enabled,
             'sms_login_auto_register'  => true, // کاربر جدید همیشه ساخته می‌شود.
+            'sms_login_password_strength_enabled' => ! empty( $_POST['sms_login_password_strength_enabled'] ),
             'sms_login_unique_phone'   => ! empty( $_POST['sms_login_unique_phone'] ),
             'sms_login_auth_method'    => in_array( $method,  $allowed_methods,  true ) ? $method  : 'otp',
             'sms_login_display_mode'   => in_array( $display, $allowed_displays, true ) ? $display : 'popup',

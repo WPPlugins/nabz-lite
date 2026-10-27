@@ -143,6 +143,9 @@ class Options {
 
             'sms_login_enabled'        => true,
             'sms_login_auto_register'  => true,
+            // When enabled, an explicitly supplied registration password must
+            // reach at least the same "medium" score shown by the form meter.
+            'sms_login_password_strength_enabled' => true,
 
             // ── حساب مرکزی نبض و اتصال دامنه ──
             // The values below are used only by the admin-side Lite account
@@ -156,8 +159,9 @@ class Options {
             'account_last_sync'        => 0,
             'account_last_error'       => '',
 
-            // Auth method: 'otp' | 'password' | 'both'
-            'sms_login_auth_method'    => 'both',
+            // Auth method: 'otp' | 'password' | 'both'. OTP is the
+            // frictionless default; password login remains an explicit choice.
+            'sms_login_auth_method'    => 'otp',
             // حالت نمایش فرم اصلی: 'popup' (مدال) | 'page' (صفحه اختصاصی).
             // شورت‌کد [nabz_login] و تریگر data-nabz-login در هر دو حالت همیشه فعال‌اند.
             'sms_login_display_mode'   => 'popup',

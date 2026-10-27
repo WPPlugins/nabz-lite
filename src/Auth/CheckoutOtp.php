@@ -750,7 +750,7 @@ class CheckoutOtp {
                 'user_id'     => $user->ID,
             ] );
         } else {
-            wc_add_notice( 'برای ادامهٔ پرداخت، ابتدا ایمیل و رمز عبور حساب جدید را تکمیل کنید.', 'error' );
+            wc_add_notice( 'برای ادامهٔ پرداخت، ابتدا ثبت‌نام حساب جدید را تکمیل کنید.', 'error' );
             return;
         }
 
@@ -844,7 +844,7 @@ class CheckoutOtp {
         if ( ! $this->find_user( $mobile ) ) {
             throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException(
                 'nabz_checkout_registration_required',
-                'برای ادامهٔ پرداخت، ابتدا ایمیل و رمز عبور حساب جدید را تکمیل کنید.',
+                'برای ادامهٔ پرداخت، ابتدا ثبت‌نام حساب جدید را تکمیل کنید.',
                 400
             );
         }
@@ -879,7 +879,7 @@ class CheckoutOtp {
         } else {
             throw new \Automattic\WooCommerce\StoreApi\Exceptions\RouteException(
                 'nabz_checkout_registration_required',
-                'برای ادامهٔ پرداخت، ابتدا ایمیل و رمز عبور حساب جدید را تکمیل کنید.',
+                'برای ادامهٔ پرداخت، ابتدا ثبت‌نام حساب جدید را تکمیل کنید.',
                 400
             );
         }

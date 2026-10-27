@@ -39,6 +39,8 @@ class SmsLogin {
         add_action( 'wp_ajax_nabz_verify_otp',            [ $this, 'ajax_verify_otp' ] );
         add_action( 'wp_ajax_nopriv_nabz_pwd_login',      [ $this, 'ajax_password_login' ] );
         add_action( 'wp_ajax_nabz_pwd_login',             [ $this, 'ajax_password_login' ] );
+        add_action( 'wp_ajax_nopriv_nabz_request_password_reset', [ $this, 'ajax_request_password_reset' ] );
+        add_action( 'wp_ajax_nabz_request_password_reset',        [ $this, 'ajax_request_password_reset' ] );
         add_action( 'wp_ajax_nopriv_nabz_complete',       [ $this, 'ajax_complete_profile' ] );
         add_action( 'wp_ajax_nabz_complete',              [ $this, 'ajax_complete_profile' ] );
         add_action( 'wp_ajax_nopriv_nabz_lookup_mobile',  [ $this, 'ajax_lookup_mobile' ] );
@@ -75,6 +77,10 @@ class SmsLogin {
         // storefront logout implementations pointed at the home page.
         add_filter( 'woocommerce_logout_default_redirect_url', [ $this, 'logout_redirect_home' ] );
         add_filter( 'logout_redirect', [ $this, 'logout_redirect_home' ], 20, 3 );
+
+        // Keep the native WordPress reset page compatible with the same
+        // medium-strength password policy used by the custom registration form.
+        add_action( 'validate_password_reset', [ $this, 'validate_password_reset' ], 10, 2 );
     }
 
     /* ============================================================
@@ -200,6 +206,9 @@ class SmsLogin {
                 'register' => $this->registration_fields(),
             ],
             'registerOpen' => true,
+            // wp_localize_script stringifies false values; use 0/1 so the
+            // browser can reliably distinguish a disabled setting.
+            'passwordStrengthEnabled' => Options::get( 'sms_login_password_strength_enabled', true ) ? 1 : 0,
             'i18n'     => $this->labels(),
             'otpLen'   => 6,
             // Preserve the page where the login form was opened. The virtual
@@ -495,6 +504,7 @@ class SmsLogin {
                 'register' => $this->registration_fields(),
             ],
             'registerOpen' => true,
+            'passwordStrengthEnabled' => Options::get( 'sms_login_password_strength_enabled', true ) ? 1 : 0,
             'i18n'         => $labels,
             'redirect'     => home_url(),
             'display'      => $mode,
@@ -840,7 +850,7 @@ class SmsLogin {
         $field_meta = [
             'first_name' => [ 'label' => $labels['first_name'], 'type' => 'text',  'autocomplete' => 'given-name',  'required' => false ],
             'last_name'  => [ 'label' => $labels['last_name'],  'type' => 'text',  'autocomplete' => 'family-name', 'required' => false ],
-            'email'      => [ 'label' => $labels['email'],      'type' => 'email', 'autocomplete' => 'email',       'required' => true ],
+            'email'      => [ 'label' => $labels['email'],      'type' => 'email', 'autocomplete' => 'email',       'required' => false ],
         ];
         foreach ( CustomRegistrationFields::form_fields() as $id => $field ) {
             $field_meta[ $id ] = [
@@ -1044,13 +1054,12 @@ class SmsLogin {
             $this->send_profile_error( $clean );
         }
 
-        if ( empty( $clean['email'] ) ) {
-            wp_send_json_error( [ 'msg' => 'ایمیل خود را وارد کنید.', 'field' => 'reg_email', 'code' => 'email_required' ] );
-        }
         $clean['password'] = isset( $_POST['reg_password'] ) && is_string( $_POST['reg_password'] ) ? wp_unslash( $_POST['reg_password'] ) : '';
-        $err = $this->validate_password_strength( $clean['password'] );
-        if ( $err !== null ) {
-            wp_send_json_error( [ 'msg' => $err, 'field' => 'reg_password', 'code' => 'weak_password' ] );
+        if ( $clean['password'] !== '' && Options::get( 'sms_login_password_strength_enabled', true ) ) {
+            $err = $this->validate_password_strength( $clean['password'] );
+            if ( $err !== null ) {
+                wp_send_json_error( [ 'msg' => $err, 'field' => 'reg_password', 'code' => 'weak_password' ] );
+            }
         }
         $result = $this->create_verified_account( $mobile, $token, $clean, $custom_data );
         if ( is_wp_error( $result ) ) {
@@ -1068,7 +1077,10 @@ class SmsLogin {
     /** Serialize token consumption and uniqueness across simultaneous form submissions. */
     private function create_verified_account( string $mobile, string $token, array $clean, array $custom_data ) {
         global $wpdb;
-        $keys = [ 'phone:' . $mobile, 'email:' . strtolower( $clean['email'] ) ];
+        $keys = [ 'phone:' . $mobile ];
+        if ( ! empty( $clean['email'] ) ) {
+            $keys[] = 'email:' . strtolower( $clean['email'] );
+        }
         sort( $keys );
         $locks = [];
         try {
@@ -1085,7 +1097,7 @@ class SmsLogin {
             if ( $this->find_user( $mobile ) ) {
                 return new \WP_Error( 'already_registered', 'این شماره قبلاً ثبت‌نام شده است. وارد شوید.' );
             }
-            if ( email_exists( $clean['email'] ) ) {
+            if ( ! empty( $clean['email'] ) && email_exists( $clean['email'] ) ) {
                 return new \WP_Error( 'email_exists', 'این ایمیل قبلاً برای حساب دیگری ثبت شده است.', [ 'field' => 'email' ] );
             }
             $user = $this->create_user( $mobile, $clean );
@@ -1103,22 +1115,34 @@ class SmsLogin {
         }
     }
 
-    /**
-     * Validate password strength. Returns null if OK, otherwise a Persian error message.
-     * Rules: ≥ 8 chars, ≥ 1 letter (Latin or Persian), ≥ 1 digit, ≥ 1 special char.
-     */
+    /** Return the same 0–4 score shown by the registration password meter. */
+    private function password_strength_score( string $pwd ): int {
+        if ( $pwd === '' ) {
+            return 0;
+        }
+        $length = function_exists( 'mb_strlen' )
+            ? mb_strlen( $pwd, 'UTF-8' )
+            : ( preg_match_all( '/./us', $pwd, $matches ) ?: 0 );
+        $score  = 0;
+        if ( $length >= 8 ) {
+            $score++;
+        }
+        if ( $length >= 12 ) {
+            $score++;
+        }
+        if ( preg_match( '/[0-9]/', $pwd ) && preg_match( '/[A-Za-z\x{0600}-\x{06FF}]/u', $pwd ) ) {
+            $score++;
+        }
+        if ( preg_match( '/[^A-Za-z0-9\x{0600}-\x{06FF}\s]/u', $pwd ) ) {
+            $score++;
+        }
+        return min( $score, 4 );
+    }
+
+    /** Validate an explicitly supplied password against the medium threshold. */
     private function validate_password_strength( string $pwd ): ?string {
-        if ( mb_strlen( $pwd ) < 8 ) {
-            return 'رمز عبور باید حداقل ۸ کاراکتر داشته باشد.';
-        }
-        if ( ! preg_match( '/[0-9]/', $pwd ) ) {
-            return 'رمز عبور باید حداقل یک عدد داشته باشد.';
-        }
-        if ( ! preg_match( '/[A-Za-z\x{0600}-\x{06FF}]/u', $pwd ) ) {
-            return 'رمز عبور باید حداقل یک حرف داشته باشد.';
-        }
-        if ( ! preg_match( '/[^A-Za-z0-9\x{0600}-\x{06FF}\s]/u', $pwd ) ) {
-            return 'رمز عبور باید حداقل یک کاراکتر خاص (مثل @ # ! ?) داشته باشد.';
+        if ( $this->password_strength_score( $pwd ) < 2 ) {
+            return 'رمز عبور باید حداقل قدرت متوسط داشته باشد.';
         }
         return null;
     }
@@ -1233,6 +1257,72 @@ class SmsLogin {
             wp_send_json_error( [ 'msg' => 'ایمیل، شماره موبایل یا رمز عبور صحیح نیست.', 'code' => 'invalid_credentials' ] );
         }
         wp_send_json_success( $this->authenticated_login_payload( $user, $mobile ) );
+    }
+
+    /**
+     * Send WordPress' native password-reset email without exposing whether an
+     * address belongs to an account. The email link remains compatible with
+     * core's one-time reset-key flow.
+     */
+    public function ajax_request_password_reset(): void {
+        check_ajax_referer( 'nabz_login', '_wpnonce' );
+        $this->reject_when_disabled();
+
+        $raw_email = isset( $_POST['email'] ) && is_string( $_POST['email'] )
+            ? trim( wp_unslash( $_POST['email'] ) )
+            : '';
+        $email = sanitize_email( $raw_email );
+        if ( $email === '' || ! is_email( $raw_email ) ) {
+            wp_send_json_error( [
+                'msg'  => 'ایمیل واردشده معتبر نیست.',
+                'code' => 'invalid_email',
+            ] );
+        }
+
+        $retry_after = max(
+            $this->consume_local_limit( 'password_reset_ip', $this->client_ip(), 10, 15 * MINUTE_IN_SECONDS ),
+            $this->consume_local_limit( 'password_reset_email', strtolower( $email ), 3, 15 * MINUTE_IN_SECONDS )
+        );
+        if ( $retry_after > 0 ) {
+            $this->send_rate_limit( $retry_after );
+        }
+
+        $user = get_user_by( 'email', $email );
+        if ( ! $user || ProfileFields::email_is_missing( $user ) ) {
+            // Do not disclose whether the email exists. Consume the same local
+            // limits and return the same response as a real account.
+            wp_send_json_success( [ 'msg' => 'اگر حسابی با این ایمیل وجود داشته باشد، لینک بازیابی برای شما ارسال می‌شود.' ] );
+        }
+
+        $result = retrieve_password( $email );
+        if ( is_wp_error( $result ) ) {
+            Logger::error( 'password_reset_email', 'ارسال ایمیل بازیابی رمز ناموفق بود.', [
+                'email_hash' => $this->security_fingerprint( strtolower( $email ) ),
+                'errors'     => $result->get_error_codes(),
+            ] );
+            wp_send_json_error( [
+                'msg'  => 'ارسال ایمیل بازیابی رمز در حال حاضر ممکن نیست؛ کمی بعد دوباره تلاش کنید.',
+                'code' => 'email_send_failed',
+            ], 502 );
+        }
+
+        wp_send_json_success( [ 'msg' => 'اگر حسابی با این ایمیل وجود داشته باشد، لینک بازیابی برای شما ارسال می‌شود.' ] );
+    }
+
+    /** Enforce the administrator-selected strength policy on native reset forms. */
+    public function validate_password_reset( $errors, $user ): void {
+        if ( ! $errors instanceof \WP_Error || ! Options::get( 'sms_login_enabled', true ) || ! Options::get( 'sms_login_password_strength_enabled', true ) ) {
+            return;
+        }
+        $password = isset( $_POST['pass1'] ) && is_string( $_POST['pass1'] )
+            ? (string) wp_unslash( $_POST['pass1'] )
+            : '';
+        if ( $password !== '' ) {
+            $message = $this->validate_password_strength( $password );
+            if ( $message !== null && ! in_array( 'nabz_weak_password', $errors->get_error_codes(), true ) ) {
+                $errors->add( 'nabz_weak_password', $message );
+            }
+        }
     }
 
     /* ============================================================
@@ -1386,11 +1476,17 @@ class SmsLogin {
     private function create_user( string $mobile, array $data ): ?\WP_User {
         $username = $this->build_username( $data, $mobile );
 
-        if ( empty( $data['email'] ) || empty( $data['password'] ) ) {
-            return null;
+        $email = sanitize_email( (string) ( $data['email'] ?? '' ) );
+        $placeholder_email = false;
+        if ( $email === '' ) {
+            $digits = preg_replace( '/[^0-9]/', '', $mobile );
+            $email = 'nabz-' . ( $digits !== '' ? $digits : wp_generate_password( 12, false, false ) ) . '@nabz.invalid';
+            $placeholder_email = true;
         }
-        $email = sanitize_email( $data['email'] );
-        $pwd = (string) $data['password'];
+        $pwd = (string) ( $data['password'] ?? '' );
+        if ( $pwd === '' ) {
+            $pwd = wp_generate_password( 32, true, true );
+        }
         $uid = wp_insert_user( [
             'user_login'   => $username,
             'user_pass'    => $pwd,
@@ -1408,6 +1504,9 @@ class SmsLogin {
         update_user_meta( $uid, 'billing_first_name', $data['first_name'] ?? '' );
         update_user_meta( $uid, 'billing_last_name', $data['last_name'] ?? '' );
         update_user_meta( $uid, 'billing_email', $email );
+        if ( $placeholder_email ) {
+            ProfileFields::mark_placeholder_email( (int) $uid );
+        }
         return get_user_by( 'id', $uid );
     }
 
@@ -1417,11 +1516,11 @@ class SmsLogin {
         return [ 'msg' => 'با موفقیت وارد شدید…', 'redirect' => $this->safe_redirect() ];
     }
 
-    /** Email is always collected for new accounts; names remain configurable. */
+    /** Names, email and custom fields remain configurable and optional by default. */
     private function registration_fields(): array {
         $configured = (array) Options::get( 'sms_login_register_fields', ProfileFields::optional() );
         return array_values( array_merge(
-            array_unique( array_merge( array_intersect( ProfileFields::optional(), $configured ), [ 'email' ] ) ),
+            array_unique( array_intersect( ProfileFields::optional(), $configured ) ),
             CustomRegistrationFields::registration_field_ids()
         ) );
     }

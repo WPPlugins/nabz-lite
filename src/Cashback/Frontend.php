@@ -100,7 +100,7 @@ final class Frontend {
                 ? $this->wallet_markup( 'blocks-' . $context ) : '',
             'storeApiNamespace' => 'nabz-cashback',
             'walletCouponCode'  => is_user_logged_in() ? Cart::coupon_code( get_current_user_id() ) : '',
-            'walletCouponLabel' => 'اعتبار کش‌بک نبض',
+            'walletCouponLabel' => 'اعتبار کش‌بک',
             'i18n' => [
                 'working' => 'در حال به‌روزرسانی…',
             ],
@@ -245,6 +245,7 @@ final class Frontend {
 
         $user_id = get_current_user_id();
         $balance = $this->balance( $user_id );
+        $spendable = method_exists( $this->service, 'spendable_balance_irr' ) ? $this->service->spendable_balance_irr( $user_id ) : $balance;
         $applied = $this->applied_amount( $user_id );
         $using   = $this->wallet_requested();
         $expiry  = $this->next_expiry( $user_id );
@@ -253,7 +254,7 @@ final class Frontend {
         $status = '';
         if ( $applied > 0 ) {
             $status = '<div class="nbz-cashback-wallet__applied" role="status">' . Icons::get( 'check-circle' ) . '<span>' . $this->format_amount( $applied ) . ' از اعتبار روی این سفارش اعمال شد.</span></div>';
-        } elseif ( $using && $balance > 0 && ! $is_account ) {
+        } elseif ( $using && $spendable > 0 && ! $is_account ) {
             $status = '<div class="nbz-cashback-wallet__applied" role="status">' . Icons::get( 'check-circle' ) . '<span>استفاده از موجودی برای این سفارش فعال است.</span></div>';
         }
 
@@ -268,7 +269,7 @@ final class Frontend {
         if ( $is_account ) {
             $cart_url = function_exists( 'wc_get_cart_url' ) ? wc_get_cart_url() : home_url( '/' );
             $action = '<a class="nbz-cashback-button" href="' . esc_url( $cart_url ) . '">استفاده در سبد خرید</a>';
-        } elseif ( $balance > 0 ) {
+        } elseif ( $spendable > 0 || $applied > 0 ) {
             $form_id = $using ? 'nbz-cashback-remove-form' : 'nbz-cashback-apply-form';
             $action = '<button class="nbz-cashback-button' . ( $using ? ' nbz-cashback-button--ghost' : '' ) . '" type="submit" form="' . esc_attr( $form_id ) . '" data-nbz-cashback-wallet-toggle>'
                 . esc_html( $using ? 'حذف اعتبار از سفارش' : 'استفاده از موجودی' ) . '</button>';

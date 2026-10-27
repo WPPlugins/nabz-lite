@@ -118,6 +118,7 @@ class SmsLoginView {
 
     public function render( array $s, array $reg_flds, array $custom_flds, string $login_url, bool $preview = false ): void {
         $on        = ! empty( $s['sms_login_enabled'] );
+        $password_strength = ! empty( $s['sms_login_password_strength_enabled'] );
         $method    = (string) ( $s['sms_login_auth_method']  ?? 'otp' );
         $display   = (string) ( $s['sms_login_display_mode'] ?? 'popup' );
         $display   = in_array( $display, [ 'page', 'popup' ], true ) ? $display : 'popup';
@@ -235,7 +236,7 @@ class SmsLoginView {
                                 روش احراز هویت
                                 <?php echo wp_kses( \Nabz\Support\HelpLink::get( 'otp-login', 'روش احراز هویت' ), \Nabz\Support\HelpLink::allowed_html() ); ?>
                             </h2>
-                            <p class="ss-card__desc">روش ورود را انتخاب کنید. ثبت‌نام جدید در همهٔ حالت‌ها به تأیید موبایل، ایمیل و تعیین رمز نیاز دارد.</p>
+                            <p class="ss-card__desc">روش ورود را انتخاب کنید. ثبت‌نام جدید با تأیید موبایل انجام می‌شود و ایمیل و رمز عبور اختیاری‌اند.</p>
                         </div>
                     </div>
                     <div class="ss-card__body">
@@ -311,7 +312,7 @@ class SmsLoginView {
                                 فیلدهای ثبت‌نام
                                 <?php echo wp_kses( \Nabz\Support\HelpLink::get( 'otp-login', 'فیلدهای ثبت‌نام' ), \Nabz\Support\HelpLink::allowed_html() ); ?>
                             </h2>
-                            <p class="ss-card__desc">موبایل، تأیید پیامکی، ایمیل و رمز عبور برای حساب جدید الزامی‌اند. نام و نام خانوادگی اختیاری‌اند.</p>
+                            <p class="ss-card__desc">موبایل و تأیید پیامکی برای حساب جدید الزامی‌اند؛ ایمیل، رمز عبور و اطلاعات تکمیلی اختیاری هستند.</p>
                         </div>
                     </div>
                     <div class="ss-card__body">
@@ -324,8 +325,8 @@ class SmsLoginView {
                                         <code style="margin-top:4px; display:inline-block"><?php echo esc_html( $key ); ?></code>
                                     </div>
                                     <span class="ss-switch">
-                                        <input type="checkbox" name="sms_login_register_fields[]" value="<?php echo esc_attr( $key ); ?>" data-switch-label-on="فعال" data-switch-label-off="غیرفعال" <?php checked( $key === 'email' || in_array( $key, $reg_flds, true ) ); ?> <?php disabled( $key === 'email' ); ?>>
-                                        <span class="ss-switch__label" aria-live="polite"><?php echo $key === 'email' ? 'الزامی' : ( in_array( $key, $reg_flds, true ) ? 'فعال' : 'غیرفعال' ); ?></span>
+                                        <input type="checkbox" name="sms_login_register_fields[]" value="<?php echo esc_attr( $key ); ?>" data-switch-label-on="فعال" data-switch-label-off="غیرفعال" <?php checked( in_array( $key, $reg_flds, true ) ); ?>>
+                                        <span class="ss-switch__label" aria-live="polite"><?php echo in_array( $key, $reg_flds, true ) ? 'فعال' : 'غیرفعال'; ?></span>
                                     </span>
                                 </label>
                             <?php endforeach; ?>
@@ -334,7 +335,20 @@ class SmsLoginView {
                                 <strong>سفارشی</strong>
                             </button>
                         </div>
-                        <p class="description" style="margin-top:14px">ایمیل همیشه نمایش داده می‌شود و الزامی است؛ نام و نام خانوادگی فعال‌شده می‌توانند خالی بمانند.</p>
+                        <p class="description" style="margin-top:14px">فقط موبایل و تأیید پیامکی لازم است. هر فیلد فعال‌شده در فرم نمایش داده می‌شود و می‌تواند خالی بماند، مگر فیلد سفارشی‌ای که خودتان اجباری کرده باشید.</p>
+
+                        <table class="form-table" style="margin-top:14px">
+                            <tr>
+                                <th>قوی‌سنجی رمز عبور</th>
+                                <td>
+                                    <label class="ss-switch">
+                                        <input type="checkbox" name="sms_login_password_strength_enabled" value="1" data-switch-label-on="فعال" data-switch-label-off="غیرفعال" <?php checked( $password_strength ); ?>>
+                                        <span class="ss-switch__label" aria-live="polite"><?php echo $password_strength ? 'فعال' : 'غیرفعال'; ?></span>
+                                    </label>
+                                    <p class="description">در حالت فعال، رمزهای با امتیاز «متوسط» یا بالاتر پذیرفته می‌شوند. با خاموش‌کردن آن، برای رمز اختیاری این فرم بررسی قدرت انجام نمی‌شود.</p>
+                                </td>
+                            </tr>
+                        </table>
 
                             <div class="nbz-custom-fields__saved" data-nbz-custom-fields-saved<?php echo $custom_flds ? '' : ' hidden'; ?>>
                                 <div class="nbz-custom-fields__saved-head">
