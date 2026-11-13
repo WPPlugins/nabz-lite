@@ -28,7 +28,6 @@ final class LoginFormView {
             'otp'           => 'کد تأیید',
             'otp_ph'        => 'کد ۶ رقمی ارسال‌شده',
             'send_otp'      => 'دریافت کد تأیید',
-            'otp_help'      => 'کد تأیید برای این شماره پیامک می‌شود. در مرحلهٔ بعد آن را وارد کنید.',
             'login_otp'     => 'ورود با کد پیامکی',
             'login_pwd'     => 'ورود با رمز عبور',
             'continue'      => 'ادامه',
@@ -121,7 +120,6 @@ final class LoginFormView {
                             <input class="ssl-input" id="<?php echo esc_attr( $form_id . '-password' ); ?>" type="password" name="password" autocomplete="current-password" placeholder="<?php echo esc_attr( $labels['password_ph'] ); ?>">
                             <button type="button" class="ssl-link ssl-link--forgot" data-action="forgot-password" aria-controls="<?php echo esc_attr( $form_id . '-password-reset' ); ?>"><?php echo esc_html( $labels['forgot_password'] ); ?></button>
                         </div>
-                        <p class="ssl-help ssl-otp-note"<?php echo $method === 'password' ? ' hidden' : ''; ?>><?php echo esc_html( $labels['otp_help'] ); ?></p>
                     </div>
                     <?php endif; ?>
 

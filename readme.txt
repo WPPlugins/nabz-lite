@@ -5,7 +5,7 @@ Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.5.30
+Stable tag: 1.5.33
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -117,6 +117,15 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 3. صف و گزارش پیام‌های در انتظار، ارسال‌شده و ناموفق.
 
 == Changelog ==
+
+= 1.5.33 =
+جلوگیری از ارسال دوبارهٔ کد و ثبت‌نام پس از موفقیت؛ تازه‌سازی صفحه و نشست ورود حتی در تغییر آدرس دارای #.
+
+= 1.5.32 =
+نمایش پیام موفقیت بازیابی رمز و ارسال مجدد کد فقط در toast و حذف متن تکراری زیر فرم.
+
+= 1.5.31 =
+نمایش خطاهای فرم به‌صورت toast و حذف متن راهنمای ارسال کد پیامکی.
 
 = 1.5.30 =
 * نمایش «فراموشی رمز عبور» زیر فیلد رمز؛ بازیابی همچنان داخل همان فرم انجام می‌شود.

@@ -5,6 +5,7 @@
     'use strict';
     if (!window.NabzLogin) return;
     var CFG = window.NabzLogin;
+    var loginComplete = false;
 
     /* ====== Utilities ====== */
     function $$(root, sel) { return Array.prototype.slice.call(root.querySelectorAll(sel)); }
@@ -36,11 +37,11 @@
     function setStatus(form, msg, kind) {
         var s = activeStage(form);
         var el = s ? $(s, '.ssl-status') : $(form, '.ssl-status');
-        if (!el) return;
-        el.classList.remove('is-error', 'is-success');
-        if (kind === 'error')   el.classList.add('is-error');
-        if (kind === 'success') el.classList.add('is-success');
-        el.textContent = msg || '';
+        if (el) {
+            el.classList.remove('is-error', 'is-success');
+            el.textContent = '';
+        }
+        if (msg) toast(msg, kind);
     }
 
     function setLoading(form, on) {
@@ -67,7 +68,24 @@
         if (form && !form.dispatchEvent(new CustomEvent('nabz:login-success', {
             bubbles: true, cancelable: true, detail: { redirect: redirectUrl }
         }))) return;
-        window.location.href = redirectUrl || CFG.redirect || '/';
+        // The old guest document can remain interactive while the next page
+        // loads. Do not let its modal or checkout gate start authentication again.
+        loginComplete = true;
+        CFG.loggedIn = true;
+        document.body.classList.add('logged-in');
+        var target = redirectUrl || CFG.redirect || '/';
+        var sameDocument = false;
+        try {
+            var destination = new URL(target, window.location.href);
+            var current = new URL(window.location.href);
+            sameDocument = destination.origin === current.origin
+                && destination.pathname === current.pathname
+                && destination.search === current.search;
+        } catch (err) {}
+        window.location.href = target;
+        // A fragment-only change does not request a new page. Login needs a
+        // fresh document with authenticated WooCommerce state and nonces.
+        if (sameDocument) window.location.reload();
     }
 
     /* ====== Toast ====== */
@@ -303,8 +321,6 @@
                     if (activeMode === 'password') pwdField.removeAttribute('hidden');
                     else pwdField.setAttribute('hidden', '');
                 }
-                var otpNote = $(form, '.ssl-otp-note');
-                if (otpNote) otpNote.hidden = activeMode === 'password';
                 var identity = $(form, 'input[name=mobile]');
                 var identityLabel = $(form, '[data-identity-label]');
                 if (identity) {
@@ -368,7 +384,7 @@
                 return;
             }
             if (e.target.closest('[data-action="resend"]')) {
-                if (!mobile || requestPending) return;
+                if (!mobile || requestPending || loginComplete) return;
                 setBusy(true);
                 postForm('nabz_request_otp', { mobile: mobile, mode: otpMode, challenge_id: challengeId }).then(function (j) {
                     if (j && j.success) {
@@ -376,7 +392,6 @@
                         if (!(j.data && j.data.already)) clearCode();
                         startExpiry(j.data);
                         setStatus(form, (j.data && j.data.msg) || i18n.sent || 'کد مجدداً ارسال شد.', 'success');
-                        toast(i18n.sent || 'کد مجدداً ارسال شد.', 'success');
                     }
                     else setStatus(form, (j && j.data && j.data.msg) || 'خطا', 'error');
                     setBusy(false);
@@ -407,7 +422,7 @@
         /* ====== submit ====== */
         form.addEventListener('submit', function (e) {
             e.preventDefault();
-            if (requestPending) return;
+            if (requestPending || loginComplete) return;
             setBusy(true);
             setStatus(form, '');
 
@@ -428,7 +443,6 @@
                     setBusy(false);
                     if (j && j.success) {
                         setStatus(form, (j.data && j.data.msg) || i18n.password_reset_sent || 'لینک بازیابی ارسال شد.', 'success');
-                        toast((j.data && j.data.msg) || i18n.password_reset_sent || 'لینک بازیابی ارسال شد.', 'success');
                     } else {
                         setStatus(form, (j && j.data && j.data.msg) || 'ارسال ایمیل بازیابی ناموفق بود.', 'error');
                     }
@@ -458,14 +472,15 @@
                     }
                     postForm('nabz_pwd_login', { identifier: mobile, password: pwd, redirect_to: CFG.redirect })
                         .then(function (j) {
-                            setBusy(false);
                             if (j && j.success) {
                                 if (j.data && j.data.redirect) {
                                     handleLoginSuccess(j.data.redirect, form);
                                 } else {
+                                    setBusy(false);
                                     configureCompletion(j.data || {});
                                 }
                             } else {
+                                setBusy(false);
                                 setStatus(form, (j && j.data && j.data.msg) || i18n.invalid_pwd, 'error');
                             }
                         });
@@ -512,8 +527,8 @@
                 }
                 postForm('nabz_verify_otp', { mobile: mobile, challenge_id: challengeId, code: code, mode: otpMode, redirect_to: CFG.redirect })
                     .then(function (j) {
-                        setBusy(false);
                         if (!j || !j.success) {
+                            setBusy(false);
                             setStatus(form, (j && j.data && j.data.msg) || i18n.invalid_otp, 'error');
                             return;
                         }
@@ -521,6 +536,7 @@
                             handleLoginSuccess(j.data.redirect, form);
                             return;
                         }
+                        setBusy(false);
                         startExpiry(null);
                         /* کاربر جدید: نمایش فیلدهای اختیاری ثبت‌نام. */
                         configureCompletion(j.data || {});
@@ -567,10 +583,10 @@
                     if (passwordInput) data.reg_password = passwordInput.value;
                 }
                 postForm('nabz_complete', data).then(function (j) {
-                    setBusy(false);
                     if (j && j.success) {
                         handleLoginSuccess((j.data && j.data.redirect) || CFG.redirect || '/', form);
                     } else {
+                        setBusy(false);
                         var d = j && j.data;
                         if (d && d.field) {
                             var bad = $(form, '[name="' + d.field + '"]');
@@ -628,10 +644,15 @@
 
         document.addEventListener('click', function (e) {
             var t = e.target.closest('[data-nabz-login]');
-            if (t) { e.preventDefault(); openModal(modal); return; }
+            if (t) {
+                e.preventDefault();
+                if (loginComplete) window.location.href = CFG.myAccountUrl || CFG.redirect || '/';
+                else openModal(modal);
+                return;
+            }
             var c = e.target.closest('[data-close]');
             if (c && modal.contains(c)) { closeModal(modal); return; }
-            if (interceptMyAccount && myAccountPath) {
+            if (!loginComplete && interceptMyAccount && myAccountPath) {
                 var a = e.target.closest('a[href]');
                 if (a) {
                     try {

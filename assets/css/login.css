@@ -289,7 +289,6 @@
     visibility: hidden;
     pointer-events: none;
 }
-.nabz-auth .ssl-mode-details .ssl-otp-note { margin: 0; }
 .nabz-auth .screen-reader-text {
     position: absolute;
     width: 1px;
