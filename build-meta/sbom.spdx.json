@@ -2,10 +2,10 @@
     "spdxVersion": "SPDX-2.3",
     "dataLicense": "CC0-1.0",
     "SPDXID": "SPDXRef-DOCUMENT",
-    "name": "nabz-1.5.33-source",
-    "documentNamespace": "https://nabz.business/spdx/nabz/1.5.33/source",
+    "name": "nabz-1.5.34-source",
+    "documentNamespace": "https://nabz.business/spdx/nabz/1.5.34/source",
     "creationInfo": {
-        "created": "2026-11-13T10:59:47Z",
+        "created": "2026-11-13T14:09:06Z",
         "creators": [
             "Organization: Nabz",
             "Tool: scripts/generate-build-meta.php"
@@ -15,7 +15,7 @@
         {
             "name": "nabz",
             "SPDXID": "SPDXRef-Package-Nabz",
-            "versionInfo": "1.5.33",
+            "versionInfo": "1.5.34",
             "downloadLocation": "NOASSERTION",
             "filesAnalyzed": false,
             "licenseDeclared": "GPL-2.0-or-later",

@@ -5,7 +5,7 @@ Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.5.33
+Stable tag: 1.5.34
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -117,6 +117,9 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 3. صف و گزارش پیام‌های در انتظار، ارسال‌شده و ناموفق.
 
 == Changelog ==
+
+= 1.5.34 =
+* Load exactly one authenticated document after login or signup, preserving the cart and destination fragment.
 
 = 1.5.33 =
 جلوگیری از ارسال دوبارهٔ کد و ثبت‌نام پس از موفقیت؛ تازه‌سازی صفحه و نشست ورود حتی در تغییر آدرس دارای #.

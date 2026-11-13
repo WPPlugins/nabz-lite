@@ -82,10 +82,17 @@
                 && destination.pathname === current.pathname
                 && destination.search === current.search;
         } catch (err) {}
-        window.location.href = target;
-        // A fragment-only change does not request a new page. Login needs a
-        // fresh document with authenticated WooCommerce state and nonces.
-        if (sameDocument) window.location.reload();
+        // Start exactly one document request: assigning href and then reloading
+        // can race WooCommerce's migration of the guest cart into the account.
+        if (sameDocument) {
+            // Keep the requested fragment without starting another navigation.
+            if (destination.hash !== current.hash) {
+                window.history.replaceState(window.history.state, '', destination.href);
+            }
+            window.location.reload();
+        } else {
+            window.location.href = target;
+        }
     }
 
     /* ====== Toast ====== */
