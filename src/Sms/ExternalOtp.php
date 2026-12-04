@@ -4,9 +4,11 @@ namespace Nabz\Sms;
 defined( 'ABSPATH' ) || exit;
 
 use Nabz\Settings\Options;
+use Nabz\Support\Logger;
 
 /** Storefront OTP for customer-owned panels. Only a keyed hash of the code is persisted. */
 final class ExternalOtp {
+    public const SEND_EVENT = 'external_otp_delivery';
     private const TTL = 180;
     private const COOLDOWN = 60;
 
@@ -38,7 +40,12 @@ final class ExternalOtp {
                 return ExternalGateway::failure( 'ثبت درخواست تأیید امکان‌پذیر نیست.', 503 );
             }
             $response = ExternalGateway::send( 'otp_login', $mobile, [ 'otp_code' => $code, 'site_name' => Options::site_display_name() ], 'otp|' . $id );
-            if ( empty( $response['ok'] ) ) { delete_transient( self::key( $id ) ); return $response; }
+            $sent = ! empty( $response['ok'] );
+            Logger::record( $sent ? 'info' : 'error', self::SEND_EVENT, 'نتیجهٔ ارسال کد تأیید از پنل پیامکی شخصی ثبت شد.', [
+                'mobile'      => '•••• ' . substr( $mobile, -4 ),
+                'send_status' => $sent ? 'sent' : ( (int) ( $response['status'] ?? 0 ) === 409 ? 'reconciliation' : 'failed' ),
+            ] );
+            if ( ! $sent ) { delete_transient( self::key( $id ) ); return $response; }
             $challenge['sent'] = true;
             if ( ! set_transient( self::key( $id ), $challenge, self::TTL ) ) {
                 return ExternalGateway::failure( 'ثبت درخواست تأیید امکان‌پذیر نیست.', 503 );

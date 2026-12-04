@@ -839,6 +839,39 @@ class JobManager {
         return (array) $wpdb->get_results( $sql, ARRAY_A );
     }
 
+    /** Customer SMS created by this installation, including historical queue payloads. */
+    public function customer_sms_jobs( array $types, int $limit, int $before = 0, bool $sent_only = false ): ?array {
+        global $wpdb;
+        $table = $this->table();
+        $type = "CASE WHEN JSON_VALID(payload) THEN JSON_UNQUOTE(JSON_EXTRACT(payload, '$.message_type')) END";
+        $where = "job_type = 'sms_send' AND {$type} <> '' AND {$type} <> %s AND {$type} NOT LIKE %s";
+        $params = [ 'admin_notice', '%' . $wpdb->esc_like( '_admin' ) ];
+        if ( $types ) {
+            $placeholders = implode( ', ', array_fill( 0, count( $types ), '%s' ) );
+            $where .= " AND {$type} IN ({$placeholders})";
+            $params = array_merge( $params, $types );
+        }
+        if ( $before > 0 ) {
+            $where .= ' AND id < %d';
+            $params[] = $before;
+        }
+        $order = 'id DESC';
+        if ( $sent_only ) {
+            $simulated = "CASE WHEN JSON_VALID(payload) THEN JSON_UNQUOTE(JSON_EXTRACT(payload, '$.delivery.simulated')) END";
+            $delivery = "CASE WHEN JSON_VALID(payload) THEN JSON_UNQUOTE(JSON_EXTRACT(payload, '$.delivery.status')) END";
+            $where .= " AND status = 'completed' AND COALESCE({$simulated}, '') NOT IN ('true', '1')
+                AND {$delivery} IN ('sent', 'delivered')";
+            $order = 'updated_at DESC, id DESC';
+        }
+        $params[] = max( 1, min( 100, $limit ) );
+        $rows = $wpdb->get_results( $wpdb->prepare(
+            "SELECT id, status, attempts, max_attempts, payload, last_error, available_at, updated_at, created_at
+             FROM {$table} WHERE {$where} ORDER BY {$order} LIMIT %d",
+            $params
+        ), ARRAY_A );
+        return $wpdb->last_error === '' ? $rows : null;
+    }
+
     private function table_exists( string $table ): bool {
         global $wpdb;
         return $wpdb->get_var(

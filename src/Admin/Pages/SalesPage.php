@@ -64,6 +64,7 @@ class SalesPage {
                         <?php echo wp_kses( \Nabz\Support\HelpLink::get( 'logs-and-troubleshooting', 'داشبورد فروش' ), \Nabz\Support\HelpLink::allowed_html() ); ?>
                     </h1>
                     <p class="ss-header__subtitle">شاخص‌های کلیدی کسب‌وکار: فروش، نرخ بازگشت مشتری، ارزش طول عمر (LTV)، نرخ ریزش و درآمدی که نبض ساخته است</p>
+                    <p><a class="button button-primary" href="<?php echo esc_url( CampaignsPage::url() ); ?>">رفتن به کمپین‌ساز</a></p>
                 </div>
                 <span class="ss-header__badge">بازه: <?php echo (int) $range; ?> روز اخیر</span>
             </div>

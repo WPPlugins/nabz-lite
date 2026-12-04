@@ -75,6 +75,17 @@ class LicensePage {
                 </div>
             </div>
 
+            <section class="ss-card" aria-labelledby="nabz-first-cart-title">
+                <h2 class="ss-card__title" id="nabz-first-cart-title">اولین یادآوری سبد خرید</h2>
+                <p class="ss-card__desc"><?php echo $account_authenticated
+                    ? 'زمان و متن یادآوری را انتخاب کنید. وقتی خریداری شماره‌اش را ثبت کند و سبدش را رها کند، نتیجهٔ ارسال در گزارش دیده می‌شود.'
+                    : 'برای فرستادن یادآوری، ابتدا همین‌جا حساب نبض را وصل کنید. بازیابی سبد در نسخهٔ لایت فعال است و هزینهٔ ارسال از کیف پول پرداخت می‌شود.'; ?></p>
+                <?php if ( $account_authenticated ) : ?>
+                    <a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=nabz-messages#nabz-cart-recovery' ) ); ?>">تنظیم یادآوری سبد</a>
+                    <a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=nabz-sms-flows&view=activity&flow=abandoned_cart' ) ); ?>">مشاهدهٔ نتیجهٔ ارسال‌ها</a>
+                <?php endif; ?>
+            </section>
+
             <?php // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only notices returned by nonce-protected admin-post handlers. ?>
             <?php if ( ! empty( $_GET['synced'] ) ) : ?>
                 <div class="notice notice-<?php echo $connected ? 'success' : 'error'; ?>"><p>

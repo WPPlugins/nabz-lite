@@ -7,7 +7,9 @@ defined( 'ABSPATH' ) || exit;
 
 use Nabz\Analytics\Schema as AnalyticsSchema;
 use Nabz\Cashback\Schema as CashbackSchema;
+use Nabz\Crm\CampaignAudiences;
 use Nabz\Crm\Schema as CrmSchema;
+use Nabz\Events\Helpers;
 use Nabz\Crm\Tags;
 use Nabz\Jobs\Schema as JobsSchema;
 
@@ -68,6 +70,17 @@ final class Privacy {
         $user_id = $user ? (int) $user->ID : 0;
         $phone = $user_id > 0 ? (string) get_user_meta( $user_id, 'billing_phone', true ) : '';
         $items = [];
+
+        $campaign_phone = Helpers::normalize_phone( $phone );
+        if ( $campaign_phone !== '' && self::table_exists( CampaignAudiences::contacts_table() ) ) {
+            $contact = $wpdb->get_row( $wpdb->prepare(
+                'SELECT phone,name,source,label,permission,permission_at FROM ' . CampaignAudiences::contacts_table() . ' WHERE phone=%s',
+                $campaign_phone
+            ), ARRAY_A );
+            if ( is_array( $contact ) ) {
+                $items[] = self::export_item( 'campaign-contact', 'عضویت و اجازهٔ ارسال کمپین', $contact );
+            }
+        }
 
         if ( self::table_exists( CrmSchema::rfm_table() ) ) {
             $row = $wpdb->get_row(
@@ -142,6 +155,17 @@ final class Privacy {
             $removed = delete_user_meta( $user_id, Tags::META_KEY ) || $removed;
             $removed = delete_user_meta( $user_id, '_nabz_last_campaign_queued_at' ) || $removed;
         }
+        $campaign_phone = Helpers::normalize_phone( $phone );
+        if ( $campaign_phone !== '' && self::table_exists( CampaignAudiences::contacts_table() ) ) {
+            $updated = $wpdb->update(
+                CampaignAudiences::contacts_table(),
+                [ 'name' => '', 'label' => '', 'permission' => 'blocked', 'last_queued' => 0 ],
+                [ 'phone' => $campaign_phone ],
+                [ '%s', '%s', '%s', '%d' ],
+                [ '%s' ]
+            );
+            $removed = $updated > 0 || $removed;
+        }
         if ( self::table_exists( CrmSchema::rfm_table() ) ) {
             $deleted = $wpdb->query( $wpdb->prepare(
                 'DELETE FROM ' . CrmSchema::rfm_table() . ' WHERE customer_id = %d OR email = %s',
@@ -168,7 +192,7 @@ final class Privacy {
         return [
             'items_removed'  => $removed,
             'items_retained' => true,
-            'messages'       => [ __( 'سفارش‌های منبع و دفتر مالی کش‌بک برای حفظ موجودی و سابقهٔ مالی مشتری نگه داشته می‌شوند. داده‌های منبع ووکامرس و نسخه‌های پردازش‌شده در nabz.business نیز با این ابزار حذف نمی‌شوند.', 'nabz-lite' ) ],
+            'messages'       => [ __( 'سفارش‌های منبع و دفتر مالی کش‌بک برای حفظ موجودی و سابقهٔ مالی مشتری نگه داشته می‌شوند. شمارهٔ لغوشده فقط برای رعایت لغو ارسال نگه داشته می‌شود. داده‌های منبع ووکامرس و نسخه‌های پردازش‌شده در nabz.business نیز با این ابزار حذف نمی‌شوند.', 'nabz-lite' ) ],
             'done'           => true,
         ];
     }

@@ -1,9 +1,9 @@
 {
     "schema": 1,
     "product": "nabz",
-    "version": "1.5.34",
+    "version": "1.5.36",
     "flavor": "source",
-    "source_date_epoch": 1794578946,
+    "source_date_epoch": 1796393571,
     "requires": {
         "php": ">=7.4",
         "wordpress": ">=6.0",
@@ -13,8 +13,8 @@
     },
     "files": {
         "CHANGELOG.md": {
-            "sha256": "5132d2ecd52d09e4788a42669f01a9a54f48089e7c7dcdb5f7832e13661a6765",
-            "bytes": 57582
+            "sha256": "61bd9908e4c7faa1bf3572472ad4ab48bd630c9f224e012df51f9037d9d37ef1",
+            "bytes": 58188
         },
         "LICENSE": {
             "sha256": "1e9737f10797d8d4f6ab9e98d22418deb88a8f00188fdb0fcc1bcf431563db24",
@@ -29,8 +29,8 @@
             "bytes": 17903
         },
         "assets/css/admin.css": {
-            "sha256": "ae46988cb15de1a9dde077db2e2d45f3a77881bae25b536d72fa93db0dd28adc",
-            "bytes": 148829
+            "sha256": "7cd225b5e2fe024fed17c93dbb5abe7b48d5af5d0bd7d44a379f1fb02df9cd82",
+            "bytes": 149051
         },
         "assets/css/cashback.css": {
             "sha256": "85285587d61a703ae8970e0331c2583b538e597131787d278aec4d30d3965c40",
@@ -71,6 +71,10 @@
         "assets/css/premium-preview.css": {
             "sha256": "10b02979709a17a9ce16ae48869979c3bd75031321cd974e08aa19d71b75d1a9",
             "bytes": 5141
+        },
+        "assets/css/sms-flows.css": {
+            "sha256": "8164dc246ca4b664786f775755547ae5ac16fc2a998eee562bceb639f9364266",
+            "bytes": 12166
         },
         "assets/css/toast.css": {
             "sha256": "60c0c2a4cd5e6fc6e7eb01573d29ca02f01afdb016468436fa32dc69f9f73ecb",
@@ -200,6 +204,10 @@
             "sha256": "0b6eb1dc8e0dee5cd32cacf7b3229df39e540f9e3a499f2d6a8f238e8f3ecf83",
             "bytes": 428
         },
+        "assets/js/campaign-signup-qr.js": {
+            "sha256": "dedaa1b35d7cf172d1878d66f4c855942c1af3f0e03ba121ee172d125d6cbf0b",
+            "bytes": 1212
+        },
         "assets/js/cashback.js": {
             "sha256": "c63d577f7ba3e23e6538485a8059a376a31443de18379ad29dc26daafc3de0c8",
             "bytes": 24286
@@ -244,16 +252,28 @@
             "sha256": "1b04d1861eeb3eca8ea8da8e54f6b9397d33851ef97fb7141bce56200a604690",
             "bytes": 2681
         },
+        "assets/js/sms-flows.js": {
+            "sha256": "593b6eed05bbe9d5941be8e67ec5067620ee44a3cf24555605b3495492ad3b11",
+            "bytes": 2418
+        },
         "assets/js/toast.js": {
             "sha256": "5c764fd4e1745b06d816567e4efeead8b1666ea3f128b10d9d1d649d0097925a",
             "bytes": 3444
+        },
+        "assets/js/vendor/qrcode-generator.LICENSE": {
+            "sha256": "3a850fa5f08101db6f40676c2786e10bd2cd5fff7b12ffdf1e0c434d4e49d90c",
+            "bytes": 1071
+        },
+        "assets/js/vendor/qrcode-generator.js": {
+            "sha256": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780",
+            "bytes": 56694
         },
         "assets/js/wallet-topup.js": {
             "sha256": "4d5d0aa12018eb83fc8257bb6fde6d7f02ce6b7f6f4195e3b3ad2f9e6b15a79f",
             "bytes": 8387
         },
         "build-meta/sbom.spdx.json": {
-            "sha256": "6a3b364e5628371902a3619afdeaa20fec6598fa9353f66cc91f1061df7a9d80",
+            "sha256": "2ab298628bd557e040b556070e703fd41e06b1514ac4ae36cd1ed9da73f8cd9f",
             "bytes": 2092
         },
         "composer.json": {
@@ -261,12 +281,12 @@
             "bytes": 283
         },
         "nabz.php": {
-            "sha256": "b5a7504b40111ef6893de1544695d28771ce299c146c6060ac2dbce1032cee16",
+            "sha256": "599d99ddc3cb4d009ad877a21487a6fc09d897f07640f2456e3f0e3ebbbe15c0",
             "bytes": 2921
         },
         "readme.txt": {
-            "sha256": "751e3319cac52b3963e5ebd3802e8347cf962c8b34a96781fab57f39fc6c6406",
-            "bytes": 26439
+            "sha256": "74c2afd55b279ef15c111bed88441f7cfc4e308d508705cc2e29784965c097dc",
+            "bytes": 27015
         },
         "src/Admin/AccountGate.php": {
             "sha256": "bb7ffacae04647a39bc55840dc979e8fa8fb7329e5c3f258774b0d51db6f16f7",
@@ -277,8 +297,8 @@
             "bytes": 2724
         },
         "src/Admin/Menu.php": {
-            "sha256": "c5384fe5838e4267819cd65dd216b96ccdf67d914a30e50ce8d8c359267727bd",
-            "bytes": 19802
+            "sha256": "17d1ce3e24ce4f5e1ba27d6473051125e0266a041cf68f569062e620f2fc9160",
+            "bytes": 21357
         },
         "src/Admin/Onboarding.php": {
             "sha256": "facd819b1d0651082e818f5d44e2588f9c0989550db4d916ea8a097787f6fe10",
@@ -292,29 +312,37 @@
             "sha256": "3f30e88b1196379a07ff9d329560463d6f008622375ae25b1f7d70a6de2fe7fe",
             "bytes": 2609
         },
+        "src/Admin/Pages/CampaignsPage.php": {
+            "sha256": "98eb43175ab129319295e5fff4afc8d8cf659f031c0cac2e93206a4d36b5628a",
+            "bytes": 20649
+        },
         "src/Admin/Pages/CashbackPage.php": {
             "sha256": "792305264d3e57c27826d70a968bf10d8b9437595d547a2576de74beb7159d56",
             "bytes": 42318
         },
         "src/Admin/Pages/CustomersPage.php": {
-            "sha256": "2787adf5e117d014d7fd55849fe7de94471189974e7209adbb6c40f358b4604f",
-            "bytes": 30747
+            "sha256": "2d85d47e1c513ab59211dc4caa4b7597ab4b6df48c93d0bf160d84553a4747d7",
+            "bytes": 30899
         },
         "src/Admin/Pages/FreeMessagesPage.php": {
-            "sha256": "376949e30ab3082c7374ca22d757b6afbb1d0942aa24cc6721a94a21cd876400",
-            "bytes": 17049
+            "sha256": "0c2164f0c1f48f7bd65bab9e925772007f4dd3a1608973152739fd9d1312f640",
+            "bytes": 17271
         },
         "src/Admin/Pages/LicensePage.php": {
-            "sha256": "2b243f202bc23b26b7caf5af0def5edaaa843202296b0208afb6b7e90f2b6335",
-            "bytes": 32719
+            "sha256": "965bfa82f5aa5f8058bb6fc0fe09c61410260c6161f593662da1e52e0492ee2c",
+            "bytes": 33992
         },
         "src/Admin/Pages/LogsPage.php": {
-            "sha256": "1e4b1e3786cbcb189e33216b005e53dfb701b2d301380daca1787e77b98b9431",
-            "bytes": 28972
+            "sha256": "c1c2c10cd3231f9f1b0d08823e7a790b4856bfc62063687669109e477c8cd260",
+            "bytes": 29163
         },
         "src/Admin/Pages/SalesPage.php": {
-            "sha256": "e80e64ff74cd663a3fd2fe4ccf72476d3b454dc5cfe48bea27fb228b21861fcb",
-            "bytes": 12678
+            "sha256": "91a89d4a350f43f0f9b8135055882d0fd13caa871a5fa46ab257c8a3514cece5",
+            "bytes": 12830
+        },
+        "src/Admin/Pages/SmsFlowsPage.php": {
+            "sha256": "c7873b2c21222f577157e0763cc490fd4b8e375cc956d07953c395a6bdb1fa8c",
+            "bytes": 26607
         },
         "src/Admin/Pages/SmsLoginPage.php": {
             "sha256": "658f3e5a7b59127b4769d2557e366ced3dd1f7739be0805c9a694ab70005e2c3",
@@ -345,16 +373,16 @@
             "bytes": 13133
         },
         "src/Admin/Views/CampaignView.php": {
-            "sha256": "5a5f8e17c2f188807700587a1856fc1b440eb85f5ffb6564b3bf1fe2b2d314bf",
-            "bytes": 48178
+            "sha256": "ea5689ca111523a6f13c13273b31024cac7339187adc1190747d71bad07392db",
+            "bytes": 49614
         },
         "src/Admin/Views/CartRecoveryView.php": {
             "sha256": "79bda57ee7fcab482842ff738d3ae31475ca260db62cb28e4b217d259511c675",
             "bytes": 5064
         },
         "src/Admin/Views/CustomerCampaignView.php": {
-            "sha256": "5a33ae4f0a90e077f2f7e6380090494e64f70085bfbb817eb537ee327077911c",
-            "bytes": 2583
+            "sha256": "7c3f2a4095b090782ec87230e194d018ad4336e07ef01300afa494cd53322310",
+            "bytes": 2578
         },
         "src/Admin/Views/DeliveryRoutesView.php": {
             "sha256": "4506c080429280c29c35197e33f28ca7bca1c842dccd9ecdc89ffcb376e1b557",
@@ -397,8 +425,8 @@
             "bytes": 2779
         },
         "src/Analytics/Sync.php": {
-            "sha256": "d4972ee8b016b3b5fc560b770ef99c35295f3a345596403f31b4301608e2afac",
-            "bytes": 7562
+            "sha256": "947d7b97462233ae3a8b6b3cc98458557c7cad55757ea79fd52934af9ac2672d",
+            "bytes": 12359
         },
         "src/Api/CircuitBreaker.php": {
             "sha256": "fda9f9a55680c2e8a9ced0edae533fb42f3c9cd346723808d7c01ce839e267f4",
@@ -484,13 +512,21 @@
             "sha256": "f3a3abdb0aaec52985ba391b3384b657d8e04348c43a3f59aa4099bb8953416f",
             "bytes": 7887
         },
+        "src/Crm/CampaignAudiences.php": {
+            "sha256": "0cc96fb1aa7aa3a92379d1289dc6f96c4c453f8a5f7a730406ac671dd728dbfb",
+            "bytes": 8158
+        },
         "src/Crm/CampaignObjectives.php": {
             "sha256": "fbf60695cab7785c9c4f8cb09b9c5ae2b34c28a3ebc6b8f8d0a4e57435744cad",
             "bytes": 1262
         },
+        "src/Crm/CampaignSignup.php": {
+            "sha256": "7040f610c61fb57647f5eb56cd456e9d6afc1b48ce1ebe0d3eb48ee29a24a2dc",
+            "bytes": 4934
+        },
         "src/Crm/Money.php": {
-            "sha256": "86dd23231bd9d31a0b6cb99095277979892741b48d98ed004b59ef5191f19a61",
-            "bytes": 2297
+            "sha256": "2fc0bb41d04e0d59d95dcf4c0e6aa4e2d7941af4d75a8168ba45cc25e7ed6164",
+            "bytes": 2536
         },
         "src/Crm/RfmCalculator.php": {
             "sha256": "a496d3bfc202c07704934d488c1d2d163fde83eb93405f817b01c240bb4317c9",
@@ -553,8 +589,8 @@
             "bytes": 12494
         },
         "src/Jobs/JobManager.php": {
-            "sha256": "b2d0dd93b69147eda84bf6219debc688b1bc07ba59e53d2183e8d26e7ffe3944",
-            "bytes": 35765
+            "sha256": "6d4c156888586db81d92cb41593c0158039732e0f9f81b441553687f72284381",
+            "bytes": 37575
         },
         "src/Jobs/Scheduler.php": {
             "sha256": "d9cbdc38e706c0602c382fa1d813e2cb52e1a009a2fe6fe643486fe098c8ce64",
@@ -565,8 +601,8 @@
             "bytes": 2975
         },
         "src/Jobs/Worker.php": {
-            "sha256": "19aaf282917bad345bb509a57adb3ca83568a20936fe068ff582b9672a79ecef",
-            "bytes": 6798
+            "sha256": "c5b0380dd9a89a332837af5dd70eb36ba4fcd614b3ef416315bd3383b3ee8108",
+            "bytes": 7318
         },
         "src/Orders/DeliveryEstimate.php": {
             "sha256": "712e29276289c4f666dd7bc0f2cf58259bb9916eb7833a06460005097f9b74d1",
@@ -581,12 +617,12 @@
             "bytes": 14018
         },
         "src/Plugin.php": {
-            "sha256": "4ae71b8c9ed17ee924d0859e818147293544bc0d769237120840ae9f6364ad4a",
-            "bytes": 23235
+            "sha256": "0dd7e2ada730f2300a8551ec920fdca587848423c0c935f791057de70a3c2b6f",
+            "bytes": 23503
         },
         "src/Privacy.php": {
-            "sha256": "cb419fa4772e8b50531599c2974bffb0fd8c911aac1cadaa690e3c1390133faf",
-            "bytes": 15332
+            "sha256": "394a51bb9c026d7e9f8e115b47e5e259697da3da66acf349eae9c53303043ac5",
+            "bytes": 16646
         },
         "src/Product/Features.php": {
             "sha256": "84a4af413f0acc66beb55975bfde005c441c3e88d7018bc50e422bd02eec270f",
@@ -600,13 +636,17 @@
             "sha256": "595952db200d2c712703310911790acb89f6808fab0389b4c8818d7eb461d049",
             "bytes": 24583
         },
+        "src/Sms/CustomerFlows.php": {
+            "sha256": "c8f7b96b17c6c79602aee5a2b2ddddd46987e71fea3d7c8cdbb2121fe1a9acf5",
+            "bytes": 11228
+        },
         "src/Sms/ExternalGateway.php": {
             "sha256": "305b17fccd720c7f04c68c7a954bed98a447b788d473c78012cb9579396f8420",
             "bytes": 7395
         },
         "src/Sms/ExternalOtp.php": {
-            "sha256": "0362b302948812ecfa025b5cd98a471531f7ba4a6fdd45b8f2839e084723884e",
-            "bytes": 5973
+            "sha256": "764c2d377c492f3d350a9a7f720d1b135aa8617347e183f3cce92ad6ff4961b7",
+            "bytes": 6467
         },
         "src/Sms/GatewayAdapters.php": {
             "sha256": "7922fe394905997e09bb5feaf32cd58a35b442f8f87e53f678cf08879b184690",
@@ -649,12 +689,12 @@
             "bytes": 9123
         },
         "src/Support/LogFormatter.php": {
-            "sha256": "9648497f25fe2353c39e711fc103defbe7521f6cb81ba7741582ebb41a9377a8",
-            "bytes": 26845
+            "sha256": "a1a7a14a1d7b8674f154dcaf483a996627c541b7b76d0f939e80eaa8620b767a",
+            "bytes": 27314
         },
         "src/Support/Logger.php": {
-            "sha256": "609653e776564d35678e3cbd61a8cfdf03752421b5669fdfbb02c29ce603ef97",
-            "bytes": 1977
+            "sha256": "f9400dbd434491d0295948ca7ab75f92022fea31c80881d9e6cc54ecd43a3551",
+            "bytes": 2183
         },
         "src/Support/LoginLogo.php": {
             "sha256": "e37bcd39d171438ae92b3a334b84040820de544409b6714bc97f6c00ef335b54",
@@ -673,8 +713,8 @@
             "bytes": 10119
         },
         "uninstall.php": {
-            "sha256": "f48fa149bbe306721ac791d80591ff760000bcbbf6186f6d71a85669f64f8023",
-            "bytes": 5095
+            "sha256": "ff82bc6be9d95e57770bff6d103d48159a64cf31fb9e2f5037398357388075bc",
+            "bytes": 5156
         }
     }
 }

@@ -218,6 +218,7 @@ class LogsPage {
                     <p class="ss-header__subtitle">نمایش آمار صف ارسال و آخرین رویدادهای ثبت‌شده در سامانه</p>
                 </div>
                 <div style="display:flex;align-items:center;gap:10px">
+                    <a class="button button-secondary" href="<?php echo esc_url( admin_url( 'admin.php?page=' . SmsFlowsPage::SLUG ) ); ?>"><?php echo esc_html( SmsFlowsPage::TITLE ); ?></a>
                     <form method="post" style="margin:0" data-nbz-confirm="تمام لاگ‌ها حذف شوند؟" data-nbz-confirm-title="حذف لاگ‌ها" data-nbz-confirm-button="حذف لاگ‌ها" data-nbz-confirm-danger="true">
                         <?php wp_nonce_field( 'nabz_clear_logs', 'nabz_clear_logs_nonce' ); ?>
                         <button type="submit" name="nabz_clear_logs" value="1" class="button button-secondary" style="color:#dc2626;border-color:#dc2626">

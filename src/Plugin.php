@@ -16,6 +16,8 @@ use Nabz\Cashback\Lifecycle as CashbackLifecycle;
 use Nabz\Cashback\Schema as CashbackSchema;
 use Nabz\Cashback\Service as CashbackService;
 use Nabz\Crm\RfmCalculator;
+use Nabz\Crm\CampaignAudiences;
+use Nabz\Crm\CampaignSignup;
 use Nabz\Crm\Schema as CrmSchema;
 use Nabz\Crm\UserProfile;
 use Nabz\Events\CustomerEvents;
@@ -67,6 +69,7 @@ class Plugin {
         Schema::install();
         AnalyticsSchema::install();
         CrmSchema::install();
+        CampaignAudiences::install();
         CashbackSchema::install();
         // Lite owns short links, customer login and cart recovery.
         add_rewrite_rule( '^ss/([a-zA-Z0-9]{4,12})/?$', 'index.php?nabz_track=$matches[1]', 'top' );
@@ -111,6 +114,7 @@ class Plugin {
 
         // One-shot migration for installs that miss the analytics table / short-link rewrite.
         $this->maybe_migrate();
+        CampaignSignup::register();
 
         Options::remove_legacy_licensing();
 
@@ -298,7 +302,7 @@ class Plugin {
 
     private function maybe_migrate(): void {
         $current = (int) Options::get( 'db_version', 0 );
-        if ( $current >= 18 ) return;
+        if ( $current >= 19 ) return;
 
         if ( $current < 11 ) {
             if ( $current < 3 ) {
@@ -395,9 +399,13 @@ class Plugin {
 
         // v18: Lite owns abandoned-cart storage and login/recovery rewrites.
         // dbDelta preserves any carts created by earlier Premium versions.
-        Schema::install();
-        update_option( 'nabz_flush_rewrite_rules', '1', false );
-        Options::set( 'db_version', 18 );
+        if ( $current < 18 ) {
+            Schema::install();
+            update_option( 'nabz_flush_rewrite_rules', '1', false );
+            Options::set( 'db_version', 18 );
+        }
+        CampaignAudiences::install();
+        Options::set( 'db_version', 19 );
     }
 
     public static function repair_rfm_currency_units(): void {

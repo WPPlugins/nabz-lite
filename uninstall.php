@@ -9,6 +9,8 @@ $nabz_tables = [
     'nabz_clicks',
     'nabz_attribution',
     'nabz_rfm',
+    'nabz_campaign_contacts',
+    'nabz_campaign_audiences',
     'nabz_automation_runs',
     'nabz_cashback_allocations',
     'nabz_cashback_grants',

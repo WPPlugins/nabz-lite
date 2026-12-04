@@ -5,7 +5,7 @@ Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.5.34
+Stable tag: 1.5.36
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -117,6 +117,13 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 3. صف و گزارش پیام‌های در انتظار، ارسال‌شده و ناموفق.
 
 == Changelog ==
+
+= 1.5.36 =
+* در صفحهٔ نبض، تنظیمات یادآوری سبد خرید و گزارش ارسال‌های همان یادآوری در دسترس فروشگاه است.
+
+= 1.5.35 =
+* ساخت کمپین پیامکی با مخاطبان ذخیره‌شده، شماره‌های دستی یا فایل CSV و مشاهدهٔ پیش‌نمایش پیش از ارسال.
+* همگام‌سازی شناسهٔ کمپین، کلیک‌ها و سفارش‌های منتسب ووکامرس با گزارش مدیریتی نبض برای فروشگاه‌های متصل.
 
 = 1.5.34 =
 * Load exactly one authenticated document after login or signup, preserving the cart and destination fragment.

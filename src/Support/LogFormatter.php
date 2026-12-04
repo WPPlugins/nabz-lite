@@ -395,7 +395,7 @@ final class LogFormatter {
         ][ strtolower( $status ) ] ?? self::limit( $status, 80 );
     }
 
-    private static function parameter_label( string $parameter ): string {
+    public static function parameter_label( string $parameter ): string {
         return [
             'site_name'       => 'نام فروشگاه',
             'customer_name'   => 'نام مشتری',
@@ -406,6 +406,14 @@ final class LogFormatter {
             'product_url'     => 'لینک محصول',
             'cart_url'        => 'لینک سبد خرید',
             'tracked_url'     => 'لینک پیگیری‌شده',
+            'tracking_code'   => 'کد رهگیری',
+            'shipping_method' => 'روش ارسال',
+            'discount_code'   => 'کد تخفیف',
+            'reorder_url'     => 'لینک خرید مجدد',
+            'order_eta'       => 'زمان تقریبی تحویل',
+            'cashback_amount' => 'مبلغ کش‌بک',
+            'cashback_balance'=> 'موجودی کیف پول',
+            'expires_at'      => 'تاریخ انقضا',
             'otp'             => 'کد تأیید',
             'otp_code'        => 'کد تأیید',
             'message'         => 'متن پیام',

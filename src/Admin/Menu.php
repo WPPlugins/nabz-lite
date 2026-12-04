@@ -5,6 +5,7 @@ defined( 'ABSPATH' ) || exit;
 
 use Nabz\Admin\Pages\AnalyticsPage;
 use Nabz\Admin\Pages\CustomersPage;
+use Nabz\Admin\Pages\CampaignsPage;
 use Nabz\Admin\Pages\CashbackPage;
 use Nabz\Admin\Pages\FreeMessagesPage;
 use Nabz\Admin\Pages\LicensePage;
@@ -12,6 +13,7 @@ use Nabz\Admin\Pages\LogsPage;
 use Nabz\Admin\Pages\MessagesPage;
 use Nabz\Admin\Pages\MessengersPage;
 use Nabz\Admin\Pages\SalesPage;
+use Nabz\Admin\Pages\SmsFlowsPage;
 use Nabz\Admin\Pages\SmsLoginPage;
 use Nabz\Admin\Pages\WinbackPage;
 use Nabz\Admin\Pages\TimingPage;
@@ -91,6 +93,8 @@ class Menu {
         add_action( 'admin_post_nabz_save_timing', [ $timing, 'save' ] );
         add_action( 'admin_post_nabz_save_login', [ $smslogin, 'save' ] );
         add_action( 'wp_ajax_nabz_custom_meta_values', [ $smslogin, 'ajax_custom_meta_values' ] );
+        $sms_flows = new SmsFlowsPage( $this->c );
+        add_action( 'wp_ajax_' . SmsFlowsPage::TEXT_ACTION, [ $sms_flows, 'ajax_message_text' ] );
         if ( $premium_active && $messengers && $winback && $messages instanceof MessagesPage ) {
             add_action( 'admin_post_nabz_messenger_link_start',  [ $messengers, 'link_start' ] );
             add_action( 'admin_post_nabz_messenger_link_verify', [ $messengers, 'link_verify' ] );
@@ -110,6 +114,8 @@ class Menu {
             add_action( 'wp_ajax_nabz_campaign_audience_preview', [ $messages, 'ajax_campaign_audience_preview' ] );
             add_action( 'admin_post_nabz_delete_campaign_template', [ $messages, 'delete_campaign_template' ] );
         }
+        $campaigns = new CampaignsPage( new MessagesPage( $this->c ) );
+        add_action( 'admin_post_nabz_manage_campaign_audience', [ $campaigns, 'handle' ] );
         add_action( 'admin_post_nabz_rfm_recompute', [ $customers, 'recompute' ] );
         AccountGate::register();
     }
@@ -139,6 +145,8 @@ class Menu {
             56
         );
         add_submenu_page( 'nabz', 'اتصال و اعتبار', 'اتصال و اعتبار', $cap, 'nabz',          [ $license,   'render' ] );
+        $campaigns = new CampaignsPage( new MessagesPage( $this->c ) );
+        add_submenu_page( 'nabz', 'کمپین‌ساز نبض', 'کمپین‌ساز', $cap, CampaignsPage::SLUG, [ $campaigns, 'render' ] );
         add_submenu_page( 'nabz', 'داشبورد فروش',     'داشبورد فروش',     $cap, 'nabz-sales',     [ $sales,     'render' ] );
         add_submenu_page( 'nabz', 'کش‌بک و کیف پول', 'کش‌بک و کیف پول', $cap, 'nabz-cashback', [ $cashback, 'render' ] );
         add_submenu_page(
@@ -161,6 +169,7 @@ class Menu {
             } )
         );
         add_submenu_page( 'nabz', 'مدیریت پیام‌ها', 'مدیریت پیام‌ها', $cap, 'nabz-messages', AccountGate::page( 'مدیریت پیام‌ها', 'chat', [ $messages, 'render' ] ) );
+        add_submenu_page( 'nabz', SmsFlowsPage::TITLE, SmsFlowsPage::TITLE, $cap, SmsFlowsPage::SLUG, [ new SmsFlowsPage( $this->c ), 'render' ] );
         add_submenu_page(
             'nabz',
             'پیام‌رسان‌ها',
@@ -247,6 +256,10 @@ class Menu {
         }
         wp_enqueue_script( 'nabz-premium-preview', NABZ_URL . 'assets/js/premium-preview.js', [], self::asset_ver( 'assets/js/premium-preview.js' ), true );
         wp_enqueue_style( 'nabz-admin', NABZ_URL . 'assets/css/admin.css', [], self::asset_ver( 'assets/css/admin.css' ) );
+        if ( strpos( $hook, SmsFlowsPage::SLUG ) !== false ) {
+            wp_enqueue_style( 'nabz-sms-flows', NABZ_URL . 'assets/css/sms-flows.css', [ 'nabz-admin' ], self::asset_ver( 'assets/css/sms-flows.css' ) );
+            wp_enqueue_script( 'nabz-sms-flows', NABZ_URL . 'assets/js/sms-flows.js', [], self::asset_ver( 'assets/js/sms-flows.js' ), true );
+        }
         wp_enqueue_style( 'nabz-confirm-modal', NABZ_URL . 'assets/css/confirm-modal.css', [], self::asset_ver( 'assets/css/confirm-modal.css' ) );
         wp_enqueue_script( 'nabz-confirm-modal', NABZ_URL . 'assets/js/confirm-modal.js', [], self::asset_ver( 'assets/js/confirm-modal.js' ), true );
         wp_enqueue_style( 'nabz-toast', NABZ_URL . 'assets/css/toast.css', [], self::asset_ver( 'assets/css/toast.css' ) );
@@ -268,6 +281,10 @@ class Menu {
         if ( strpos( $hook, 'nabz-login' ) !== false ) {
             wp_enqueue_script( 'nabz-login-settings-preview', NABZ_URL . 'assets/js/login-settings-preview.js', [ 'nabz-admin' ], self::asset_ver( 'assets/js/login-settings-preview.js' ), true );
             wp_enqueue_style( 'nabz-login-preview', NABZ_URL . 'assets/css/login.css', [ 'nabz-admin' ], self::asset_ver( 'assets/css/login.css' ) );
+        }
+        if ( strpos( $hook, CampaignsPage::SLUG ) !== false && ( $_GET['view'] ?? '' ) === 'audiences' ) {
+            wp_enqueue_script( 'nabz-campaign-qrcode', NABZ_URL . 'assets/js/vendor/qrcode-generator.js', [], '1.4.4', true );
+            wp_enqueue_script( 'nabz-campaign-signup-qr', NABZ_URL . 'assets/js/campaign-signup-qr.js', [ 'nabz-campaign-qrcode' ], self::asset_ver( 'assets/js/campaign-signup-qr.js' ), true );
         }
         if ( strpos( $hook, 'nabz-messages' ) !== false ) {
             wp_enqueue_script( 'nabz-admin-recipients', NABZ_URL . 'assets/js/admin-recipients.js', [ 'nabz-admin' ], self::asset_ver( 'assets/js/admin-recipients.js' ), true );

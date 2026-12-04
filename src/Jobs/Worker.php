@@ -82,6 +82,15 @@ class Worker {
         $payload     = json_decode( (string) $job['payload'], true );
         $payload     = is_array( $payload ) ? $payload : [];
 
+        if ( ( $payload['message_type'] ?? '' ) === 'campaign' ) {
+            $phone = \Nabz\Events\Helpers::normalize_phone( (string) ( $payload['customer_number'] ?? '' ) );
+            $rule = \Nabz\Crm\CampaignAudiences::contact_rules( [ $phone ] )[ $phone ] ?? null;
+            if ( $rule && $rule['permission'] !== 'allowed' ) {
+                $this->jobs->fail( $id, 'ارسال تبلیغاتی برای این مخاطب مجاز نیست.', 0, $max, $max );
+                return;
+            }
+        }
+
         // Breaker open → don't burn an attempt; reschedule after cooldown.
         if ( ! ( (string) $job['job_type'] === 'sms_send' && \Nabz\Sms\GatewaySettings::external() ) && $this->breaker->is_open() ) {
             $this->jobs->reschedule_without_attempt(

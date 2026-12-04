@@ -9,6 +9,18 @@ defined( 'ABSPATH' ) || exit;
  * available, with «تومان» as the fallback symbol.
  */
 class Money {
+    private const RIAL_FACTORS = [
+        'IRR'  => 1.0,
+        'IRT'  => 10.0,
+        'IRHR' => 1000.0,
+        'IRHT' => 10000.0,
+    ];
+
+    public static function to_rials( float $amount, string $currency ): ?float {
+        $factor = self::RIAL_FACTORS[ strtoupper( trim( $currency ) ) ] ?? null;
+        return $factor === null ? null : $amount * $factor;
+    }
+
     /**
      * Convert an order amount to the store's current Iranian currency unit.
      *
@@ -37,17 +49,11 @@ class Money {
         }
 
         // Each factor is the value of one unit in Iranian rials.
-        $rial_factors = [
-            'IRR'  => 1.0,
-            'IRT'  => 10.0,
-            'IRHR' => 1000.0,
-            'IRHT' => 10000.0,
-        ];
-        if ( ! isset( $rial_factors[ $from ], $rial_factors[ $to ] ) ) {
+        if ( ! isset( self::RIAL_FACTORS[ $from ], self::RIAL_FACTORS[ $to ] ) ) {
             return $amount;
         }
 
-        return $amount * $rial_factors[ $from ] / $rial_factors[ $to ];
+        return $amount * self::RIAL_FACTORS[ $from ] / self::RIAL_FACTORS[ $to ];
     }
 
     public static function price( float $amount ): string {

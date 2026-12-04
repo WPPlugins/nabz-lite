@@ -97,8 +97,11 @@ final class FreeMessagesPage {
                     </div>
                 </form>
 
+                <section id="nbz-campaign" class="ss-card"><div class="ss-card__body">
+                    <h2>کمپین‌ساز نبض</h2>
+                    <a class="button" href="<?php echo esc_url( CampaignsPage::url() ); ?>">ساخت و مدیریت کمپین</a>
+                </div></section>
                 <?php PremiumPreview::render_section( Features::MESSENGERS ); ?>
-                <?php PremiumPreview::render_section( Features::SMART_CAMPAIGNS ); ?>
                 <?php $this->render_preview_data( $previews ); ?>
             </div>
         </div>

@@ -38,10 +38,14 @@ class Logger {
         return $result !== false ? 1 : 0;
     }
 
-    public static function recent( int $limit = 100 ): array {
+    public static function recent( int $limit = 100, string $event = '' ): array {
         global $wpdb;
         $limit = max( 1, min( 500, $limit ) );
-        $rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM " . self::table() . " ORDER BY id DESC LIMIT %d", $limit ), ARRAY_A );
+        $table = self::table();
+        $query = $event === ''
+            ? $wpdb->prepare( "SELECT * FROM {$table} ORDER BY id DESC LIMIT %d", $limit )
+            : $wpdb->prepare( "SELECT * FROM {$table} WHERE event=%s ORDER BY id DESC LIMIT %d", $event, $limit );
+        $rows = $wpdb->get_results( $query, ARRAY_A );
         return is_array( $rows ) ? $rows : [];
     }
 }

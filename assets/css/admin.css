@@ -5966,3 +5966,13 @@ body.nbz-account-logout-modal-open { overflow: hidden; }
 .nabz-wrap .nabz-sms-settings .nabz-gateway-form { text-align:start; }
 .nabz-wrap .nabz-gateway-form__actions { display:flex; justify-content:flex-end; margin-block-start:20px; }
 .nabz-wrap .nbz-msgr-account--sms .nbz-msgr-account__head { flex-wrap:wrap; }
+
+.nbz-audience-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .65rem;
+    padding-block: .65rem;
+}
+.nbz-audience-table { overflow-x: auto; }
+.nbz-audience-table table { min-width: 31rem; }

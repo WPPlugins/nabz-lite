@@ -8,7 +8,7 @@ use Nabz\Support\Icons;
 /** Shared CRM campaign cards; suggestions are provided by the paid controller. */
 class CustomerCampaignView {
     public function render( array $playbooks, bool $preview = false ): void {
-        $messages_url = admin_url( 'admin.php?page=nabz-messages' );
+        $campaign_url = \Nabz\Admin\Pages\CampaignsPage::url();
         ?>
         <div class="ss-card nbz-acc is-open">
             <div class="ss-card__header nbz-acc__header" role="button" tabindex="0" aria-expanded="true"><div>
@@ -23,7 +23,7 @@ class CustomerCampaignView {
                     $url = add_query_arg( [
                         'campaign_segment' => sanitize_key( (string) $playbook['segment'] ),
                         'campaign_msg'     => rawurlencode( (string) $playbook['message'] ),
-                    ], $messages_url ) . '#nbz-campaign';
+                    ], $campaign_url ) . '#nbz-campaign';
                     ?>
                     <div class="nbz-pb-card" style="--seg:<?php echo esc_attr( (string) $playbook['color'] ); ?>">
                         <h3 class="nbz-pb-card__title"><?php echo esc_html( (string) $playbook['title'] ); ?></h3>

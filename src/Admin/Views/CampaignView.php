@@ -48,8 +48,12 @@ class CampaignView {
     public function render( array $data ): void {
         $preview = (bool) ( $data['preview'] ?? false );
         extract( $data, EXTR_SKIP );
+        $pre_group = isset( $_GET['group'] ) ? absint( $_GET['group'] ) : 0;
         $pre_seg = isset( $_GET['campaign_segment'] ) ? sanitize_key( (string) wp_unslash( $_GET['campaign_segment'] ) ) : '';
         $pre_msg = isset( $_GET['campaign_msg'] ) ? sanitize_textarea_field( (string) wp_unslash( $_GET['campaign_msg'] ) ) : '';
+        if ( $pre_group && $pre_msg === '' ) {
+            $pre_msg = '{customer_name} عزیز، از دیدن دوبارهٔ شما خوشحال می‌شویم. به فروشگاه {site_name} سر بزنید: {link}';
+        }
         $pre_template_id = isset( $_GET['template_id'] ) ? sanitize_text_field( (string) wp_unslash( $_GET['template_id'] ) ) : '';
         $pre_template_name = isset( $_GET['template_name'] ) ? sanitize_text_field( (string) wp_unslash( $_GET['template_name'] ) ) : '';
         if ( $pre_template_id !== '' ) {
@@ -73,7 +77,7 @@ class CampaignView {
         // A campaign opened from a CRM recommendation should land directly in
         // the editable manual composer; a fresh visit starts with the simpler
         // smart-opportunity view when one is available.
-        $initial_mode = $has_smart_opportunities && $pre_seg === '' && $pre_msg === '' && $pre_template_id === ''
+        $initial_mode = $has_smart_opportunities && ! $pre_group && $pre_seg === '' && $pre_msg === '' && $pre_template_id === ''
             ? 'smart'
             : 'manual';
         ?>
@@ -183,6 +187,18 @@ class CampaignView {
                     </div>
 
                     <div class="nbz-campaign-source-panel" data-campaign-source-panel="smart">
+                        <?php if ( ! empty( $saved_groups ) ) : ?>
+                            <div class="ss-field">
+                                <label class="ss-field__label" for="nabz-saved-audience">گروه ذخیره‌شده</label>
+                                <select id="nabz-saved-audience" name="saved_audience">
+                                    <option value="">از فیلترهای زیر استفاده شود</option>
+                                    <?php foreach ( $saved_groups as $group ) : ?>
+                                        <option value="<?php echo (int) $group['id']; ?>" <?php selected( $pre_group, (int) $group['id'] ); ?>><?php echo esc_html( $group['name'] ); ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <p class="ss-field__hint">با انتخاب گروه، همین گروه مبنای ارسال می‌شود.</p>
+                            </div>
+                        <?php endif; ?>
                     <?php if ( $preview || array_sum( $counts ) > 0 ) : ?>
                         <div class="ss-field">
                             <label class="ss-field__label">سگمنت‌های هدف</label>
@@ -305,7 +321,7 @@ class CampaignView {
 
                     <div class="ss-field nbz-campaign-link-field">
                         <label class="ss-field__label" for="campaign_url">لینک مقصد <span>اختیاری</span></label>
-                        <input type="url" id="campaign_url" name="campaign_url" dir="ltr" inputmode="url" placeholder="<?php echo esc_attr( home_url( '/offer/' ) ); ?>" <?php disabled( ! $campaigns_enabled ); ?>>
+                        <input type="url" id="campaign_url" name="campaign_url" dir="ltr" inputmode="url" value="<?php echo $pre_group ? esc_attr( home_url( '/' ) ) : ''; ?>" placeholder="<?php echo esc_attr( home_url( '/offer/' ) ); ?>" <?php disabled( ! $campaigns_enabled ); ?>>
                         <p class="ss-field__hint">فقط یک صفحه از همین سایت؛ نبض لینک را پیش از ارسال کوتاه می‌کند. اگر {link} را درج نکنید، لینک خودکار به انتهای پیام اضافه می‌شود.</p>
                     </div>
 
