@@ -5,7 +5,7 @@ Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.5.36
+Stable tag: 1.5.37
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -117,6 +117,9 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 3. صف و گزارش پیام‌های در انتظار، ارسال‌شده و ناموفق.
 
 == Changelog ==
+
+= 1.5.37 =
+* گزارش پیامک‌ها پذیرش درخواست توسط سرویس را جدا از تحویل تأییدشده نمایش می‌دهد.
 
 = 1.5.36 =
 * در صفحهٔ نبض، تنظیمات یادآوری سبد خرید و گزارش ارسال‌های همان یادآوری در دسترس فروشگاه است.

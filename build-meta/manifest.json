@@ -1,9 +1,9 @@
 {
     "schema": 1,
     "product": "nabz",
-    "version": "1.5.36",
+    "version": "1.5.37",
     "flavor": "source",
-    "source_date_epoch": 1796393571,
+    "source_date_epoch": 1796715948,
     "requires": {
         "php": ">=7.4",
         "wordpress": ">=6.0",
@@ -13,8 +13,8 @@
     },
     "files": {
         "CHANGELOG.md": {
-            "sha256": "61bd9908e4c7faa1bf3572472ad4ab48bd630c9f224e012df51f9037d9d37ef1",
-            "bytes": 58188
+            "sha256": "e1d22f9f2a2842c801e02d5c22644f90e118139f161f23de2dd8ae9bc1a13943",
+            "bytes": 58363
         },
         "LICENSE": {
             "sha256": "1e9737f10797d8d4f6ab9e98d22418deb88a8f00188fdb0fcc1bcf431563db24",
@@ -273,7 +273,7 @@
             "bytes": 8387
         },
         "build-meta/sbom.spdx.json": {
-            "sha256": "2ab298628bd557e040b556070e703fd41e06b1514ac4ae36cd1ed9da73f8cd9f",
+            "sha256": "59c9f71ba5906b5a79eb2642a084c0e59865755b92f790e7d6fccce5e4c7d952",
             "bytes": 2092
         },
         "composer.json": {
@@ -281,12 +281,12 @@
             "bytes": 283
         },
         "nabz.php": {
-            "sha256": "599d99ddc3cb4d009ad877a21487a6fc09d897f07640f2456e3f0e3ebbbe15c0",
+            "sha256": "d61b9716a49782ca86245395771be294fe6554c72f5f94287532d1057930c5e3",
             "bytes": 2921
         },
         "readme.txt": {
-            "sha256": "74c2afd55b279ef15c111bed88441f7cfc4e308d508705cc2e29784965c097dc",
-            "bytes": 27015
+            "sha256": "af54ce292b9c4f98bbe379a089e5d314a846f25916be4bef374e1491783653fc",
+            "bytes": 27175
         },
         "src/Admin/AccountGate.php": {
             "sha256": "bb7ffacae04647a39bc55840dc979e8fa8fb7329e5c3f258774b0d51db6f16f7",
@@ -333,8 +333,8 @@
             "bytes": 33992
         },
         "src/Admin/Pages/LogsPage.php": {
-            "sha256": "c1c2c10cd3231f9f1b0d08823e7a790b4856bfc62063687669109e477c8cd260",
-            "bytes": 29163
+            "sha256": "2817e440420112726883d6351b27b752ceec6f944dab97c21c0320f546f596df",
+            "bytes": 29375
         },
         "src/Admin/Pages/SalesPage.php": {
             "sha256": "91a89d4a350f43f0f9b8135055882d0fd13caa871a5fa46ab257c8a3514cece5",

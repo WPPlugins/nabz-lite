@@ -24,7 +24,8 @@ class LogsPage {
     /** Persian label for a backend message status. */
     private function backend_status_label( string $st ): string {
         return [
-            'sent'           => 'ارسال شد',
+            'sent'           => 'پذیرفته‌شده توسط سرویس',
+            'delivered'      => 'تحویل شد',
             'accepted'       => 'پذیرفته شد',
             'failed'         => 'ناموفق',
             'failed_final'   => 'ناموفق نهایی',
@@ -36,8 +37,9 @@ class LogsPage {
 
     private function backend_status_badge( string $st ): string {
         return [
-            'sent'           => 'ss-badge--success',
-            'accepted'       => 'ss-badge--success',
+            'sent'           => 'ss-badge--info',
+            'delivered'      => 'ss-badge--success',
+            'accepted'       => 'ss-badge--info',
             'failed'         => 'ss-badge--danger',
             'failed_final'   => 'ss-badge--danger',
             'pending'        => 'ss-badge--warning',
@@ -446,7 +448,7 @@ class LogsPage {
                         لاگ سرور (بکند)
                         <?php echo wp_kses( \Nabz\Support\HelpLink::get( 'logs-and-troubleshooting', 'لاگ سرور' ), \Nabz\Support\HelpLink::allowed_html() ); ?>
                     </h2>
-                    <p class="ss-card__desc">رکورد واقعی ارسال در سمت سرور (وضعیت نهایی، تعداد بخش، هزینه و شناسهٔ پیام نزد اپراتور).</p>
+                    <p class="ss-card__desc">«پذیرفته‌شده توسط سرویس» یعنی سرویس پیامک درخواست ارسال را ثبت کرده است. وضعیت «تحویل شد» پس از دریافت گزارش تحویل نمایش داده می‌شود.</p>
                 </div>
                 <?php if ( $wallet !== null ) : ?>
                     <span class="ss-header__badge">کیف پول: <?php echo esc_html( number_format_i18n( (int) $wallet  ) ); ?></span>
