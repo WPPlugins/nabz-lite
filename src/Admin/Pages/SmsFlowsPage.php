@@ -18,28 +18,33 @@ use Nabz\Support\Icons;
 use Nabz\Support\LogFormatter;
 use Nabz\Support\Logger;
 use Nabz\Support\MessageText;
+use Nabz\Support\MessengerBrands;
 
 final class SmsFlowsPage {
-    public const SLUG = 'nabz-sms-flows';
-    public const TITLE = 'مسیرهای پیامک';
+    public const LEGACY_SLUG = 'nabz-sms-flows';
+    public const TITLE = 'مسیرهای ارسال';
+    private const MESSAGES_SLUG = 'nabz-messages';
+    private const OVERVIEW = 'sms-flows';
+    private const HISTORY = 'sms-history';
+    private const OTP_HISTORY = 'sms-otp-history';
     public const TEXT_ACTION = 'nabz_sms_flow_text';
     private const PAGE_SIZE = 20;
     private const SEND_STATES = [
-        'delivered'      => [ 'تحویل شد', 'green' ],
-        'sent'           => [ 'ارسال شد', 'green' ],
-        'accepted'       => [ 'پذیرفته شد', 'blue' ],
-        'completed'      => [ 'صف تکمیل شد', 'blue' ],
-        'running'        => [ 'در حال ارسال', 'blue' ],
-        'sending'        => [ 'در حال ارسال', 'blue' ],
-        'pending'        => [ 'در انتظار', 'amber' ],
-        'reserved'       => [ 'در انتظار', 'amber' ],
-        'queued'         => [ 'در صف', 'amber' ],
-        'retry'          => [ 'در انتظار تلاش مجدد', 'amber' ],
-        'reconciliation' => [ 'در حال بررسی', 'amber' ],
-        'dead'           => [ 'ناموفق نهایی', 'red' ],
-        'failed_final'   => [ 'ناموفق نهایی', 'red' ],
-        'failed'         => [ 'ناموفق', 'red' ],
-        'simulated'      => [ 'شبیه‌سازی', 'gray' ],
+        'delivered'      => [ 'تحویل شد', 'success' ],
+        'sent'           => [ 'ارسال شد', 'success' ],
+        'accepted'       => [ 'پذیرفته شد', 'info' ],
+        'completed'      => [ 'صف تکمیل شد', 'info' ],
+        'running'        => [ 'در حال ارسال', 'info' ],
+        'sending'        => [ 'در حال ارسال', 'info' ],
+        'pending'        => [ 'در انتظار', 'warning' ],
+        'reserved'       => [ 'در انتظار', 'warning' ],
+        'queued'         => [ 'در صف', 'warning' ],
+        'retry'          => [ 'در انتظار تلاش مجدد', 'warning' ],
+        'reconciliation' => [ 'در حال بررسی', 'warning' ],
+        'dead'           => [ 'ناموفق نهایی', 'danger' ],
+        'failed_final'   => [ 'ناموفق نهایی', 'danger' ],
+        'failed'         => [ 'ناموفق', 'danger' ],
+        'simulated'      => [ 'شبیه‌سازی', '' ],
     ];
 
     private Container $c;
@@ -48,43 +53,68 @@ final class SmsFlowsPage {
         $this->c = $c;
     }
 
+    public static function is_current_view(): bool {
+        return in_array( self::query( 'view' ), [ self::OVERVIEW, self::HISTORY, self::OTP_HISTORY ], true );
+    }
+
+    public static function overview_url(): string {
+        return self::url();
+    }
+
+    public static function render_button(): void {
+        ?>
+        <a class="button button-secondary" href="<?php echo esc_url( self::overview_url() ); ?>"><?php echo esc_html( self::TITLE ); ?></a>
+        <?php
+    }
+
+    public static function redirect_legacy(): void {
+        $view = self::query( 'view' );
+        $args = [];
+        if ( $view === 'activity' ) {
+            $args = [ 'view' => self::HISTORY, 'flow' => self::query( 'flow' ), 'before' => absint( self::query( 'before' ) ) ];
+        } elseif ( $view === 'otp' ) {
+            $args['view'] = self::OTP_HISTORY;
+        }
+        $category = $view === '' || $view === 'map' ? self::query( 'category' ) : '';
+        wp_safe_redirect( self::url( $args ) . ( $category !== '' ? '#nbz-flow-' . $category : '' ) );
+        exit;
+    }
+
     public function render(): void {
         if ( ! current_user_can( 'manage_options' ) ) {
             return;
         }
 
-        $groups = CustomerFlows::groups();
         $view = self::query( 'view' );
-        $view = in_array( $view, [ 'activity', 'otp' ], true ) ? $view : 'map';
-        $active = $view === 'map'
-            ? CustomerFlows::active_groups( $groups, $this->channels(), $this->c->get( Cashback::class ) )
-            : [];
-        $active_count = array_sum( array_map( 'count', array_column( $active, 'flows' ) ) );
+        $overview = ! in_array( $view, [ self::HISTORY, self::OTP_HISTORY ], true );
         ?>
         <div class="wrap">
             <hr class="wp-header-end">
-            <main class="nabz-wrap nbz-flows" dir="rtl">
-                <header class="nbz-flows__hero">
+            <main class="nabz-wrap nbz-flows">
+                <header class="ss-header nbz-flows__header">
                     <div>
-                        <span class="nbz-flows__hero-icon"><?php self::icon( 'message' ); ?></span>
-                        <h1><?php echo esc_html( self::TITLE ); ?></h1>
-                        <p>ببینید چه اتفاقی برای مشتری پیامک می‌فرستد و نتیجهٔ ارسال چه بوده است.</p>
+                        <h1 class="ss-header__title">
+                            <?php self::icon( 'format-chat' ); ?>
+                            <?php echo esc_html( $overview ? self::TITLE : 'سابقهٔ پیامک' ); ?>
+                        </h1>
+                        <?php if ( $overview ) : ?>
+                            <p class="ss-header__subtitle">از اتفاقی که برای مشتری می‌افتد تا پیامی که دریافت می‌کند.</p>
+                        <?php endif; ?>
                     </div>
-                    <?php if ( $view === 'map' ) : ?>
-                        <p class="nbz-flows__active-count">
-                            <strong><?php echo esc_html( (string) $active_count ); ?></strong>
-                            مسیر فعال
-                        </p>
-                    <?php endif; ?>
+                    <nav class="nbz-flows__actions" aria-label="نماهای مدیریت پیام‌ها">
+                        <a class="button button-secondary" href="<?php echo esc_url( admin_url( 'admin.php?page=' . self::MESSAGES_SLUG ) ); ?>">بازگشت به مدیریت پیام‌ها</a>
+                        <?php if ( $overview ) : ?>
+                            <?php JourneysPage::render_button(); ?>
+                            <a class="button button-secondary" href="<?php echo esc_url( self::url( [ 'view' => self::HISTORY ] ) ); ?>">سابقهٔ پیامک</a>
+                        <?php else : ?>
+                            <a class="button button-secondary" href="<?php echo esc_url( self::overview_url() ); ?>"><?php echo esc_html( self::TITLE ); ?></a>
+                        <?php endif; ?>
+                    </nav>
                 </header>
-                <nav class="nbz-flows__nav" aria-label="نماهای مسیر پیامک">
-                    <?php self::nav_link( 'نقشهٔ ارسال', 'layout', self::url(), $view === 'map' ); ?>
-                    <?php self::nav_link( 'سابقهٔ ارسال', 'clock', self::url( [ 'view' => 'activity' ] ), $view !== 'map' ); ?>
-                </nav>
-                <?php if ( $view === 'map' ) : ?>
-                    <?php $this->render_map( $groups, $active ); ?>
+                <?php if ( $overview ) : ?>
+                    <?php $this->render_overview( CustomerFlows::overview_groups( $this->channels(), $this->c->get( Cashback::class ) ) ); ?>
                 <?php else : ?>
-                    <?php $this->render_activity( $view, $groups ); ?>
+                    <?php $this->render_activity( $view, CustomerFlows::groups() ); ?>
                 <?php endif; ?>
             </main>
         </div>
@@ -103,87 +133,43 @@ final class SmsFlowsPage {
         return null;
     }
 
-    private function render_map( array $groups, array $active ): void {
-        $category = self::query( 'category' );
-        $category = isset( $groups[ $category ] ) ? $category : '';
-        $visible = $category === '' ? $active : array_intersect_key( $active, [ $category => true ] );
+    private function render_overview( array $groups ): void {
         ?>
-        <div class="nbz-flows__layout">
-            <?php if ( $active || $category !== '' ) : ?>
-                <nav class="nbz-flows__categories" aria-label="دسته‌های مسیر ارسال">
-                    <h2>دسته‌بندی</h2>
-                    <?php self::nav_link( 'همهٔ مسیرهای فعال', 'list', self::url(), $category === '' ); ?>
-                    <?php foreach ( $active as $key => $group ) : ?>
-                        <?php self::nav_link( $group['label'], $group['icon'], self::url( [ 'category' => $key ] ), $key === $category ); ?>
-                    <?php endforeach; ?>
-                </nav>
-            <?php endif; ?>
-            <div class="nbz-flows__groups">
-                <?php if ( ! $visible ) : ?>
-                    <?php $this->render_empty_map( $groups[ $category ] ?? [] ); ?>
-                <?php endif; ?>
-                <?php foreach ( $visible as $group ) : ?>
-                    <section class="nbz-flows__panel">
-                        <h2 class="nbz-flows__group-title"><span><?php self::icon( $group['icon'] ); ?></span><?php echo esc_html( $group['label'] ); ?></h2>
-                        <ul class="nbz-flows__roadmap">
-                            <?php foreach ( $group['flows'] as $type => $flow ) : ?>
-                                <li class="nbz-flows__flow">
-                                    <div class="nbz-flows__step">
-                                        <span class="nbz-flows__step-icon"><?php self::icon( 'play' ); ?></span>
+        <div class="ss-card nbz-flows__overview">
+            <?php foreach ( $groups as $key => $group ) : ?>
+                <section id="nbz-flow-<?php echo esc_attr( $key ); ?>">
+                    <h2 class="nbz-flows__category"><?php echo esc_html( $group['label'] ); ?></h2>
+                    <ul class="nbz-flows__list">
+                        <?php foreach ( $group['flows'] as $type => $flow ) :
+                            $channel = $flow['channel'];
+                            $timed = $flow['timing'] !== '';
+                            $status = $channel === '' ? 'غیرفعال' : ( $channel === 'sms' ? 'ارسال با پیامک' : 'ارسال با ' . MessengerBrands::label( $channel ) );
+                            ?>
+                            <li class="nbz-flows__row" data-message-type="<?php echo esc_attr( $type ); ?>">
+                                <ol class="nbz-flows__steps<?php echo $timed ? ' nbz-flows__steps--timed' : ''; ?>" role="list" aria-label="<?php echo esc_attr( 'مسیر «' . $flow['label'] . '»' ); ?>">
+                                    <li class="nbz-flows__step nbz-flows__step--trigger">
+                                        <strong><?php echo esc_html( $flow['trigger'] ); ?></strong>
+                                    </li>
+                                    <?php if ( $timed ) : ?>
+                                        <li class="nbz-flows__step nbz-flows__step--time">
+                                            <span class="nbz-flows__arrow" aria-hidden="true"></span>
+                                            <?php echo esc_html( $flow['timing'] ); ?>
+                                        </li>
+                                    <?php endif; ?>
+                                    <li class="nbz-flows__step nbz-flows__step--message">
+                                        <span class="nbz-flows__arrow" aria-hidden="true"></span>
+                                        <h3 class="ss-msg-item__title"><?php echo esc_html( 'پیام ' . $flow['label'] ); ?></h3>
                                         <div>
-                                            <span class="nbz-flows__step-label">رویداد</span>
-                                            <p><?php echo esc_html( $flow['trigger'] ); ?></p>
+                                            <?php self::badge( [ $status, $channel === '' ? '' : 'success' ] ); ?>
                                         </div>
-                                    </div>
-                                    <span class="nbz-flows__connector" aria-hidden="true"></span>
-                                    <div class="nbz-flows__step nbz-flows__step--message">
-                                        <span class="nbz-flows__step-icon"><?php self::icon( 'message' ); ?></span>
-                                        <div>
-                                            <span class="nbz-flows__step-label">پیامک به مشتری</span>
-                                            <h3><?php echo esc_html( $flow['label'] ); ?></h3>
-                                            <?php if ( $flow['timing'] !== '' ) : ?>
-                                                <p class="nbz-flows__timing"><?php self::icon( 'clock' ); ?><?php echo esc_html( $flow['timing'] ); ?></p>
-                                            <?php endif; ?>
-                                            <button type="button" class="nbz-flows__text-button" aria-haspopup="dialog" aria-controls="nbz-sms-flow-text"
-                                                aria-label="<?php echo esc_attr( 'متن ارسالی ' . $flow['label'] ); ?>"
-                                                data-nbz-flow-text="<?php echo esc_attr( $type ); ?>" data-flow-label="<?php echo esc_attr( $flow['label'] ); ?>">
-                                                <?php self::icon( 'eye' ); ?>متن ارسالی
-                                            </button>
-                                        </div>
-                                    </div>
-                                </li>
-                            <?php endforeach; ?>
-                        </ul>
-                    </section>
-                <?php endforeach; ?>
-            </div>
+                                    </li>
+                                </ol>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </section>
+            <?php endforeach; ?>
         </div>
-        <?php if ( $visible ) : ?>
-            <?php self::render_text_dialog(); ?>
-        <?php endif; ?>
-        <?php
-    }
-
-    private static function render_text_dialog(): void {
-        ?>
-        <dialog id="nbz-sms-flow-text" class="nbz-flows__text-dialog" aria-labelledby="nbz-sms-flow-text-title"
-            data-url="<?php echo esc_url( admin_url( 'admin-ajax.php' ) ); ?>"
-            data-action="<?php echo esc_attr( self::TEXT_ACTION ); ?>"
-            data-nonce="<?php echo esc_attr( wp_create_nonce( self::TEXT_ACTION ) ); ?>">
-            <div class="nbz-flows__text-head">
-                <div>
-                    <span>متن ارسالی</span>
-                    <h2 id="nbz-sms-flow-text-title"></h2>
-                </div>
-                <form method="dialog">
-                    <button type="submit" aria-label="بستن" autofocus><?php self::icon( 'x-circle' ); ?></button>
-                </form>
-            </div>
-            <div class="nbz-flows__text-body">
-                <p data-flow-text-status role="status"></p>
-                <pre data-flow-text-content dir="auto" hidden></pre>
-            </div>
-        </dialog>
         <?php
     }
 
@@ -262,39 +248,23 @@ final class SmsFlowsPage {
             ? $message : '';
     }
 
-    private function render_empty_map( array $group ): void {
-        $title = $group ? sprintf( 'برای «%s» پیامک فعالی ندارید.', $group['label'] ) : 'هنوز مسیر پیامک فعالی ندارید.';
-        $first_flow = $group ? reset( $group['flows'] ) : [];
-        $settings = $first_flow['settings'] ?? 'nabz-messages';
-        if ( ! Options::delivery_connected() ) {
-            $settings = GatewaySettings::external() ? 'nabz-messengers' : 'nabz';
-        }
-        ?>
-        <section class="nbz-flows__panel nbz-flows__empty">
-            <span><?php self::icon( 'message' ); ?></span>
-            <h2><?php echo esc_html( $title ); ?></h2>
-            <a href="<?php echo esc_url( admin_url( 'admin.php?page=' . $settings ) ); ?>">بازکردن تنظیمات پیامک</a>
-        </section>
-        <?php
-    }
-
     private function render_activity( string $view, array $groups ): void {
         ?>
-        <section class="nbz-flows__panel nbz-flows__activity">
-            <header>
-                <h2>سابقهٔ ارسال</h2>
-                <p>وضعیت ثبت‌شدهٔ پیامک‌ها، شمارهٔ خلاصه‌شده و زمان ارسال یا تلاش بعدی.</p>
-            </header>
-            <nav class="nbz-flows__segments" aria-label="نوع سابقه">
-                <?php self::nav_link( 'پیامک‌های صف فروشگاه', 'list', self::url( [ 'view' => 'activity' ] ), $view === 'activity' ); ?>
-                <?php self::nav_link( 'کدهای تأیید', 'shield', self::url( [ 'view' => 'otp' ] ), $view === 'otp' ); ?>
-            </nav>
-            <?php if ( $view === 'otp' ) : ?>
-                <?php $this->render_otp_activity(); ?>
-            <?php else : ?>
-                <?php unset( $groups['security'] ); ?>
-                <?php $this->render_queue_activity( $groups ); ?>
-            <?php endif; ?>
+        <section class="ss-card">
+            <div class="ss-card__header">
+                <nav class="nbz-flows__actions" aria-label="نوع سابقه">
+                    <?php self::nav_link( 'پیامک‌های فروشگاه', self::url( [ 'view' => self::HISTORY ] ), $view === self::HISTORY ); ?>
+                    <?php self::nav_link( 'کدهای تأیید', self::url( [ 'view' => self::OTP_HISTORY ] ), $view === self::OTP_HISTORY ); ?>
+                </nav>
+            </div>
+            <div class="ss-card__body">
+                <?php if ( $view === self::OTP_HISTORY ) : ?>
+                    <?php $this->render_otp_activity(); ?>
+                <?php else : ?>
+                    <?php unset( $groups['security'] ); ?>
+                    <?php $this->render_queue_activity( $groups ); ?>
+                <?php endif; ?>
+            </div>
         </section>
         <?php
     }
@@ -310,8 +280,8 @@ final class SmsFlowsPage {
         $jobs = $jobs === null ? null : array_slice( $jobs, 0, self::PAGE_SIZE );
         ?>
         <form method="get" action="<?php echo esc_url( admin_url( 'admin.php' ) ); ?>" class="nbz-flows__filter">
-            <input type="hidden" name="page" value="<?php echo esc_attr( self::SLUG ); ?>">
-            <input type="hidden" name="view" value="activity">
+            <input type="hidden" name="page" value="<?php echo esc_attr( self::MESSAGES_SLUG ); ?>">
+            <input type="hidden" name="view" value="<?php echo esc_attr( self::HISTORY ); ?>">
             <label for="nbz-flow-filter">مسیر ارسال</label>
             <select id="nbz-flow-filter" name="flow">
                 <option value="">همهٔ مسیرها</option>
@@ -323,7 +293,7 @@ final class SmsFlowsPage {
                     </optgroup>
                 <?php endforeach; ?>
             </select>
-            <button type="submit">نمایش</button>
+            <button type="submit" class="button button-secondary">نمایش</button>
         </form>
         <?php
         if ( $jobs === null ) {
@@ -351,14 +321,14 @@ final class SmsFlowsPage {
         }
         $this->render_rows( $rows );
         if ( $has_more || $before > 0 ) {
-            $args = [ 'view' => 'activity', 'flow' => $type ];
+            $args = [ 'view' => self::HISTORY, 'flow' => $type ];
             ?>
-            <nav class="nbz-flows__pagination" aria-label="صفحه‌بندی سابقه">
+            <nav class="nbz-flows__actions nbz-flows__pagination" aria-label="صفحه‌بندی سابقه">
                 <?php if ( $has_more ) : ?>
-                    <a href="<?php echo esc_url( self::url( $args + [ 'before' => (int) end( $jobs )['id'] ] ) ); ?>">پیامک‌های قدیمی‌تر</a>
+                    <a class="button button-secondary" href="<?php echo esc_url( self::url( $args + [ 'before' => (int) end( $jobs )['id'] ] ) ); ?>">پیامک‌های قدیمی‌تر</a>
                 <?php endif; ?>
                 <?php if ( $before > 0 ) : ?>
-                    <a href="<?php echo esc_url( self::url( $args ) ); ?>">بازگشت به تازه‌ترین‌ها</a>
+                    <a class="button button-secondary" href="<?php echo esc_url( self::url( $args ) ); ?>">بازگشت به تازه‌ترین‌ها</a>
                 <?php endif; ?>
             </nav>
             <?php
@@ -452,7 +422,7 @@ final class SmsFlowsPage {
         ?>
         <ul class="nbz-flows__history">
             <?php foreach ( $rows as $row ) :
-                $state = self::SEND_STATES[ $row['state'] ] ?? [ 'نامشخص', 'gray' ];
+                $state = self::SEND_STATES[ $row['state'] ] ?? [ 'نامشخص', '' ];
                 $time = Dates::jalali( $row['time'] );
                 ?>
                 <li>
@@ -488,26 +458,26 @@ final class SmsFlowsPage {
     }
 
     private static function url( array $args = [] ): string {
-        return add_query_arg( [ 'page' => self::SLUG ] + $args, admin_url( 'admin.php' ) );
+        return add_query_arg( [ 'page' => self::MESSAGES_SLUG ] + $args + [ 'view' => self::OVERVIEW ], admin_url( 'admin.php' ) );
     }
 
-    private static function nav_link( string $label, string $icon, string $url, bool $current ): void {
+    private static function nav_link( string $label, string $url, bool $current ): void {
         ?>
-        <a href="<?php echo esc_url( $url ); ?>" <?php if ( $current ) { echo 'aria-current="page"'; } ?>>
-            <?php self::icon( $icon ); ?><?php echo esc_html( $label ); ?>
+        <a class="button <?php echo $current ? 'button-primary' : 'button-secondary'; ?>" href="<?php echo esc_url( $url ); ?>" <?php if ( $current ) { echo 'aria-current="page"'; } ?>>
+            <?php echo esc_html( $label ); ?>
         </a>
         <?php
     }
 
     private static function badge( array $state ): void {
         ?>
-        <span class="nbz-flows__badge nbz-flows__badge--<?php echo esc_attr( $state[1] ); ?>"><?php echo esc_html( $state[0] ); ?></span>
+        <span class="ss-badge<?php echo $state[1] !== '' ? ' ss-badge--' . esc_attr( $state[1] ) : ''; ?>"><?php echo esc_html( $state[0] ); ?></span>
         <?php
     }
 
     private static function notice( string $label, string $icon ): void {
         ?>
-        <p class="nbz-flows__notice"><?php self::icon( $icon ); ?><?php echo esc_html( $label ); ?></p>
+        <p class="ss-help nbz-flows__notice"><?php self::icon( $icon ); ?><?php echo esc_html( $label ); ?></p>
         <?php
     }
 

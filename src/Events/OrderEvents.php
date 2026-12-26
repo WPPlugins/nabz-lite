@@ -42,9 +42,6 @@ class OrderEvents {
             $this->notify_admin_new_order( $order );
         }
         $phone = Helpers::order_phone( $order );
-        if ( $phone === '' ) {
-            return;
-        }
         $this->dispatcher->queue(
             $type_map[ $to ],
             $phone,
@@ -65,7 +62,6 @@ class OrderEvents {
         if ( ! $order ) { return; }
         $this->notify_admin_new_order( $order );
         $phone = Helpers::order_phone( $order );
-        if ( $phone === '' ) { return; }
         $this->dispatcher->queue(
             'payment_success',
             $phone,
@@ -85,7 +81,6 @@ class OrderEvents {
         $order = wc_get_order( $order_id );
         if ( ! $order ) { return; }
         $phone = Helpers::order_phone( $order );
-        if ( $phone === '' ) { return; }
         $this->dispatcher->queue(
             'payment_failed',
             $phone,

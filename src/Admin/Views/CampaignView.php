@@ -10,6 +10,36 @@ use Nabz\Settings\Options;
 
 /** Shared presentation only; actions and paid data providers stay in the add-on. */
 class CampaignView {
+    public static function render_companion_header(): void {
+        ?>
+        <header class="nbz-campaign-guide__header">
+            <img src="<?php echo esc_url( NABZ_URL . 'assets/img/nabzak.svg' ); ?>" alt="" width="48" height="48">
+            <div>
+                <h2 id="nbz-campaign-guide-title">کمپین با نبضک</h2>
+                <p>دستیار کمپین فروشگاه شما</p>
+            </div>
+        </header>
+        <?php
+    }
+
+    private function render_guide_controls( bool $has_templates ): void {
+        ?>
+        <div class="nbz-campaign-guide__conversation" data-campaign-conversation hidden>
+            <div class="nbz-campaign-guide__thread">
+                <p class="nbz-campaign-guide__answer" data-campaign-answer hidden></p>
+                <h3 class="nbz-campaign-guide__prompt" data-campaign-prompt tabindex="-1"></h3>
+            </div>
+            <div class="nbz-campaign-guide__actions" data-campaign-step="home">
+                <button type="button" class="button button-primary" data-campaign-go="audience">ساخت کمپین جدید</button>
+                <button type="button" class="button" data-campaign-go="ideas">پیشنهادهای فروشگاه</button>
+                <?php if ( $has_templates ) : ?><button type="button" class="button" data-campaign-go="templates">قالب‌های ذخیره‌شده</button><?php endif; ?>
+                <a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=nabz-messengers' ) ); ?>">کانال‌های ارسال</a>
+                <a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=nabz#nabz-message-credit' ) ); ?>">اعتبار کیف پول</a>
+            </div>
+        </div>
+        <?php
+    }
+
     public function render_business_category(): void {
         $business_category = sanitize_key( (string) Options::get( 'business_category', '' ) );
         $business_choices  = BusinessCategories::choices();
@@ -80,21 +110,29 @@ class CampaignView {
         $initial_mode = $has_smart_opportunities && ! $pre_group && $pre_seg === '' && $pre_msg === '' && $pre_template_id === ''
             ? 'smart'
             : 'manual';
+        $guided = ! $preview && $campaigns_enabled;
+        $guide_start = $pre_group || $pre_seg !== '' || $pre_msg !== '' || isset( $_GET['campaign_error'] ) ? 'audience' : 'home';
+        if ( isset( $_GET['business_category_saved'] ) ) {
+            $guide_start = 'ideas';
+        }
         ?>
-        <div class="ss-card ss-card--lockable<?php echo $campaigns_enabled ? '' : ' is-locked'; ?>" id="nbz-campaign" aria-disabled="<?php echo $campaigns_enabled ? 'false' : 'true'; ?>">
+        <div class="ss-card ss-card--lockable<?php echo $campaigns_enabled ? '' : ' is-locked'; ?>" id="nbz-campaign" aria-disabled="<?php echo $campaigns_enabled ? 'false' : 'true'; ?>"<?php if ( $guided ) : ?> data-campaign-guide="<?php echo esc_attr( $guide_start ); ?>" aria-labelledby="nbz-campaign-guide-title"<?php endif; ?>>
             <?php if ( ! $campaigns_enabled ) : ?>
                 <div class="ss-card__lock" role="status">
                     <?php echo wp_kses( \Nabz\Support\Icons::get( 'lock' ), \Nabz\Support\Icons::allowed_html() ); ?>
                     <span>ارسال کمپین فعلاً غیرفعال است و به‌زودی فعال می‌شود.</span>
                 </div>
             <?php endif; ?>
+            <?php if ( $guided ) : ?>
+                <?php self::render_companion_header(); ?>
+            <?php else : ?>
             <div class="ss-card__header">
                 <div>
                     <h2 class="ss-card__title"><?php echo wp_kses( \Nabz\Support\Icons::get( 'megaphone' ), \Nabz\Support\Icons::allowed_html() ); ?> ارسال پیام و کمپین <?php echo wp_kses( \Nabz\Support\HelpLink::get( 'message-types', 'ارسال پیام و کمپین' ), \Nabz\Support\HelpLink::allowed_html() ); ?></h2>
                     <p class="ss-card__desc">یک مسیر را انتخاب کنید؛ لازم نیست هم‌زمان تنظیمات کمپین هوشمند و ارسال دستی را ببینید.</p>
                 </div>
             </div>
-            <?php $this->render_campaign_templates( $templates, $initial_mode !== 'manual' ); ?>
+            <?php endif; ?>
             <?php if ( isset( $_GET['template_saved'] ) ) : ?>
                 <div class="notice notice-success is-dismissible nbz-campaign-notice"><p>قالب کمپین ذخیره شد؛ می‌توانید متنش را ویرایش کنید یا همین حالا برای مخاطب انتخاب‌شده بفرستید.</p></div>
             <?php elseif ( isset( $_GET['template_deleted'] ) ) : ?>
@@ -109,6 +147,14 @@ class CampaignView {
             <?php elseif ( isset( $_GET['campaign_error'] ) ) : ?>
                 <div class="notice notice-error is-dismissible nbz-campaign-notice"><p><?php echo esc_html( sanitize_text_field( (string) wp_unslash( $_GET['campaign_error'] ) ) ); ?></p></div>
             <?php endif; ?>
+            <?php if ( $guided ) { $this->render_guide_controls( ! empty( $templates ) ); } ?>
+            <?php if ( ! $preview ) : ?>
+                <div class="nbz-campaign-guide__ideas" data-campaign-step="ideas">
+                    <?php if ( ! $has_smart_opportunities ) : ?><p>هنوز پیشنهاد آماده‌ای برای مشتریان این فروشگاه نداریم.</p><?php endif; ?>
+                    <?php $this->render_business_category(); ?>
+                </div>
+            <?php endif; ?>
+            <?php $this->render_campaign_templates( $templates, $initial_mode !== 'manual' ); ?>
             <div class="nbz-campaign-mode-switch" role="tablist" aria-label="نوع ایجاد کمپین">
                 <button type="button" class="nbz-campaign-mode<?php echo $initial_mode === 'smart' ? ' is-active' : ''; ?>" data-campaign-mode="smart" role="tab" aria-selected="<?php echo $initial_mode === 'smart' ? 'true' : 'false'; ?>" <?php disabled( ! $has_smart_opportunities ); ?>>
                     <?php echo wp_kses( \Nabz\Support\Icons::get( 'chart-line' ), \Nabz\Support\Icons::allowed_html() ); ?>
@@ -127,8 +173,8 @@ class CampaignView {
                 <input type="hidden" name="action" value="nabz_send_campaign">
                 <input type="hidden" name="campaign_template_id" id="campaign_template_id" value="<?php echo esc_attr( $pre_template_id ); ?>">
                 <input type="hidden" name="campaign_opportunity_id" id="campaign_opportunity_id" value="">
-                <div class="nbz-campaign-mode-panel" data-campaign-mode-panel="smart"<?php echo $initial_mode === 'smart' ? '' : ' hidden'; ?>>
-                    <?php $this->render_smart_campaign_intelligence( $intelligence, $preview ); ?>
+                <div class="nbz-campaign-mode-panel" data-campaign-mode-panel="smart" data-campaign-step="ideas"<?php echo $initial_mode === 'smart' ? '' : ' hidden'; ?>>
+                    <?php $this->render_smart_campaign_intelligence( $intelligence, $preview, $guided ); ?>
                 </div>
                 <div class="nbz-campaign-mode-panel nbz-campaign-manual-panel" data-campaign-mode-panel="manual"<?php echo $initial_mode === 'manual' ? '' : ' hidden'; ?>>
                     <div class="nbz-campaign-manual-intro">
@@ -139,7 +185,7 @@ class CampaignView {
                         </div>
                     </div>
                     <div class="ss-card__body">
-                    <div class="ss-field nbz-campaign-channel-field">
+                    <div class="ss-field nbz-campaign-channel-field" data-campaign-step="channel">
                         <span class="ss-field__label">کانال ارسال</span>
                         <?php if ( $delivery_channels ) : ?>
                             <div class="nbz-campaign-channels" role="radiogroup" aria-label="کانال ارسال کمپین">
@@ -164,11 +210,11 @@ class CampaignView {
                             <div class="notice notice-error inline"><p>هیچ کانال ارسال فعالی ندارید؛ پیامک را فعال کنید یا یک پیام‌رسان مجاز وصل کنید.</p></div>
                         <?php endif; ?>
                     </div>
-                    <div class="nbz-applied-recommendation" data-applied-recommendation hidden>
+                    <div class="nbz-applied-recommendation" data-applied-recommendation data-campaign-step="audience" hidden>
                         <div><?php echo wp_kses( \Nabz\Support\Icons::get( 'check-circle' ), \Nabz\Support\Icons::allowed_html() ); ?><span><strong data-applied-recommendation-title></strong>مخاطب و متن پیشنهادی در فرم قرار گرفت؛ قبل از ارسال قابل ویرایش است.</span></div>
                         <button type="button" class="button button-small" data-clear-recommendation data-nbz-confirm="پیشنهاد انتخاب‌شده از این کمپین کنار گذاشته شود؟ متن پیام و مخاطبان فعلی حفظ می‌شوند." data-nbz-confirm-title="پاک‌کردن پیشنهاد" data-nbz-confirm-button="پاک‌کردن پیشنهاد" data-nbz-confirm-danger="true">پاک‌کردن پیشنهاد</button>
                     </div>
-                    <div class="ss-field">
+                    <div class="ss-field" data-campaign-step="audience">
                         <div class="nbz-campaign-step-title"><b>۱</b><span><strong>انتخاب مخاطب</strong><small>مشتری‌های فروشگاه یا شماره‌های آماده</small></span></div>
                         <div class="nbz-campaign-sources" role="radiogroup" aria-label="روش انتخاب مخاطب">
                             <label class="nbz-campaign-source">
@@ -186,7 +232,7 @@ class CampaignView {
                         </div>
                     </div>
 
-                    <div class="nbz-campaign-source-panel" data-campaign-source-panel="smart">
+                    <div class="nbz-campaign-source-panel" data-campaign-source-panel="smart" data-campaign-step="audience">
                         <?php if ( ! empty( $saved_groups ) ) : ?>
                             <div class="ss-field">
                                 <label class="ss-field__label" for="nabz-saved-audience">گروه ذخیره‌شده</label>
@@ -252,7 +298,7 @@ class CampaignView {
                     <p class="ss-field__hint nbz-campaign-all-hint">اگر فیلتری انتخاب نشود، همه مشتریان دارای شماره معتبر انتخاب می‌شوند.</p>
                     </div>
 
-                    <div class="nbz-campaign-source-panel" data-campaign-source-panel="manual"<?php echo $preview ? '' : ' hidden'; ?>>
+                    <div class="nbz-campaign-source-panel" data-campaign-source-panel="manual" data-campaign-step="audience"<?php echo $preview ? '' : ' hidden'; ?>>
                         <div class="ss-field">
                             <label class="ss-field__label" for="campaign_numbers">داده‌های گیرندگان</label>
                             <textarea id="campaign_numbers" name="campaign_numbers" rows="7" dir="ltr" inputmode="text" placeholder="09121234567&#9;علی&#9;TRK-123&#10;۰۹۱۲۱۲۳۴۵۶۸&#9;سارا&#9;TRK-456" <?php disabled( ! $campaigns_enabled ); ?>></textarea>
@@ -267,7 +313,7 @@ class CampaignView {
                         <small class="nbz-campaign-row-status" data-campaign-row-status aria-live="polite"></small>
                     </div>
 
-                    <div class="nbz-campaign-source-panel" data-campaign-source-panel="csv"<?php echo $preview ? '' : ' hidden'; ?>>
+                    <div class="nbz-campaign-source-panel" data-campaign-source-panel="csv" data-campaign-step="audience"<?php echo $preview ? '' : ' hidden'; ?>>
                         <div class="ss-field">
                             <label class="ss-field__label" for="campaign_csv">فایل شماره‌ها</label>
                             <label class="nbz-campaign-file" for="campaign_csv">
@@ -285,7 +331,12 @@ class CampaignView {
                         <small class="nbz-campaign-row-status" data-campaign-row-status aria-live="polite"></small>
                     </div>
 
-                    <div class="ss-field">
+                    <?php if ( $guided ) : ?>
+                        <div class="ss-field" data-campaign-step="audience">
+                            <?php $this->render_frequency_cap( (int) ( $intelligence['frequency_cap_hours'] ?? 72 ) ); ?>
+                        </div>
+                    <?php endif; ?>
+                    <div class="ss-field" data-campaign-step="message">
                         <div class="nbz-campaign-step-title"><b>۲</b><span><strong>نوشتن پیام</strong><small>یک متن کوتاه بنویسید و در صورت نیاز لینک اضافه کنید</small></span></div>
                         <label class="ss-field__label" for="campaign_message">متن پیام</label>
                         <textarea id="campaign_message" dir="rtl" rows="5" maxlength="500" name="campaign_message" required placeholder="پیام کمپین را بنویسید…" <?php disabled( ! $campaigns_enabled ); ?>><?php echo esc_textarea( $pre_msg ); ?></textarea>
@@ -309,7 +360,7 @@ class CampaignView {
                         <p class="ss-field__hint">نام مشتری هنگام ارسال جایگزین می‌شود. برای شماره‌های دستی بدون نام، عبارت «مشتری عزیز» استفاده می‌شود. متغیرهای سفارشی از ستون‌های بعد از شماره در همان ترتیب متن خوانده می‌شوند.</p>
                     </div>
 
-                    <div class="nbz-campaign-data-guide" data-campaign-data-guide hidden>
+                    <div class="nbz-campaign-data-guide" data-campaign-data-guide data-campaign-step="message" hidden>
                         <div class="nbz-campaign-data-guide__head">
                             <strong>ترتیب داده‌های شخصی‌سازی</strong>
                             <span>شماره همیشه ستون اول است؛ بقیه ستون‌ها دقیقاً با این ترتیب خوانده می‌شوند.</span>
@@ -319,27 +370,52 @@ class CampaignView {
                         <p class="ss-field__hint" data-campaign-smart-warning hidden>این متغیرها برای هر شماره مقدار جدا می‌خواهند؛ روش «ورود شماره‌ها» یا «فایل CSV» را انتخاب کنید.</p>
                     </div>
 
-                    <div class="ss-field nbz-campaign-link-field">
+                    <div class="ss-field nbz-campaign-link-field" data-campaign-step="destination">
                         <label class="ss-field__label" for="campaign_url">لینک مقصد <span>اختیاری</span></label>
                         <input type="url" id="campaign_url" name="campaign_url" dir="ltr" inputmode="url" value="<?php echo $pre_group ? esc_attr( home_url( '/' ) ) : ''; ?>" placeholder="<?php echo esc_attr( home_url( '/offer/' ) ); ?>" <?php disabled( ! $campaigns_enabled ); ?>>
                         <p class="ss-field__hint">فقط یک صفحه از همین سایت؛ نبض لینک را پیش از ارسال کوتاه می‌کند. اگر {link} را درج نکنید، لینک خودکار به انتهای پیام اضافه می‌شود.</p>
                     </div>
 
-                    <div class="nbz-campaign-estimate" aria-live="polite">
+                    <div class="nbz-campaign-guide__review" data-campaign-review hidden>
+                        <h4>متن پیام</h4>
+                        <p data-campaign-review-text></p>
+                        <dl>
+                            <div><dt>کانال ارسال</dt><dd data-campaign-review-channel></dd></div>
+                            <div data-campaign-review-link-row><dt>لینک مقصد</dt><dd><bdi dir="ltr" data-campaign-review-link></bdi></dd></div>
+                        </dl>
+                    </div>
+                    <div class="nbz-campaign-estimate" data-campaign-step="review" aria-live="polite">
                         <span>مخاطب <strong data-estimate-recipients><?php echo $preview ? '—' : esc_html( number_format_i18n( $smart_total ) ); ?></strong></span>
                         <span>حذف‌شده به‌دلیل فاصلهٔ ارسال <strong data-estimate-suppressed><?php echo $preview ? '—' : '۰'; ?></strong></span>
-                        <span>تعداد بخش هر پیام <strong data-estimate-segments><?php echo $preview ? '—' : '۱'; ?></strong></span>
-                        <span>هزینه هر بخش <strong><?php echo $preview ? '—' : esc_html( number_format_i18n( $segment_price_toman ) ) . ' تومان'; ?></strong></span>
+                        <span data-estimate-sms-only>تعداد بخش هر پیام <strong data-estimate-segments><?php echo $preview ? '—' : '۱'; ?></strong></span>
+                        <span><span data-estimate-unit-label>هزینهٔ هر بخش</span> <strong data-estimate-unit-price><?php echo $preview ? '—' : esc_html( number_format_i18n( $segment_price_toman ) ) . ' تومان'; ?></strong></span>
                         <span class="nbz-campaign-estimate__total">هزینه برآوردی <strong data-estimate-cost><?php echo $preview ? '—' : esc_html( number_format_i18n( $smart_total * $segment_price_toman ) ) . ' تومان'; ?></strong></span>
                     </div>
-                    <p class="nbz-campaign-preview-status" data-campaign-preview-status aria-live="polite"></p>
+                    <p class="nbz-campaign-preview-status" data-campaign-preview-status data-campaign-step="review" aria-live="polite"></p>
                 </div>
-                    <div class="ss-card__footer">
+                    <div class="ss-card__footer" data-campaign-step="review">
                         <button type="submit" class="button button-primary" <?php disabled( ! $campaigns_enabled || ! $delivery_channels ); ?>><?php echo wp_kses( \Nabz\Support\Icons::get( 'controls-play' ), \Nabz\Support\Icons::allowed_html() ); ?> افزودن کمپین به صف</button>
                     </div>
                 </div>
             </form>
+            <?php if ( $guided ) : ?>
+                <div class="nbz-campaign-guide__actions nbz-campaign-guide__navigation" data-campaign-navigation hidden>
+                    <p data-campaign-step-error role="alert" hidden></p>
+                    <button type="button" class="button button-primary" data-campaign-next>ادامه</button>
+                    <button type="button" class="button" data-campaign-back>بازگشت</button>
+                </div>
+            <?php endif; ?>
         </div>
+        <?php
+    }
+
+    private function render_frequency_cap( int $hours ): void {
+        ?>
+        <label class="nbz-smart-cap">
+            <span>حداقل فاصلهٔ پیام تبلیغاتی</span>
+            <span><input type="number" name="frequency_cap_hours" id="campaign_frequency_cap_hours" min="0" max="720" value="<?php echo esc_attr( (string) $hours ); ?>"> ساعت</span>
+            <small>صفر یعنی بدون محدودیت.</small>
+        </label>
         <?php
     }
 
@@ -349,13 +425,13 @@ class CampaignView {
      *
      * @param array<string,mixed> $intelligence
      */
-    private function render_smart_campaign_intelligence( array $intelligence, bool $preview = false ): void {
+    private function render_smart_campaign_intelligence( array $intelligence, bool $preview, bool $guided ): void {
         if ( $preview ) {
             ?>
             <section class="nbz-smart-campaign">
                 <h2>فرصت‌های هوشمند برای فروش بعدی</h2>
                 <p>تحلیل سفارش‌ها و پیشنهاد کمپین در پیش‌نمایش اجرا نمی‌شود؛ پس از فعال‌سازی پریمیوم، پیشنهادها و گزارش‌ها بر اساس داده‌های واقعی فروشگاه نمایش داده می‌شوند.</p>
-                <label class="nbz-smart-cap"><span>حداقل فاصلهٔ پیام تبلیغاتی</span><span><input type="number" name="frequency_cap_hours" id="campaign_frequency_cap_hours" min="0" max="720" value="<?php echo esc_attr( (string) (int) ( $intelligence['frequency_cap_hours'] ?? 72 ) ); ?>"> ساعت</span></label>
+                <?php $this->render_frequency_cap( (int) ( $intelligence['frequency_cap_hours'] ?? 72 ) ); ?>
             </section>
             <?php
             return;
@@ -456,7 +532,7 @@ class CampaignView {
             <details class="nbz-smart-settings">
                 <summary><span><?php echo wp_kses( \Nabz\Support\Icons::get( 'shield' ), \Nabz\Support\Icons::allowed_html() ); ?><strong>فاصلهٔ ارسال پیام‌های تبلیغاتی و روش محاسبه</strong></span><span>شفافیت پیشنهادها</span></summary>
                 <div>
-                    <label class="nbz-smart-cap"><span>حداقل فاصلهٔ پیام تبلیغاتی</span><span><input type="number" name="frequency_cap_hours" id="campaign_frequency_cap_hours" min="0" max="720" value="<?php echo esc_attr( (string) $cap_hours ); ?>"> ساعت</span><small>مثلاً ۷۲ ساعت یعنی هر مشتری حداکثر هر ۷۲ ساعت یک پیام تبلیغاتی می‌گیرد؛ صفر یعنی بدون محدودیت. این محدودیت هنگام برآورد و ارسال دوباره کنترل می‌شود.</small></label>
+                    <?php if ( ! $guided ) { $this->render_frequency_cap( $cap_hours ); } ?>
                     <div class="nbz-smart-method"><p><?php echo esc_html( (string) ( $methodology['summary'] ?? '' ) ); ?></p><ul><?php foreach ( (array) ( $methodology['points'] ?? [] ) as $point ) : ?><li><?php echo wp_kses( \Nabz\Support\Icons::get( 'check-circle' ), \Nabz\Support\Icons::allowed_html() ); ?><span><?php echo esc_html( (string) $point ); ?></span></li><?php endforeach; ?></ul></div>
                 </div>
             </details>
@@ -473,7 +549,7 @@ class CampaignView {
      */
     private function render_campaign_templates( array $templates, bool $hidden = false ): void {
         ?>
-        <section class="nbz-campaign-templates<?php echo empty( $templates ) ? ' is-empty' : ''; ?>" data-campaign-templates aria-labelledby="nbz-campaign-templates-title"<?php echo $hidden ? ' hidden' : ''; ?>>
+        <section class="nbz-campaign-templates<?php echo empty( $templates ) ? ' is-empty' : ''; ?>" data-campaign-templates data-campaign-step="templates" aria-labelledby="nbz-campaign-templates-title"<?php echo $hidden ? ' hidden' : ''; ?>>
             <div class="nbz-campaign-templates__head">
                 <div>
                     <h3 id="nbz-campaign-templates-title">قالب‌های ذخیره‌شده</h3>

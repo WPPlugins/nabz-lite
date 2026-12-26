@@ -123,7 +123,6 @@ class CustomersPage {
                         <?php echo wp_kses( \Nabz\Support\HelpLink::get( 'message-types', 'مشتریان و دسته‌بندی RFM' ), \Nabz\Support\HelpLink::allowed_html() ); ?>
                     </h1>
                     <p class="ss-header__subtitle">تحلیل مشتریان از سفارش‌های معتبر پرداخت‌شده؛ حساب بدون خرید وارد سگمنت‌ها نمی‌شود. خرید مهمان با ایمیل حساب همان مشتری ادغام می‌شود.</p>
-                    <p><a class="button button-primary" href="<?php echo esc_url( CampaignsPage::url() ); ?>">رفتن به کمپین‌ساز</a></p>
                 </div>
                 <div class="nbz-header-actions">
                     <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="margin:0">

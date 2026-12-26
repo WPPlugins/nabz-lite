@@ -455,7 +455,10 @@ class Options {
             $enabled = [];
         }
         $enabled['campaign'] = true;
-        return array_values( array_keys( array_filter( $enabled ) ) );
+        return array_values( array_unique( array_merge(
+            array_keys( array_filter( $enabled ) ),
+            \Nabz\Sms\SuggestedJourneys::active_event_types()
+        ) ) );
     }
 
     /**

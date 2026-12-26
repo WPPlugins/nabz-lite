@@ -9,6 +9,28 @@ defined( 'ABSPATH' ) || exit;
  * stay in sync.
  */
 class MessageGroups {
+    // Temporarily hidden on the message settings screen, including delivery routes.
+    private const HIDDEN_SETTINGS_TYPES = [
+        'reorder_reminder',
+        'delivery_eta',
+        'payment_success',
+        'payment_failed',
+        'loyalty_milestone',
+    ];
+
+    /** @param string[] $types */
+    public static function settings_types( array $types ): array {
+        return array_values( array_diff( $types, self::HIDDEN_SETTINGS_TYPES ) );
+    }
+
+    /** Filter the groups already selected for the settings screen. */
+    public static function settings_groups( array $groups, array $exclude = [] ): array {
+        foreach ( $groups as $key => $group ) {
+            $groups[ $key ]['types'] = self::settings_types( array_diff( $group['types'], $exclude ) );
+        }
+        return array_filter( $groups, static fn ( array $group ): bool => ! empty( $group['types'] ) );
+    }
+
     /**
      * @return array<string,array{label:string,icon:string,types:string[]}>
      */

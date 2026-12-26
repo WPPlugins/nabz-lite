@@ -25,7 +25,7 @@
 
     function adminPreview() {
         var root = document.querySelector('[data-nbz-cashback-admin]');
-        if (!root) return;
+        if (!root || !root.querySelector('[data-nbz-cashback-settings-form]')) return;
 
         var tabs = Array.prototype.slice.call(root.querySelectorAll('[data-tab-target]'));
         var panels = Array.prototype.slice.call(root.querySelectorAll('[data-tab-panel]'));
@@ -114,46 +114,65 @@
         var percentInput = root.querySelector('[data-nbz-cashback-percent]');
         var daysInput = root.querySelector('[data-nbz-cashback-days]');
         var copyInputs = Array.prototype.slice.call(root.querySelectorAll('[data-nbz-cashback-copy]'));
+        var previewDialog = root.querySelector('#nbz-cashback-widget-preview');
+        var previewOpener = null;
 
-        function placeholders(value) {
-            var percent = percentInput ? Math.max(0, Math.min(100, parseFloat(percentInput.value) || 0)) : 5;
-            var days = daysInput ? Math.max(0, parseInt(daysInput.value || '0', 10)) : 30;
-            var earned = Math.round(1250000 * percent / 100);
-            return String(value || '')
-                .replace(/\{percent\}/g, faNumber(percent, 2))
-                .replace(/\{days\}/g, days > 0 ? faNumber(days, 0) : 'بدون انقضا')
-                .replace(/\{amount\}/g, faNumber(earned, 0) + ' تومان')
-                .replace(/\{balance\}/g, '۲۴۰٬۰۰۰ تومان');
+        if (previewDialog && typeof previewDialog.showModal === 'function') {
+            var samples = previewDialog.querySelectorAll('[data-nbz-cashback-sample]');
+            var previewTitle = previewDialog.querySelector('[data-nbz-cashback-preview-title]');
+            root.querySelectorAll('[data-nbz-cashback-open-preview]').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    var key = button.getAttribute('data-nbz-cashback-open-preview');
+                    samples.forEach(function (sample) {
+                        sample.hidden = sample.getAttribute('data-nbz-cashback-sample') !== key;
+                    });
+                    previewTitle.textContent = 'پیش‌نمایش ' + button.getAttribute('data-preview-title');
+                    previewOpener = button;
+                    previewDialog.showModal();
+                });
+            });
+            previewDialog.querySelector('[data-nbz-cashback-preview-close]').addEventListener('click', function () {
+                previewDialog.close();
+            });
+            previewDialog.addEventListener('click', function (event) {
+                if (event.target === previewDialog) previewDialog.close();
+            });
+            previewDialog.addEventListener('close', function () {
+                if (previewOpener) previewOpener.focus();
+            });
         }
 
         function updatePreview() {
-            var percent = percentInput ? Math.max(0, Math.min(100, parseFloat(percentInput.value) || 0)) : 5;
-            var days = daysInput ? Math.max(0, parseInt(daysInput.value || '0', 10)) : 30;
-            var earned = Math.round(1250000 * percent / 100);
+            var percent = Math.max(0, Math.min(100, Number(percentInput.value) || 0));
+            var days = Math.max(0, Number(daysInput.value) || 0);
+            var formattedPercent = faNumber(percent, 2);
+            var expiry = days > 0 ? faNumber(days, 0) + ' روز' : 'بدون انقضا';
+            var amount = faNumber(Math.round(1250000 * percent / 100), 0) + ' تومان';
+            var tokens = { percent: formattedPercent, days: days > 0 ? faNumber(days, 0) : expiry, amount: amount, balance: '۲۴۰٬۰۰۰ تومان' };
             var statPercent = root.querySelector('[data-nbz-cashback-stat-percent]');
             var statExpiry = root.querySelector('[data-nbz-cashback-stat-expiry]');
             var calculation = root.querySelector('[data-nbz-cashback-calculation]');
-            if (statPercent) statPercent.textContent = faNumber(percent, 2);
-            if (statExpiry) statExpiry.textContent = days > 0 ? faNumber(days, 0) + ' روز' : 'بدون انقضا';
-            if (calculation) calculation.textContent = faNumber(earned, 0) + ' تومان';
+            if (statPercent) statPercent.textContent = formattedPercent;
+            if (statExpiry) statExpiry.textContent = expiry;
+            if (calculation) calculation.textContent = amount;
+
+            function substitute(value) {
+                return value.replace(/\{(percent|days|amount|balance)\}/g, function (match, key) { return tokens[key]; });
+            }
 
             copyInputs.forEach(function (input) {
                 var key = input.getAttribute('data-nbz-cashback-copy');
+                var value = input.value.trim() || input.defaultValue;
+                var literal = key === 'account-title' || key === 'modal-button';
                 root.querySelectorAll('[data-nbz-cashback-preview="' + key + '"]').forEach(function (preview) {
-                    preview.textContent = placeholders(input.value);
+                    preview.textContent = literal ? value : substitute(value);
                 });
             });
-
-            var toggles = {
-                cashback_product_widget: '.nbz-cashback-admin__preview-product',
-                cashback_cart_widget: '.nbz-cashback-admin__preview-wallet',
-                cashback_modal_enabled: '.nbz-cashback-admin__preview-modal'
-            };
-            Object.keys(toggles).forEach(function (name) {
-                var input = root.querySelector('[name="' + name + '"]');
-                var preview = root.querySelector(toggles[name]);
-                if (input && preview) preview.style.opacity = input.checked ? '1' : '.38';
+            root.querySelectorAll('[data-nbz-cashback-example]').forEach(function (preview) {
+                preview.textContent = substitute(preview.getAttribute('data-nbz-cashback-example'));
             });
+            var walletExpiry = root.querySelector('[data-nbz-cashback-preview-expiry]');
+            if (walletExpiry) walletExpiry.textContent = days > 0 ? 'نزدیک‌ترین انقضا: ' + expiry + ' دیگر' : expiry;
         }
 
         root.addEventListener('input', function (event) {

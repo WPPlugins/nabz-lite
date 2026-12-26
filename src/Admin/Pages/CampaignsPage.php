@@ -4,6 +4,7 @@ namespace Nabz\Admin\Pages;
 defined( 'ABSPATH' ) || exit;
 
 use Nabz\Admin\AccountGate;
+use Nabz\Admin\Views\CampaignView;
 use Nabz\Auth\BusinessAccount;
 use Nabz\Crm\CampaignAudiences;
 use Nabz\Crm\CampaignInput;
@@ -17,16 +18,24 @@ use Nabz\Sms\GatewaySettings;
 
 final class CampaignsPage {
     public const SLUG = 'nabz-campaigns';
+    private const SHOW_AUDIENCE_MANAGEMENT = false;
     private const ACTION = 'nabz_manage_campaign_audience';
 
-    private MessagesPage $messages;
+    private ?MessagesPage $messages;
 
-    public function __construct( MessagesPage $messages ) {
+    public function __construct( ?MessagesPage $messages ) {
         $this->messages = $messages;
     }
 
     public static function url( array $args = [] ): string {
         return add_query_arg( [ 'page' => self::SLUG ] + $args, admin_url( 'admin.php' ) );
+    }
+
+    public function redirect_hidden_audiences(): void {
+        if ( ! self::SHOW_AUDIENCE_MANAGEMENT && ( $_GET['view'] ?? '' ) === 'audiences' ) {
+            wp_safe_redirect( self::url() );
+            exit;
+        }
     }
 
     private static function preview_key( string $ticket ): string {
@@ -39,21 +48,22 @@ final class CampaignsPage {
         }
         $premium = Features::available( Features::SMART_CAMPAIGNS );
         $connected = BusinessAccount::is_authenticated() || GatewaySettings::ready();
-        $tab = isset( $_GET['view'] ) && $_GET['view'] === 'audiences' ? 'audiences' : 'builder';
+        $show_audiences = self::SHOW_AUDIENCE_MANAGEMENT && ( $_GET['view'] ?? '' ) === 'audiences';
         ?>
         <div class="wrap"><hr class="wp-header-end"><div class="nabz-wrap">
             <div class="ss-header"><div>
                 <h1 class="ss-header__title">کمپین‌ساز نبض</h1>
-                <p class="ss-header__subtitle">مخاطب انتخاب کنید، پیش‌نویس را ببینید و برای خرید دوباره کمپین بسازید.</p>
             </div></div>
             <nav class="ss-tabs" aria-label="کمپین‌ساز نبض">
-                <a class="ss-tab<?php echo $tab === 'builder' ? ' is-active' : ''; ?>" href="<?php echo esc_url( self::url() ); ?>">ساخت کمپین</a>
-                <a class="ss-tab<?php echo $tab === 'audiences' ? ' is-active' : ''; ?>" href="<?php echo esc_url( self::url( [ 'view' => 'audiences' ] ) ); ?>">مخاطبان و گروه‌ها</a>
+                <a class="ss-tab<?php echo $show_audiences ? '' : ' is-active'; ?>" href="<?php echo esc_url( self::url() ); ?>">ساخت کمپین</a>
+                <?php if ( self::SHOW_AUDIENCE_MANAGEMENT ) : ?>
+                    <a class="ss-tab<?php echo $show_audiences ? ' is-active' : ''; ?>" href="<?php echo esc_url( self::url( [ 'view' => 'audiences' ] ) ); ?>">مخاطبان و گروه‌ها</a>
+                <?php endif; ?>
                 <a class="ss-tab" href="<?php echo esc_url( admin_url( 'admin.php?page=nabz-analytics' ) ); ?>">نتیجهٔ ارسال‌ها</a>
             </nav>
-            <?php if ( $tab === 'audiences' ) : ?>
+            <?php if ( $show_audiences ) : ?>
                 <?php $this->render_audiences(); ?>
-            <?php elseif ( $premium && $connected ) : ?>
+            <?php elseif ( $premium && $connected && $this->messages ) : ?>
                 <?php $this->messages->render_campaign_section(); ?>
             <?php else : ?>
                 <?php $this->render_opportunity(); ?>
@@ -80,6 +90,10 @@ final class CampaignsPage {
             $this->opportunity_card( $opportunity, ! $over_limit );
             return;
         }
+        if ( ! $this->messages ) {
+            $this->opportunity_card( null, true );
+            return;
+        }
         $analysis = ( new CampaignIntelligence() )->analyze();
         $ready = array_values( array_filter( $analysis['opportunities'], static fn( array $item ): bool => $item['available'] ) );
         $this->opportunity_card( $ready[0] ?? null, true );
@@ -87,10 +101,12 @@ final class CampaignsPage {
 
     private function opportunity_card( ?array $opportunity, bool $can_upgrade ): void {
         ?>
-        <section class="ss-card"><div class="ss-card__body">
-            <h2>فرصت اولین کمپین</h2>
+        <section class="ss-card nbz-campaign-guide" aria-labelledby="nbz-campaign-guide-title">
+            <?php CampaignView::render_companion_header(); ?>
+            <div class="ss-card__body">
+            <h3 class="nbz-campaign-guide__prompt">فرصت اولین کمپین</h3>
             <?php if ( $opportunity ) : ?>
-                <h3><?php echo esc_html( $opportunity['title'] ); ?></h3>
+                <h4><?php echo esc_html( $opportunity['title'] ); ?></h4>
                 <p><strong><?php echo esc_html( number_format_i18n( $opportunity['audience']['reachable'] ) ); ?></strong> مشتری با شمارهٔ قابل‌ارسال در این گروه</p>
                 <p><?php echo esc_html( $opportunity['why'] ); ?></p>
                 <label for="nabz-first-campaign-text">پیش‌نویس پیام</label>
@@ -99,8 +115,16 @@ final class CampaignsPage {
                     <a class="button button-primary" href="<?php echo esc_url( Features::upgrade_url( Features::SMART_CAMPAIGNS ) ); ?>">فعال‌سازی برای اجرای کمپین</a>
                 <?php endif; ?>
             <?php else : ?>
-                <p>هنوز گروه آمادهٔ ارسال از سفارش‌های این فروشگاه پیدا نشد. داده‌های خرید را در بخش مشتریان بررسی کنید یا مخاطبان خودتان را اضافه کنید.</p>
-                <a class="button" href="<?php echo esc_url( self::url( [ 'view' => 'audiences' ] ) ); ?>">افزودن مخاطب</a>
+                <?php if ( ! self::SHOW_AUDIENCE_MANAGEMENT ) : ?>
+                    <p>فعلاً پیش‌نویس آماده‌ای برای اولین کمپین در دسترس نیست.</p>
+                <?php elseif ( $this->messages ) : ?>
+                    <p>هنوز گروه آمادهٔ ارسال از سفارش‌های این فروشگاه پیدا نشد. داده‌های خرید را در بخش مشتریان بررسی کنید یا مخاطبان خودتان را اضافه کنید.</p>
+                <?php else : ?>
+                    <p>برای دیدن پیش‌نویس کمپین، از میان مخاطبان فروشگاه یک گروه بسازید.</p>
+                <?php endif; ?>
+                <?php if ( self::SHOW_AUDIENCE_MANAGEMENT ) : ?>
+                    <a class="button" href="<?php echo esc_url( self::url( [ 'view' => 'audiences' ] ) ); ?>">افزودن مخاطب</a>
+                <?php endif; ?>
             <?php endif; ?>
         </div></section>
         <?php

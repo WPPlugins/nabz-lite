@@ -1,21 +1,27 @@
 <?php
 namespace Nabz\Admin\Views;
 
+use Nabz\Admin\Pages\JourneysPage;
 use Nabz\Settings\CartRecovery;
+use Nabz\Settings\MessageEvents;
 use Nabz\Settings\Options;
 
 defined( 'ABSPATH' ) || exit;
 
 /** Shared, editable cart automation in Lite, Premium and Timing. */
 final class CartRecoveryView {
-    public function render( bool $admin_controls = false ): void {
-        $type = CartRecovery::message_type();
+    public function render( bool $admin_controls = false, ?DeliveryRoutesView $delivery = null ): void {
+        $type = CartRecovery::configured_type();
+        if ( $admin_controls && ! MessageEvents::customer_enabled( $type ) ) {
+            $type = '';
+        }
         ?>
         <div<?php if ( $admin_controls ) : ?> class="ss-msg-item ss-msg-item--event" data-message-type="abandoned_cart"<?php endif; ?> id="nabz-cart-recovery">
             <?php if ( $admin_controls ) : ?>
             <div class="ss-msg-item__head">
                 <div>
                     <h3 class="ss-msg-item__title">بازیابی سبد رهاشده</h3>
+                    <?php JourneysPage::render_event_source( 'abandoned_cart' ); ?>
                     <p class="ss-field__hint">برای هر سبد فقط یک پیام، پس از آخرین تغییر سبد. پیام تخفیف به ارسال یادآوری ساده وابسته نیست.</p>
                 </div>
             </div>
@@ -23,7 +29,7 @@ final class CartRecoveryView {
                 <p class="description">برای هر سبد فقط یک پیام، پس از آخرین تغییر سبد. پیام تخفیف به ارسال یادآوری ساده وابسته نیست.</p>
             <?php endif; ?>
             <table class="form-table">
-                <tr><th><label for="cart_recovery_mode">نوع پیام بازیابی</label></th><td>
+                <tr><th><label for="cart_recovery_mode"><?php echo $admin_controls ? 'پیام بازیابی برای مشتری' : 'نوع پیام بازیابی'; ?></label></th><td>
                     <select id="cart_recovery_mode" name="cart_recovery_mode">
                         <option value="" <?php selected( $type, '' ); ?>>غیرفعال</option>
                         <option value="abandoned_cart" <?php selected( $type, 'abandoned_cart' ); ?>>یادآوری ساده</option>
@@ -47,6 +53,10 @@ final class CartRecoveryView {
                     <p class="description">روی دستگاه جدید هم کالاها بازسازی می‌شوند؛ تخفیف پس از ورود به حساب صاحب کد خودکار اعمال می‌شود.</p>
                 </td></tr>
             </table>
+            <?php if ( $delivery !== null ) : ?>
+                <?php $delivery->render( 'abandoned_cart', 'مسیر یادآوری ساده' ); ?>
+                <?php $delivery->render( 'cart_recovery_followup', 'مسیر پیشنهاد تخفیف' ); ?>
+            <?php endif; ?>
         </div>
         <?php
     }

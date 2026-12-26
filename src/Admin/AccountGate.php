@@ -48,8 +48,8 @@ final class AccountGate {
     }
 
     /** Check account access before rendering forms or making API requests. */
-    public static function page( string $title, string $icon, callable $renderer, bool $allow_external_sms = true ): callable {
-        return static function () use ( $title, $icon, $renderer, $allow_external_sms ): void {
+    public static function page( string $title, string $icon, callable $renderer, bool $allow_external_sms = true, ?callable $header_action = null ): callable {
+        return static function () use ( $title, $icon, $renderer, $allow_external_sms, $header_action ): void {
             if ( ! current_user_can( 'manage_options' ) ) {
                 return;
             }
@@ -63,6 +63,7 @@ final class AccountGate {
                 <div class="nabz-wrap">
                     <div class="ss-header">
                         <h1 class="ss-header__title"><?php echo Icons::get( $icon ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html( $title ); ?></h1>
+                        <?php if ( $header_action !== null ) { $header_action(); } ?>
                     </div>
                     <?php self::render(); ?>
                 </div>

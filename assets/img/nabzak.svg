@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 124 124">
+<!-- Artwork: Nabz WordPress plugin, assets/js/admin-pet.js (mascotSvg). -->
+  <style>
+    .nbz-pet__shadow { fill:#0a201c;opacity:.27 }
+    .nbz-pet__body,.nbz-pet__ear path:first-child { fill:white;stroke:#0a0a0a;stroke-width:3.5;stroke-linejoin:round }
+    .nbz-pet__belly { fill:#f7f7f7;stroke:#0a0a0a;stroke-width:3 }
+    .nbz-pet__ear-inner,.nbz-pet__mouth,.nbz-pet__foot,.nbz-pet__tail path,.nbz-pet__pulse { fill:none;stroke:#0a0a0a;stroke-width:3;stroke-linecap:round }
+    .nbz-pet__ear-inner { stroke:#ff8eaa }
+    .nbz-pet__eye ellipse,.nbz-pet__screen { fill:#0a0a0a }
+    .nbz-pet__eye circle { fill:white }
+    .nbz-pet__cheek { fill:#ff8eaa;opacity:.62 }
+    .nbz-pet__tail path { stroke-width:4 }
+    .nbz-pet__pulse { stroke:#b9f227;stroke-width:2.5;stroke-linejoin:round }
+    .nbz-pet__sparkles { fill:#b9f227 }
+    .nbz-pet__laugh-eyes { fill:none;stroke:#0a0a0a;stroke-width:3.8;stroke-linecap:round }
+    .nbz-pet__laugh-mouth { fill:#0a0a0a }
+    .nbz-pet__tongue { fill:#ff8eaa }
+    @media (prefers-reduced-motion:no-preference) {
+      .nbz-pet__eye { transform-origin:center;transform-box:fill-box;animation:blink 4s ease-in-out 1 }
+      .nbz-pet__ear--right { transform-origin:bottom;transform-box:fill-box;animation:ear 2s ease-in-out 2 }
+      @keyframes blink { 0%,48%,54%,100% { transform:scaleY(1) } 51% { transform:scaleY(.12) } }
+      @keyframes ear { 0%,55%,90%,100% { transform:rotate(0) } 70% { transform:rotate(8deg) } }
+    }
+  </style>
+  <defs>
+    <g id="nabzak-body">
+      <ellipse class="nbz-pet__shadow" cx="62" cy="111" rx="37" ry="7"/>
+      <g class="nbz-pet__tail"><path d="M101 76c17 2 19-17 9-22-8-4-13 4-9 10 3 4 8 1 7-3"/></g>
+      <g class="nbz-pet__ear nbz-pet__ear--left"><path d="M36 31 25 9c-2-5 3-9 7-5l17 17"/><path class="nbz-pet__ear-inner" d="m34 22-5-11 12 12"/></g>
+      <g class="nbz-pet__ear nbz-pet__ear--right"><path d="m76 21 17-17c4-4 9 0 7 5L89 32"/><path class="nbz-pet__ear-inner" d="m84 23 12-12-5 12"/></g>
+      <path class="nbz-pet__body" d="M29 38c7-15 20-21 33-21s27 6 34 21c8 5 13 17 13 31 0 24-18 41-47 41S15 93 15 69c0-14 5-26 14-31Z"/>
+      <path class="nbz-pet__belly" d="M34 72c0-9 7-15 16-15h24c9 0 16 6 16 15v12c0 10-8 18-18 18H52c-10 0-18-8-18-18Z"/>
+      <ellipse class="nbz-pet__cheek" cx="31" cy="61" rx="6" ry="3"/><ellipse class="nbz-pet__cheek" cx="93" cy="61" rx="6" ry="3"/>
+      <rect class="nbz-pet__screen" x="41" y="70" width="42" height="22" rx="9"/>
+      <path class="nbz-pet__pulse" d="M46 81h7l3-6 6 13 5-10 3 3h8"/>
+      <path class="nbz-pet__foot" d="M30 101c-7 4-6 11 3 11h13"/><path class="nbz-pet__foot" d="M94 101c7 4 6 11-3 11H78"/>
+      <g class="nbz-pet__sparkles"><path d="m106 25 2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/><path d="m15 35 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/></g>
+    </g>
+  </defs>
+  <!-- The default view shows the idle face. The #laugh view uses the same body. -->
+  <view id="laugh" viewBox="124 0 124 124"/>
+  <use href="#nabzak-body"/>
+  <g class="nbz-pet__eye"><ellipse cx="44" cy="48" rx="5" ry="7"/><circle cx="46" cy="45" r="1.5"/></g>
+  <g class="nbz-pet__eye"><ellipse cx="80" cy="48" rx="5" ry="7"/><circle cx="82" cy="45" r="1.5"/></g>
+  <path class="nbz-pet__mouth" d="M57 59c2 4 8 4 10 0"/>
+  <g transform="translate(124 0)">
+    <use href="#nabzak-body"/>
+    <path class="nbz-pet__laugh-eyes" d="M38 49q6-9 12 0m24 0q6-9 12 0"/>
+    <path class="nbz-pet__laugh-mouth" d="M51 55q11 4 22 0c-1 9-4 13-11 13S52 64 51 55Z"/>
+    <path class="nbz-pet__tongue" d="M57 64q5-4 10 0q-2 2-5 2t-5-2Z"/>
+  </g>
+</svg>

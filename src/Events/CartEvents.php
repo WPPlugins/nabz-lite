@@ -11,6 +11,7 @@ use Nabz\Jobs\JobManager;
 use Nabz\Jobs\Schema;
 use Nabz\Settings\Options;
 use Nabz\Settings\CartRecovery;
+use Nabz\Settings\MessageEvents;
 use Nabz\Product\Features;
 use Nabz\Support\Logger;
 
@@ -207,8 +208,8 @@ class CartEvents {
         // A disabled message must not consume carts. They remain eligible when
         // the merchant enables delivery, instead of being lost with no job.
         if ( ! Options::delivery_connected()
-            || ! Options::get( 'notify_customers_enabled', true )
             || $message_type === ''
+            || ! MessageEvents::customer_delivery_enabled( $message_type )
         ) {
             return;
         }

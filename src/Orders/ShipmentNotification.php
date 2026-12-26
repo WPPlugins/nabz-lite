@@ -7,6 +7,7 @@ use Nabz\Container;
 use Nabz\Events\Helpers;
 use Nabz\Jobs\Dispatcher;
 use Nabz\Jobs\JobManager;
+use Nabz\Settings\MessageEvents;
 use Nabz\Settings\Options;
 
 /** Owns the one-shot shipment SMS lifecycle for a WooCommerce order. */
@@ -69,16 +70,21 @@ class ShipmentNotification {
         }
         $order_id = (int) $order->get_id();
         $existing = $this->job( $order );
-        if ( ! $this->enabled() ) {
+        $customer_enabled = $this->enabled();
+        $independent_admin = MessageEvents::managed( 'order_shipped' );
+        $admin_enabled = $independent_admin && MessageEvents::admin_enabled( 'order_shipped' );
+        if ( ! $customer_enabled && ! $admin_enabled ) {
             return $existing ? (int) $existing['id'] : null;
         }
         $phone    = Helpers::order_phone( $order );
-        if ( $phone === '' ) {
-            return $existing ? (int) $existing['id'] : null;
-        }
-
         $details = $this->tracking_details( $order );
         $vars    = $this->parameters( $order, $phone, $details );
+        if ( $admin_enabled ) {
+            $this->dispatcher->queue_type_admin( 'order_shipped', $vars, self::event_key( $order_id ) );
+        }
+        if ( ! $customer_enabled || $phone === '' ) {
+            return $existing ? (int) $existing['id'] : null;
+        }
         if ( $existing ) {
             $updated = false;
             if (
@@ -110,7 +116,9 @@ class ShipmentNotification {
             self::event_key( $order_id ),
             0,
             true,
-            true
+            true,
+            null,
+            ! $independent_admin
         );
         if ( ! $job_id ) {
             return null;
@@ -141,8 +149,7 @@ class ShipmentNotification {
     public function enabled(): bool {
         $active = Options::active_message_types();
         return Options::delivery_connected()
-            && Options::get( 'notify_customers_enabled', true )
-            && Options::is_message_enabled( 'order_shipped' )
+            && MessageEvents::customer_delivery_enabled( 'order_shipped' )
             && ( empty( $active ) || in_array( 'order_shipped', $active, true ) );
     }
 

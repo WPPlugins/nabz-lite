@@ -86,6 +86,19 @@ class SmsLoginPage {
     public function save(): void {
         PremiumPreview::deny_post( Features::SMS_LOGIN, 'nabz-login' );
         check_admin_referer( 'nabz_save_login' );
+
+        if ( ( $_POST['activate_sms_login'] ?? '' ) === '1' ) {
+            Options::set( 'sms_login_enabled', true );
+            $this->redirect_to_settings( true );
+        }
+        if ( ! Options::get( 'sms_login_enabled', true ) ) {
+            $this->redirect_to_settings( false );
+        }
+        if ( empty( $_POST['sms_login_enabled'] ) ) {
+            Options::set( 'sms_login_enabled', false );
+            $this->redirect_to_settings( true );
+        }
+
         $allowed_methods  = [ 'otp', 'password', 'both' ];
         $allowed_displays = [ 'page', 'popup' ];
         $allowed_layouts  = [ 'card', 'split', 'minimal' ];
@@ -161,10 +174,7 @@ class SmsLoginPage {
             : 'place_order';
         $chk_timing  = in_array( $chk_timing, [ 'place_order', 'cart_entry', 'checkout_entry', 'page_entry' ], true ) ? $chk_timing : 'place_order';
 
-        $sms_login_enabled = ! empty( $_POST['sms_login_enabled'] );
-
         $update = [
-            'sms_login_enabled'        => $sms_login_enabled,
             'sms_login_auto_register'  => true, // کاربر جدید همیشه ساخته می‌شود.
             'sms_login_password_strength_enabled' => ! empty( $_POST['sms_login_password_strength_enabled'] ),
             'sms_login_unique_phone'   => ! empty( $_POST['sms_login_unique_phone'] ),
@@ -208,41 +218,20 @@ class SmsLoginPage {
             'checkout_otp_overlay_text'   => $chk_overlay,
         ];
 
-        // The CTA and checkout OTP cards are locked whenever the master SMS
-        // login switch is off.  A locked card must not be writable through a
-        // hand-crafted POST either (the browser overlay is only presentation);
-        // leave its last valid configuration intact until the master is turned
-        // on again.  This mirrors the dependency handling on CashbackPage and
-        // prevents an off-screen child toggle from being silently enabled.
-        if ( ! $sms_login_enabled ) {
-            foreach ( [
-                'product_login_cta_enabled',
-                'product_login_cta_position',
-                'product_login_cta_icon',
-                'product_login_cta_discount',
-                'product_login_cta_pages',
-                'product_login_cta_show_guest',
-                'product_login_cta_show_user',
-                'product_login_cta_text',
-                'product_login_cta_text_user',
-                'product_login_cta_button',
-                'product_login_cta_trigger',
-                'product_login_cta_trigger_value',
-                'checkout_otp_enabled',
-                'checkout_otp_login_timing',
-                'checkout_otp_hide_blockui',
-                'checkout_otp_overlay_text',
-            ] as $dependent_key ) {
-                unset( $update[ $dependent_key ] );
-            }
-        }
-
         Options::update( $update );
 
         // Slug change requires permalink flush
         flush_rewrite_rules( false );
 
-        wp_safe_redirect( add_query_arg( [ 'page' => 'nabz-login', 'updated' => 1 ], admin_url( 'admin.php' ) ) );
+        $this->redirect_to_settings( true );
+    }
+
+    private function redirect_to_settings( bool $updated ): void {
+        $args = [ 'page' => 'nabz-login' ];
+        if ( $updated ) {
+            $args['updated'] = 1;
+        }
+        wp_safe_redirect( add_query_arg( $args, admin_url( 'admin.php' ) ) );
         exit;
     }
 }

@@ -1,3 +1,4 @@
+/* Nabz Design System / Foundations: mGf2pG2XT6QjWAUtAr56ym */
 @font-face {
   font-family: "Peyda";
   src: url("../fonts/peyda/PeydaWeb-Thin.woff2") format("woff2");
@@ -134,32 +135,31 @@
   unicode-range: U+0030-0039, U+0660-0669, U+06F0-06F9;
 }
 
-/* Nabz — Admin UI
- * تم سیاه و سفید مدرن با فونت پلاک
+/* Nabz admin surfaces and controls
  * ------------------------------------------------------------------ */
 
 /* ============== متغیرها ============== */
 .nabz-wrap {
-    --ss-bg: #fafafa;
+    --ss-bg: #f4f7f5;
     --ss-surface: #ffffff;
-    --ss-surface-2: #f4f4f5;
-    --ss-border: #e4e4e7;
-    --ss-border-2: #d4d4d8;
-    --ss-text: #0a0a0a;
-    --ss-text-2: #52525b;
-    --ss-text-3: #71717a;
-    --ss-accent: #0a0a0a;
+    --ss-surface-2: #edf3f0;
+    --ss-border: #dce6e0;
+    --ss-border-2: #70887d;
+    --ss-text: #142820;
+    --ss-text-2: #465950;
+    --ss-text-3: #586b61;
+    --ss-accent: #087557;
     --ss-accent-fg: #ffffff;
-    --ss-success: #16a34a;
-    --ss-danger: #dc2626;
-    --ss-warning: #ca8a04;
-    --ss-radius-sm: 8px;
-    --ss-radius: 12px;
-    --ss-radius-lg: 16px;
-    --ss-radius-xl: 22px;
-    --ss-shadow-sm: 0 1px 2px rgba(0, 0, 0, .04), 0 1px 1px rgba(0, 0, 0, .03);
+    --ss-success: #065c45;
+    --ss-danger: #a53042;
+    --ss-warning: #8d5900;
+    --ss-radius-sm: 10px;
+    --ss-radius: 14px;
+    --ss-radius-lg: 14px;
+    --ss-radius-xl: 20px;
+    --ss-shadow-sm: 0 1px 2px rgba(20, 40, 32, .06);
     --ss-shadow: 0 4px 14px rgba(0, 0, 0, .06), 0 2px 4px rgba(0, 0, 0, .04);
-    --ss-shadow-lg: 0 10px 30px rgba(0, 0, 0, .08), 0 4px 10px rgba(0, 0, 0, .05);
+    --ss-shadow-lg: 0 20px 56px rgba(20, 40, 32, .22);
     --ss-transition: 200ms cubic-bezier(.4, 0, .2, 1);
 }
 
@@ -179,7 +179,7 @@
     font-size: 14px;
     line-height: 1.7;
     margin: 10px auto 40px;
-    max-width: 1400px;
+    max-width: 1168px;
     padding-inline: 24px;
 }
 
@@ -298,8 +298,10 @@
 
 /* ============== کارت‌ها ============== */
 .ss-card {
+    --ss-card-border-width: 1px;
+    --ss-card-inner-radius: calc(var(--ss-radius-lg) - var(--ss-card-border-width));
     background: var(--ss-surface);
-    border: 1px solid var(--ss-border);
+    border: var(--ss-card-border-width) solid var(--ss-border);
     border-radius: var(--ss-radius-lg);
     box-shadow: var(--ss-shadow-sm);
     margin-bottom: 20px;
@@ -464,6 +466,12 @@
     gap: 12px;
 }
 
+/* Match the inner border curve on cards that allow popovers to overflow. */
+.ss-card > .ss-card__header:first-child {
+    border-top-left-radius: var(--ss-card-inner-radius);
+    border-top-right-radius: var(--ss-card-inner-radius);
+}
+
 .ss-card__title {
     font-size: 16px !important;
     font-weight: 700;
@@ -585,6 +593,11 @@
     margin-bottom: 24px;
 }
 
+.nbz-winback-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow-wrap: anywhere;
+}
+
 .ss-stat {
     background: var(--ss-surface);
     border: 1px solid var(--ss-border);
@@ -597,6 +610,14 @@
 .ss-stat:hover {
     transform: translateY(-2px);
     box-shadow: var(--ss-shadow);
+}
+
+.ss-stat--activation {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
 }
 
 .ss-stat__label {
@@ -1532,7 +1553,7 @@ body.nbz-wallet-modal-open { overflow: hidden; }
 /* ============== تب‌های اطلاعات ============== */
 .ss-info-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
     gap: 16px;
     margin-bottom: 20px;
 }
@@ -1696,7 +1717,7 @@ body.nbz-wallet-modal-open { overflow: hidden; }
 
 /* Sales dashboard hero and acquisition-cohort chart. */
 .nbz-hero {
-    background: linear-gradient(135deg, #7c3aed 0%, #2563eb 100%);
+    background: linear-gradient(135deg, #087557, #044734);
     border: 0;
 }
 .nbz-hero__body {
@@ -5151,6 +5172,11 @@ body.nbz-custom-modal-open {
 .nbz-acc { overflow: hidden; }
 /* فقط آکاردئون فیلترِ دارای تاریخ‌گیر اجازه دارد پاپ‌آپ را بیرون کارت نشان دهد. */
 .nbz-acc.nbz-acc--overflow { overflow: visible; }
+.nbz-acc--overflow:not(.is-open) > .ss-card__header {
+    border-bottom-color: transparent;
+    border-bottom-left-radius: var(--ss-card-inner-radius);
+    border-bottom-right-radius: var(--ss-card-inner-radius);
+}
 
 /* ── ردیف‌های فیلتر ── */
 .nbz-filter-row {
@@ -5957,13 +5983,6 @@ body.nbz-account-logout-modal-open { overflow: hidden; }
 .nabz-gateway-pattern { padding:10px 0; border-top:1px solid var(--ss-border,#dce5df); }
 .nabz-gateway-copy { line-height:1.9; padding:12px; background:#f4f8f5; border-radius:8px; overflow-wrap:anywhere; }
 
-/* Provider settings live inside the shared SMS channel, including in Lite. */
-.nabz-wrap .nbz-msgr-account.nbz-msgr-account--sms { grid-column: 1 / -1; }
-.nabz-wrap .nabz-sms-provider { display:flex; justify-content:space-between; gap:12px; color:var(--ss-text-3); font-size:12px; }
-.nabz-wrap .nabz-sms-settings { border-block-start:1px solid var(--ss-border); padding-block-start:16px; min-width:0; }
-.nabz-wrap .nabz-sms-settings > summary { cursor:pointer; font-size:13px; font-weight:700; padding-block:4px; }
-.nabz-wrap .nabz-sms-settings[open] > summary { margin-block-end:16px; }
-.nabz-wrap .nabz-sms-settings .nabz-gateway-form { text-align:start; }
 .nabz-wrap .nabz-gateway-form__actions { display:flex; justify-content:flex-end; margin-block-start:20px; }
 .nabz-wrap .nbz-msgr-account--sms .nbz-msgr-account__head { flex-wrap:wrap; }
 

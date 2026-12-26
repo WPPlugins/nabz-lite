@@ -10,6 +10,9 @@ use Nabz\Support\Icons;
 /** Shared presentation only; actions and paid data providers stay in the add-on. */
 class WinbackView {
     public function render( array $s, ?array $stats = null ): void {
+        $enabled = ! empty( $s['winback_enabled'] );
+        // Lite renders the locked settings preview with no live statistics.
+        $activation_only = ! $enabled && $stats !== null;
         $segs = (array) ( $s['winback_segments'] ?? [] );
         ?>
         <div class="wrap">
@@ -21,19 +24,38 @@ class WinbackView {
                     <h1 class="ss-header__title">
                         <?php echo wp_kses( Icons::get( 'clock' ), Icons::allowed_html() ); ?>
                         اتوماسیون بازگشت مشتری
-                        <?php echo wp_kses( \Nabz\Support\HelpLink::get( 'message-types', 'اتوماسیون بازگشت مشتری' ), \Nabz\Support\HelpLink::allowed_html() ); ?>
+                        <?php if ( ! $activation_only ) : ?>
+                            <?php echo wp_kses( \Nabz\Support\HelpLink::get( 'message-types', 'اتوماسیون بازگشت مشتری' ), \Nabz\Support\HelpLink::allowed_html() ); ?>
+                        <?php endif; ?>
                     </h1>
-                    <p class="ss-header__subtitle">یک دنباله‌ی خودکار «بساز و فراموش کن» برای بیدار کردن مشتریان غیرفعال: یادآوری نرم → کد تخفیف → آخرین فرصت</p>
+                    <?php if ( ! $activation_only ) : ?>
+                        <p class="ss-header__subtitle">یک دنباله‌ی خودکار «بساز و فراموش کن» برای بیدار کردن مشتریان غیرفعال: یادآوری نرم → کد تخفیف → آخرین فرصت</p>
+                    <?php endif; ?>
                 </div>
-                <span class="ss-header__badge"><?php echo ! empty( $s['winback_enabled'] ) ? 'فعال' : 'غیرفعال'; ?></span>
+                <?php if ( ! $activation_only ) : ?>
+                    <span class="ss-header__badge"><?php echo $enabled ? 'فعال' : 'غیرفعال'; ?></span>
+                <?php endif; ?>
             </div>
 
+            <?php if ( $activation_only ) : ?>
+                <div class="ss-stat ss-stat--activation">
+                    <div>
+                        <p class="ss-stat__label">وضعیت بازگشت مشتری</p>
+                        <div class="ss-stat__value">غیرفعال</div>
+                    </div>
+                    <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+                        <?php wp_nonce_field( 'nabz_save_winback' ); ?>
+                        <input type="hidden" name="action" value="nabz_save_winback">
+                        <button type="submit" class="button button-primary" name="activate_winback" value="1">فعال‌سازی بازگشت مشتری</button>
+                    </form>
+                </div>
+            <?php else : ?>
             <?php if ( $stats !== null && ! empty( $_GET['updated'] ) ) : ?>
                 <div class="notice notice-success"><p>تنظیمات اتوماسیون ذخیره شد.</p></div>
             <?php endif; ?>
 
             <!-- ============== پنل وضعیت ============== -->
-            <div class="ss-stats">
+            <div class="ss-stats nbz-winback-stats">
                 <div class="ss-stat">
                     <p class="ss-stat__label">در حال اجرا</p>
                     <div class="ss-stat__value"><?php echo isset( $stats['active'] ) ? esc_html( number_format_i18n( $stats['active'] ) ) : '—'; ?></div>
@@ -70,7 +92,7 @@ class WinbackView {
                                 <th>وضعیت اتوماسیون</th>
                                 <td>
                                     <label>
-                                        <input type="checkbox" name="winback_enabled" value="1" <?php checked( ! empty( $s['winback_enabled'] ) ); ?>>
+                                        <input type="checkbox" name="winback_enabled" value="1" <?php checked( $enabled ); ?>>
                                         فعال باشد
                                     </label>
                                     <p class="description">با فعال‌سازی، پیام‌های دنباله‌ی بازگشت (نرم/تخفیف/آخرین فرصت) به‌طور خودکار فعال می‌شوند. متن آن‌ها در «مدیریت پیام‌ها» قابل ویرایش است.</p>
@@ -119,6 +141,7 @@ class WinbackView {
                     </div>
                 </div>
             </form>
+            <?php endif; ?>
 
             </div><!-- /.nabz-wrap -->
         </div><!-- /.wrap -->

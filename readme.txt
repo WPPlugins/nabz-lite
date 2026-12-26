@@ -5,7 +5,7 @@ Requires at least: 6.0
 Tested up to: 7.1
 Requires PHP: 7.4
 Requires Plugins: woocommerce
-Stable tag: 1.5.37
+Stable tag: 1.5.39
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -117,6 +117,12 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 3. صف و گزارش پیام‌های در انتظار، ارسال‌شده و ناموفق.
 
 == Changelog ==
+
+= 1.5.39 =
+* وضعیت اشتراک پریمیوم هر فروشگاه در «اتصال و اعتبار» قابل بررسی است.
+
+= 1.5.38 =
+* رابط مدیریت، فرم ورود و راه‌اندازی با رنگ‌ها، فاصله‌ها و اندازه‌های سیستم طراحی نبض هماهنگ شدند.
 
 = 1.5.37 =
 * گزارش پیامک‌ها پذیرش درخواست توسط سرویس را جدا از تحویل تأییدشده نمایش می‌دهد.

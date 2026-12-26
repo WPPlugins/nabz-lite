@@ -1,3 +1,4 @@
+/* Nabz Design System / Foundations: mGf2pG2XT6QjWAUtAr56ym */
 @font-face {
   font-family: "Peyda";
   src: url("../fonts/peyda/PeydaWeb-Thin.woff2") format("woff2");
@@ -141,13 +142,13 @@
  * ------------------------------------------------------------------ */
 
 .nbz-onb {
-    --onb-ink: #0a0a0a;
-    --onb-ink-2: #52525b;
-    --onb-ink-3: #71717a;
+    --onb-ink: #142820;
+    --onb-ink-2: #465950;
+    --onb-ink-3: #586b61;
     --onb-surface: #ffffff;
-    --onb-border: #e4e4e7;
-    --tone: #0a0a0a;
-    --tone-soft: rgba(10, 10, 10, .12);
+    --onb-border: #dce6e0;
+    --tone: #087557;
+    --tone-soft: #e4f3eb;
 
     position: fixed;
     inset: 0;
@@ -167,13 +168,13 @@
 }
 
 /* ── tones (per step accent) ── */
-.nbz-onb [data-tone="rose"]    { --tone: #e11d48; --tone-soft: rgba(225, 29, 72, .14); }
-.nbz-onb [data-tone="emerald"] { --tone: #059669; --tone-soft: rgba(5, 150, 105, .14); }
-.nbz-onb [data-tone="blue"]    { --tone: #2563eb; --tone-soft: rgba(37, 99, 235, .14); }
-.nbz-onb [data-tone="violet"]  { --tone: #7c3aed; --tone-soft: rgba(124, 58, 237, .14); }
-.nbz-onb [data-tone="teal"]    { --tone: #0d9488; --tone-soft: rgba(13, 148, 136, .14); }
-.nbz-onb [data-tone="amber"]   { --tone: #d97706; --tone-soft: rgba(217, 119, 6, .14); }
-.nbz-onb [data-tone="slate"]   { --tone: #475569; --tone-soft: rgba(71, 85, 105, .14); }
+.nbz-onb [data-tone="rose"]    { --tone: #087557; --tone-soft: #e4f3eb; }
+.nbz-onb [data-tone="emerald"] { --tone: #087557; --tone-soft: #e4f3eb; }
+.nbz-onb [data-tone="blue"]    { --tone: #087557; --tone-soft: #e4f3eb; }
+.nbz-onb [data-tone="violet"]  { --tone: #087557; --tone-soft: #e4f3eb; }
+.nbz-onb [data-tone="teal"]    { --tone: #087557; --tone-soft: #e4f3eb; }
+.nbz-onb [data-tone="amber"]   { --tone: #087557; --tone-soft: #e4f3eb; }
+.nbz-onb [data-tone="slate"]   { --tone: #087557; --tone-soft: #e4f3eb; }
 
 /* ── backdrop ── */
 .nbz-onb__backdrop {

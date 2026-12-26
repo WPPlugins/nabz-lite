@@ -7,8 +7,8 @@ defined( 'ABSPATH' ) || exit;
  * One authoritative feature catalogue for the base plugin and Premium add-on.
  *
  * The base plugin owns the shared data model and renders every screen. Premium declares
- * that its add-on is active. Marketplace licensing belongs to the encoded
- * add-on; account authentication and the delivery wallet are independent.
+ * that its add-on is compatible. The connected site's subscription grants paid
+ * access independently of the delivery wallet balance.
  */
 final class Features {
     public const SMART_CAMPAIGNS     = 'smart_campaigns';
@@ -62,15 +62,9 @@ final class Features {
         );
     }
 
-    /**
-     * An active Premium add-on grants every paid feature for its lifetime.
-     * Filters may narrow access but cannot unlock features without the add-on.
-     */
     public static function premium_active(): bool {
-        if ( ! self::addon_loaded() ) {
-            return false;
-        }
-        return true;
+        return self::addon_loaded() && PremiumEntitlement::active()
+            && (bool) apply_filters( 'nabz_premium_entitled', true );
     }
 
     public static function available( string $feature ): bool {
@@ -90,18 +84,24 @@ final class Features {
     }
 
     public static function edition(): string {
-        // Package identity is independent of marketplace entitlement. A loaded
-        // Premium package stays Premium even while its paid runtime is locked.
+        // A loaded Premium package keeps its identity if Lite is incompatible.
         return defined( 'NABZ_PREMIUM_VERSION' ) ? 'premium' : 'lite';
     }
 
     public static function upgrade_url( string $feature = '' ): string {
-        $url = add_query_arg( [
+        $site_id = (int) ( PremiumEntitlement::state()['site_id'] ?? 0 );
+        $args = [
+            'platform'      => 'woocommerce',
             'utm_source'   => 'nabz-lite',
             'utm_medium'   => 'wordpress-plugin',
             'utm_campaign' => 'premium-upgrade',
             'feature'      => sanitize_key( $feature ),
-        ], 'https://nabz.business/wp/' );
+        ];
+        if ( $site_id > 0 ) {
+            $args['site_id'] = $site_id;
+            $args['intent'] = 'subscribe';
+        }
+        $url = add_query_arg( $args, 'https://nabz.business/account' ) . ( $site_id > 0 ? '#purchase' : '#platforms' );
 
         return (string) apply_filters( 'nabz_premium_upgrade_url', $url, $feature );
     }

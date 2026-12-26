@@ -164,7 +164,7 @@ class SalesPage {
             <div class="ss-card">
                 <div class="ss-card__header">
                     <div>
-                        <h2 class="ss-card__title"><?php echo wp_kses( Icons::get( 'users' ), Icons::allowed_html() ); ?> کوهورت بازگشت مشتری <?php echo wp_kses( \Nabz\Support\HelpLink::get( 'logs-and-troubleshooting', 'کوهورت بازگشت مشتری' ), \Nabz\Support\HelpLink::allowed_html() ); ?></h2>
+                        <h2 class="ss-card__title"><?php echo wp_kses( Icons::get( 'users' ), Icons::allowed_html() ); ?> خرید دوباره به تفکیک ماه اولین خرید <?php echo wp_kses( \Nabz\Support\HelpLink::get( 'logs-and-troubleshooting', 'خرید دوباره به تفکیک ماه اولین خرید' ), \Nabz\Support\HelpLink::allowed_html() ); ?></h2>
                         <p class="ss-card__desc">مشتریان بر اساس ماه اولین خرید؛ نوار پررنگ = آن‌هایی که خرید دوم هم داشته‌اند</p>
                     </div>
                 </div>

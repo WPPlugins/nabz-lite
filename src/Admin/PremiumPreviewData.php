@@ -5,14 +5,12 @@ defined( 'ABSPATH' ) || exit;
 
 use Nabz\Admin\Views\CampaignView;
 use Nabz\Admin\Views\CustomerCampaignView;
-use Nabz\Admin\Views\DeliveryRoutesView;
 use Nabz\Admin\Views\MessengersView;
 use Nabz\Admin\Views\SmsLoginView;
 use Nabz\Admin\Views\TimingView;
 use Nabz\Admin\Views\WinbackView;
 use Nabz\Product\Features;
 use Nabz\Settings\Options;
-use Nabz\Sms\MessageGroups;
 use Nabz\Support\MessengerBrands;
 
 /** Local presentation data only: never invokes paid services, queries or actions. */
@@ -35,14 +33,8 @@ final class PremiumPreviewData {
                 ( new WinbackView() )->render( $s );
                 break;
             case Features::MESSENGERS:
-                self::data_note();
-                if ( $section ) {
-                    ( new DeliveryRoutesView() )->render( [
-                        'preview' => true,
-                        'catalogue' => [ 'platforms' => self::platforms() ], 'routable' => array_column( self::platforms(), 'code' ),
-                        'sms_enabled' => true, 'available' => true, 'labels' => MessageGroups::labels(), 'routes' => (array) ( $s['messenger_routes'] ?? [] ),
-                    ] );
-                } else {
+                if ( ! $section ) {
+                    self::data_note();
                     ( new MessengersView() )->render( self::messengers() );
                 }
                 break;
@@ -76,8 +68,7 @@ final class PremiumPreviewData {
             'preview' => true, 'catalogue' => [ 'available' => false, 'enabled' => false, 'platforms' => self::platforms() ],
             'account_state' => [ 'available' => false ], 'accounts' => [],
             'platforms' => self::platforms(), 'platforms_are_fallback' => false, 'backend_available' => false,
-            'sms_entitled' => false, 'sms_available' => false, 'sms_enabled' => (bool) Options::get( 'sms_channel_enabled', true ), 'sms_can_disable' => true,
-            'default_messenger' => (string) Options::get( 'default_messenger_channel', '' ), 'price_toman' => null, 'sent_today' => null, 'used_accounts' => null, 'max_accounts' => null,
+            'price_toman' => null, 'sent_today' => null, 'used_accounts' => null, 'max_accounts' => null,
             'pending' => [ 'needs_2fa' => true, 'mode' => 'otp', 'prompt_label' => 'کد تأیید', 'prompt_hint' => 'فرم تأیید اتصال؛ در پیش‌نمایش کدی ارسال نمی‌شود.' ],
         ];
     }

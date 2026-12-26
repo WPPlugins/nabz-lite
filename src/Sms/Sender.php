@@ -5,6 +5,8 @@ defined( 'ABSPATH' ) || exit;
 
 use Nabz\Api\Client;
 use Nabz\Analytics\LinkBuilder;
+use Nabz\Product\Features;
+use Nabz\Settings\MessageEvents;
 use Nabz\Settings\Options;
 use Nabz\Support\Logger;
 
@@ -20,9 +22,15 @@ class Sender {
      * Returns the normalized backend response produced by Client::send_event().
      */
     public function dispatch( string $job_type, array $payload ): array {
+        $journey_generation = $payload['journey_generation'] ?? '';
+        $message_type = (string) ( $payload['message_type'] ?? '' );
+        if ( $journey_generation !== '' && ! MessageEvents::customer_enabled( $message_type )
+            && $journey_generation !== SuggestedJourneys::active_generation( $message_type ) ) {
+            return ExternalGateway::failure( 'مسیر پیشنهادی این ارسال غیرفعال شده است.', 410 );
+        }
         // Retire pending copies too, before SMS or the Premium messenger path
         // can submit them. A permanent response prevents delivery retries.
-        if ( (string) ( $payload['message_type'] ?? '' ) === 'abandoned_cart_admin' ) {
+        if ( $message_type === 'abandoned_cart_admin' ) {
             return [
                 'ok'     => false,
                 'status' => 410,
@@ -30,8 +38,13 @@ class Sender {
                 'error'  => 'اعلان سبد رهاشده برای مدیر حذف شده است.',
             ];
         }
-        if ( $job_type === 'messenger_send' && GatewaySettings::external() ) {
-            return ExternalGateway::failure( 'پنل ارسال پس از ایجاد صف تغییر کرده است؛ صف پیام‌رسان قبلی را بررسی کنید.', 409 );
+        if ( $job_type === 'messenger_send' ) {
+            if ( ! Features::available( Features::MESSENGERS ) ) {
+                return ExternalGateway::failure( 'nabz_premium_required', 403 );
+            }
+            if ( GatewaySettings::external() ) {
+                return ExternalGateway::failure( 'پنل ارسال پس از ایجاد صف تغییر کرده است؛ صف پیام‌رسان قبلی را بررسی کنید.', 409 );
+            }
         }
         if ( $job_type !== 'sms_send' ) {
             $extension_response = apply_filters( 'nabz_dispatch_extension_job', null, $job_type, $payload );
@@ -44,7 +57,6 @@ class Sender {
         if ( $queued_provider !== GatewaySettings::provider() ) {
             return ExternalGateway::failure( 'پنل پیامکی پس از ایجاد صف تغییر کرده است؛ پیام قبلی برای جلوگیری از ارسال ناخواسته متوقف شد.', 409 );
         }
-        $message_type   = (string) ( $payload['message_type'] ?? '' );
         $customer       = (string) ( $payload['customer_number'] ?? '' );
         $parameters     = isset( $payload['parameters'] ) && is_array( $payload['parameters'] ) ? $payload['parameters'] : [];
         $channel        = isset( $payload['channel'] ) ? (string) $payload['channel'] : 'sms';

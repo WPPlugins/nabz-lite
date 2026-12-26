@@ -4,6 +4,7 @@ namespace Nabz\Api;
 defined( 'ABSPATH' ) || exit;
 
 use Nabz\Jobs\JobManager;
+use Nabz\Product\PremiumEntitlement;
 use Nabz\Settings\Options;
 use Nabz\Support\LogFormatter;
 use Nabz\Support\Logger;
@@ -624,6 +625,14 @@ class Client {
         return hash( 'sha256', self::configured_api_base() . '|' . self::current_domain() . '|' . (int) Options::get( 'installation_account_id', 0 ) . '|' . (int) Options::get( 'account_user_id', 0 ) );
     }
 
+    public static function premium_scope(): string {
+        if ( ! Options::account_connected() ) {
+            return '';
+        }
+        return hash( 'sha256', self::configured_api_base() . '|' . self::current_domain() . '|'
+            . (int) Options::get( 'account_user_id', 0 ) . '|' . (string) Options::get( 'installation_token', '' ) );
+    }
+
     /**
      * Pull the backend-side send log (message_logs) for this site. The backend
      * is the source of truth for what was actually accepted by the SMS provider
@@ -707,6 +716,7 @@ class Client {
             Options::update( [ 'backend_connected' => false, 'last_sync_error' => 'account_connection_required' ] );
             return [ 'ok' => false, 'error' => 'account_connection_required' ];
         }
+        $premium_scope = self::premium_scope();
         $announce = [
             'connection_token' => $key,
             'domain'          => $domain,
@@ -721,6 +731,9 @@ class Client {
         $resp = $this->post( '/api/v1/plugin/announce', $v1_announce );
 
         if ( $resp['ok'] && is_array( $resp['body'] ) ) {
+            if ( array_key_exists( 'wordpress_premium', $resp['body'] ) ) {
+                PremiumEntitlement::record( $premium_scope, $resp['body']['wordpress_premium'] );
+            }
             // Mirror server-priced delivery settings and authoritative wallet balance.
             Options::update( array_merge( self::connection_state_from( $resp['body'] ), [
                 'api_flavor'            => $this->flavor(),

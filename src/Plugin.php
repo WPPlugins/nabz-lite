@@ -35,6 +35,7 @@ use Nabz\Jobs\JobManager;
 use Nabz\Jobs\Schema;
 use Nabz\Jobs\Scheduler;
 use Nabz\Jobs\Worker;
+use Nabz\Product\Features;
 use Nabz\Settings\Options;
 use Nabz\Sms\Sender;
 use Nabz\Support\Migrator;
@@ -119,14 +120,7 @@ class Plugin {
         Options::remove_legacy_licensing();
 
         // Defer inventory reporting until WordPress finishes its initialization.
-        add_action( 'init', function (): void {
-            // Repair a missing delivery credential for an already signed-in account.
-            // The same throttled path also runs from the scheduled worker tick.
-            if ( is_admin() && ( ! Options::delivery_connected() || ! Options::get( 'backend_connected', false ) ) ) {
-                $this->maybe_verify();
-            }
-            $this->maybe_daily_inventory_sync();
-        } );
+        add_action( 'init', [ $this, 'sync_connection_on_init' ] );
 
         // Old external tick callers remain compatible; init owns scheduling.
         add_action( 'nabz_tick', [ $this, 'fire_tick_loopback' ] );
@@ -498,6 +492,18 @@ class Plugin {
         /** @var Client $client */
         $client = $this->container->get( Client::class );
         $client->announce();
+    }
+
+    public function sync_connection_on_init(): void {
+        $premium_was_active = Features::premium_active();
+        if ( is_admin() && ( ! Options::delivery_connected() || ! Options::get( 'backend_connected', false ) ) ) {
+            $this->maybe_verify();
+        }
+        $this->maybe_daily_inventory_sync();
+        if ( ! $premium_was_active && Features::premium_active() ) {
+            // A first confirmation can arrive before admin_menu renders paid screens.
+            do_action( 'nabz_premium_runtime', $this->container );
+        }
     }
 
     /** Catch up inventory on the first request after 24 hours. */

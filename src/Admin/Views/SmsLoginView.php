@@ -117,31 +117,8 @@ class SmsLoginView {
     }
 
     public function render( array $s, array $reg_flds, array $custom_flds, string $login_url, bool $preview = false ): void {
-        $on        = ! empty( $s['sms_login_enabled'] );
-        $password_strength = ! empty( $s['sms_login_password_strength_enabled'] );
-        $method    = (string) ( $s['sms_login_auth_method']  ?? 'otp' );
-        $display   = (string) ( $s['sms_login_display_mode'] ?? 'popup' );
-        $display   = in_array( $display, [ 'page', 'popup' ], true ) ? $display : 'popup';
-        $layout    = (string) ( $s['sms_login_layout']       ?? 'card' );
-        $unique    = ! empty( $s['sms_login_unique_phone'] );
-        $username_src  = (string) ( $s['sms_login_username_source'] ?? 'phone' );
-        $login_flds= (array) ( $s['sms_login_login_fields']    ?? [] );
-        $otp_len   = 4;
-        $accent    = (string) ( $s['sms_login_accent_color']   ?? '#0a0a0a' );
-        [ $custom_logo, $logo_id ] = $this->image_setting( $s, 'sms_login_logo_url', 'sms_login_logo_id' );
-        $default_logo = \Nabz\Support\LoginLogo::site_url();
-        $logo = \Nabz\Support\LoginLogo::url( $s );
-        [ $bg, $bg_id ]     = $this->image_setting( $s, 'sms_login_bg_image_url', 'sms_login_bg_image_id' );
-        $title     = (string) ( $s['sms_login_brand_title']    ?? '' );
-        $subtitle  = (string) ( $s['sms_login_brand_subtitle'] ?? '' );
-        $slug      = (string) ( $s['sms_login_page_slug']      ?? 'login' );
-        $cta_on    = ! empty( $s['product_login_cta_enabled'] );
-        $cta_pos   = (string) ( $s['product_login_cta_position'] ?? 'right' );
-        $cta_icon  = (string) ( $s['product_login_cta_icon']     ?? 'tag' );
-        $cta_disc  = (int)    ( $s['product_login_cta_discount'] ?? 10 );
-        $cta_text  = (string) ( $s['product_login_cta_text']     ?? '' );
-        $cta_btn   = (string) ( $s['product_login_cta_button']   ?? '' );
-        $field_lbl = $this->field_labels();
+        $on = ! empty( $s['sms_login_enabled'] );
+        $show_settings = $on || $preview;
         ?>
         <div class="wrap">
 
@@ -156,10 +133,54 @@ class SmsLoginView {
                         ورود با پیامک (OTP)
                         <?php echo wp_kses( \Nabz\Support\HelpLink::get( 'otp-login', 'ورود با پیامک' ), \Nabz\Support\HelpLink::allowed_html() ); ?>
                     </h1>
-                    <p class="ss-header__subtitle">شخصی‌سازی کامل تجربه ورود کاربران: روش احراز، حالت نمایش، برند و فیلدها</p>
+                    <?php if ( $show_settings ) : ?>
+                        <p class="ss-header__subtitle">شخصی‌سازی کامل تجربه ورود کاربران: روش احراز، حالت نمایش، برند و فیلدها</p>
+                    <?php endif; ?>
                 </div>
-                <span class="ss-header__badge"><?php echo $preview ? 'پیش‌نمایش پریمیوم' : ( $on ? 'سرویس فعال است' : 'سرویس غیرفعال است' ); ?></span>
+                <?php if ( $show_settings ) : ?>
+                    <span class="ss-header__badge"><?php echo $preview ? 'پیش‌نمایش پریمیوم' : 'سرویس فعال است'; ?></span>
+                <?php endif; ?>
             </div>
+
+            <?php if ( ! $show_settings ) : ?>
+                <div class="ss-stat ss-stat--activation">
+                    <div>
+                        <p class="ss-stat__label">وضعیت ورود با پیامک</p>
+                        <div class="ss-stat__value">غیرفعال</div>
+                    </div>
+                    <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+                        <?php wp_nonce_field( 'nabz_save_login' ); ?>
+                        <input type="hidden" name="action" value="nabz_save_login">
+                        <input type="hidden" name="activate_sms_login" value="1">
+                        <button type="submit" class="button button-primary">فعال‌سازی ورود با پیامک</button>
+                    </form>
+                </div>
+            <?php else :
+                $password_strength = ! empty( $s['sms_login_password_strength_enabled'] );
+                $method    = (string) ( $s['sms_login_auth_method']  ?? 'otp' );
+                $display   = (string) ( $s['sms_login_display_mode'] ?? 'popup' );
+                $display   = in_array( $display, [ 'page', 'popup' ], true ) ? $display : 'popup';
+                $layout    = (string) ( $s['sms_login_layout']       ?? 'card' );
+                $unique    = ! empty( $s['sms_login_unique_phone'] );
+                $username_src  = (string) ( $s['sms_login_username_source'] ?? 'phone' );
+                $login_flds= (array) ( $s['sms_login_login_fields']    ?? [] );
+                $otp_len   = 4;
+                $accent    = (string) ( $s['sms_login_accent_color']   ?? '#0a0a0a' );
+                [ $custom_logo, $logo_id ] = $this->image_setting( $s, 'sms_login_logo_url', 'sms_login_logo_id' );
+                $default_logo = \Nabz\Support\LoginLogo::site_url();
+                $logo = \Nabz\Support\LoginLogo::url( $s );
+                [ $bg, $bg_id ]     = $this->image_setting( $s, 'sms_login_bg_image_url', 'sms_login_bg_image_id' );
+                $title     = (string) ( $s['sms_login_brand_title']    ?? '' );
+                $subtitle  = (string) ( $s['sms_login_brand_subtitle'] ?? '' );
+                $slug      = (string) ( $s['sms_login_page_slug']      ?? 'login' );
+                $cta_on    = ! empty( $s['product_login_cta_enabled'] );
+                $cta_pos   = (string) ( $s['product_login_cta_position'] ?? 'right' );
+                $cta_icon  = (string) ( $s['product_login_cta_icon']     ?? 'tag' );
+                $cta_disc  = (int)    ( $s['product_login_cta_discount'] ?? 10 );
+                $cta_text  = (string) ( $s['product_login_cta_text']     ?? '' );
+                $cta_btn   = (string) ( $s['product_login_cta_button']   ?? '' );
+                $field_lbl = $this->field_labels();
+            ?>
 
             <?php if ( ! empty( $_GET['updated'] ) ) : ?>
                 <div class="notice notice-success"><p>تنظیمات ورود پیامکی با موفقیت ذخیره شد.</p></div>
@@ -205,9 +226,15 @@ class SmsLoginView {
                                 <th>فعال‌سازی ورود با پیامک</th>
                                 <td>
                                     <label class="ss-switch">
-                                        <input type="checkbox" name="sms_login_enabled" value="1" data-switch-label-on="فعال" data-switch-label-off="غیرفعال" <?php checked( $on ); ?>>
+                                        <input type="checkbox" name="sms_login_enabled" value="1" data-switch-label-on="فعال" data-switch-label-off="غیرفعال"<?php if ( ! $preview ) : ?> aria-describedby="nbz-otp-credit-help"<?php endif; ?> <?php checked( $on ); ?>>
                                         <span class="ss-switch__label" aria-live="polite"><?php echo $on ? 'فعال' : 'غیرفعال'; ?></span>
                                     </label>
+                                    <?php if ( ! $preview ) : ?>
+                                        <p class="description" id="nbz-otp-credit-help">
+                                            ارسال کد ورود به مشتری به اعتبار پیامک نبض نیاز دارد. اگر اعتبار کافی نباشد، کد ارسال نمی‌شود.
+                                            <a href="<?php echo esc_url( admin_url( 'admin.php?page=nabz#nabz-message-credit' ) ); ?>">بررسی و شارژ اعتبار</a>
+                                        </p>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                             <tr>
@@ -1104,6 +1131,8 @@ class SmsLoginView {
                     <div class="ss-preview__body"></div>
                 </div>
             </div>
+
+            <?php endif; ?>
 
             </div><!-- /.nabz-wrap -->
         </div><!-- /.wrap -->

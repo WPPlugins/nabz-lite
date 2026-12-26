@@ -5,8 +5,11 @@ defined( 'ABSPATH' ) || exit;
 
 // phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQL.NotPrepared -- Queue tables are plugin-owned $wpdb-prefix tables; dynamic placeholder lists are bounded and prepared before execution.
 
+use Nabz\Settings\MessageEvents;
 use Nabz\Settings\Options;
 use Nabz\Support\LogFormatter;
+use Nabz\Support\MessageCost;
+use Nabz\Support\MessageText;
 
 /**
  * Manages the wp_nabz_jobs table: enqueue, claim (Gill-style atomic lock),
@@ -420,33 +423,52 @@ class JobManager {
         }
     }
 
-    /** Add log text without changing job status, timestamps or send identity. */
+    /** Add historical text without changing job status, timestamps or send identity. */
     public function record_message_text( int $id, array $entry ): bool {
+        return $this->record_message_details( $id, $entry );
+    }
+
+    /** Record text and settled cost from the matching send log. */
+    public function record_message_details( int $id, array $entry ): bool {
         global $wpdb;
+        $key     = (string) ( $entry['idempotency_key'] ?? '' );
         $message = $entry['message'] ?? '';
-        $source = $entry['source'] ?? '';
-        if ( ! is_string( $message ) || trim( $message ) === '' || ! in_array( $source, [ 'delivery', 'preview' ], true ) ) {
+        $source  = $entry['source'] ?? '';
+        $cost    = $key !== '' ? MessageCost::billed_irr( $entry ) : null;
+        $has_text = is_string( $message ) && trim( $message ) !== '' && in_array( $source, [ 'delivery', 'preview' ], true );
+        if ( ! $has_text && $cost === null ) {
             return false;
         }
+
         $row = $this->find( $id );
         $payload = $row ? json_decode( (string) $row['payload'], true ) : null;
-        if ( ! is_array( $payload ) || (string) ( $payload['idempotency_key'] ?? '' ) !== (string) ( $entry['idempotency_key'] ?? '' ) ) {
+        if ( ! is_array( $payload ) || (string) ( $payload['idempotency_key'] ?? '' ) !== $key ) {
             return false;
         }
-        if ( $source === 'delivery' ) {
-            $delivery = is_array( $payload['delivery'] ?? null ) ? $payload['delivery'] : [];
-            $payload['delivery'] = array_merge( $delivery, [ 'message' => $message ] );
-        } elseif ( \Nabz\Support\MessageText::resolve( $payload )['source'] !== 'delivery' ) {
+
+        $previous = $payload;
+        $delivery = is_array( $payload['delivery'] ?? null ) ? $payload['delivery'] : [];
+        if ( $has_text && $source === 'delivery' ) {
+            $delivery['message'] = $message;
+        } elseif ( $has_text && MessageText::resolve( $payload )['source'] !== 'delivery' ) {
             $payload['message_preview'] = [ 'message' => $message ];
-        } else {
+        }
+        if ( $cost !== null ) {
+            $delivery['status'] = $entry['status'];
+            $delivery['billed_amount_irr'] = $cost;
+        }
+        if ( $delivery ) {
+            $payload['delivery'] = $delivery;
+        }
+        if ( $payload === $previous ) {
             return false;
         }
+
         $encoded = wp_json_encode( $payload );
         if ( ! is_string( $encoded ) ) {
             return false;
         }
-        // Compare the original payload so a worker's concurrent delivery update
-        // can never be overwritten by a read-only log refresh.
+        // Compare the original payload so a concurrent worker keeps its delivery update.
         return $wpdb->update( $this->table(), [ 'payload' => $encoded ],
             [ 'id' => $id, 'payload' => $row['payload'] ], [ '%s' ], [ '%d', '%s' ]
         ) === 1;
@@ -658,8 +680,7 @@ class JobManager {
                 if (
                     $type === ''
                     || $type === 'otp_login'
-                    || ! Options::get( 'notify_customers_enabled', true )
-                    || ! Options::is_message_enabled( $type )
+                    || ! MessageEvents::customer_enabled( $type )
                     || ( ! empty( $active ) && ! in_array( $type, $active, true ) )
                 ) {
                     continue;

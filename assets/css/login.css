@@ -1,3 +1,4 @@
+/* Nabz Design System / Foundations: mGf2pG2XT6QjWAUtAr56ym */
 @font-face {
   font-family: "Peyda";
   src: url("../fonts/peyda/PeydaWeb-Thin.woff2") format("woff2");
@@ -144,21 +145,21 @@
     box-sizing: border-box;
 }
 .nabz-auth {
-    --ssl-accent: #10b981;
+    --ssl-accent: #087557;
     --ssl-accent-fg: #ffffff;
-    --ssl-bg: #ffffff;
+    --ssl-bg: #f4f7f5;
     --ssl-surface: #ffffff;
-    --ssl-surface-2: #f4f4f5;
-    --ssl-border: #e4e4e7;
-    --ssl-border-2: #d4d4d8;
-    --ssl-text: #0a0a0a;
-    --ssl-text-2: #52525b;
-    --ssl-text-3: #71717a;
-    --ssl-danger: #dc2626;
-    --ssl-success: #16a34a;
-    --ssl-radius: 14px;
+    --ssl-surface-2: #edf3f0;
+    --ssl-border: #dce6e0;
+    --ssl-border-2: #70887d;
+    --ssl-text: #142820;
+    --ssl-text-2: #465950;
+    --ssl-text-3: #586b61;
+    --ssl-danger: #a53042;
+    --ssl-success: #065c45;
+    --ssl-radius: 20px;
     --ssl-radius-sm: 10px;
-    --ssl-shadow: 0 10px 30px rgba(0,0,0,.08), 0 4px 10px rgba(0,0,0,.05);
+    --ssl-shadow: 0 20px 56px rgba(20, 40, 32, .22);
     direction: rtl;
     font-family: 'NabzDigits', 'Peyda', 'IRANSans', 'Tahoma', system-ui, -apple-system, sans-serif;
     color: var(--ssl-text);
@@ -316,13 +317,13 @@
     -webkit-appearance: none;
     appearance: none;
     height: auto;
-    min-height: 46px;
+    min-height: 48px;
 }
 .nabz-auth .ssl-input:focus {
     border-color: var(--ssl-accent);
     box-shadow: 0 0 0 3px rgba(0,0,0,.07);
 }
-.nabz-auth .ssl-input::placeholder { color: #a1a1aa; }
+.nabz-auth .ssl-input::placeholder { color: var(--ssl-text-3); }
 .nabz-auth .ssl-otp-boxes {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -342,8 +343,8 @@
     font-size: 22px;
     font-weight: 700;
     font-feature-settings: "tnum";
-    border: 1.5px solid #e5e5e5;
-    border-radius: 8px;
+    border: 1px solid var(--ssl-border-2);
+    border-radius: var(--ssl-radius-sm);
     background: #fff;
     color: var(--ssl-text);
     transition: border-color 150ms, box-shadow 150ms, background 150ms;
@@ -371,7 +372,7 @@
     background: var(--ssl-accent);
     color: var(--ssl-accent-fg);
     border: none;
-    border-radius: 8px;
+    border-radius: var(--ssl-radius-sm);
     padding: 6px;
     font-size: 15px;
     font-weight: 700;
@@ -384,7 +385,7 @@
     gap: 10px;
     transition: transform 150ms ease, box-shadow 200ms ease, opacity 200ms ease;
     line-height: 1.4;
-    min-height: 48px;
+    min-height: 44px;
     margin: 8px 0 0;
     text-decoration: none;
 }

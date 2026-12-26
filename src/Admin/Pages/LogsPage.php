@@ -10,6 +10,7 @@ use Nabz\Jobs\JobManager;
 use Nabz\Support\Dates;
 use Nabz\Support\LogFormatter;
 use Nabz\Support\Logger;
+use Nabz\Support\MessageCost;
 use Nabz\Support\MessageText;
 
 class LogsPage {
@@ -169,33 +170,61 @@ class LogsPage {
             }
         }
         $text_requests = [];
+        $costs_by_job = [];
         foreach ( $sms_jobs as $job ) {
             $payload = json_decode( (string) ( $job['payload'] ?? '' ), true );
             if ( ! is_array( $payload ) || empty( $payload['message_type'] ) ) {
                 continue;
             }
+            $id = (int) $job['id'];
             $key = (string) ( $payload['idempotency_key'] ?? '' );
-            if ( MessageText::resolve( $payload, $backend_by_idempotency[ $key ] ?? [] )['source'] === 'delivery' ) {
+            $server_entry = $backend_by_idempotency[ $key ] ?? [];
+            $delivery = is_array( $payload['delivery'] ?? null ) ? $payload['delivery'] : [];
+            $saved_cost = MessageCost::billed_irr( $delivery );
+            $server_cost = MessageCost::billed_irr( $server_entry );
+            $cost = $server_cost ?? $saved_cost;
+            if ( $cost !== null ) {
+                $costs_by_job[ $id ] = $cost;
+            }
+            if ( $server_cost !== null && $server_cost !== $saved_cost ) {
+                $this->jobs->record_message_details( $id, $server_entry + [ 'source' => 'delivery' ] );
+            }
+
+            $needs_cost = $cost === null && $key !== ''
+                && ( $payload['sms_provider'] ?? 'nabz' ) === 'nabz'
+                && empty( $delivery['simulated'] )
+                && in_array( $job['status'] ?? '', [ 'completed', 'dead' ], true );
+            $needs_text = MessageText::resolve( $payload, $server_entry )['source'] !== 'delivery';
+            if ( ! $needs_cost && ! $needs_text ) {
                 continue;
             }
-            $text_requests[] = [
-                'correlation_id' => (string) $job['id'],
+            $text_requests[ $id ] = [
+                'correlation_id' => (string) $id,
                 'idempotency_key' => $key,
                 'message_type' => (string) $payload['message_type'],
-                'parameters' => is_array( $payload['parameters'] ?? null ) ? $payload['parameters'] : [],
+                'parameters' => $needs_text && is_array( $payload['parameters'] ?? null ) ? $payload['parameters'] : [],
             ];
         }
         $texts_by_job = [];
         if ( $text_requests ) {
-            $response = $this->client->message_texts( $text_requests );
+            $response = $this->client->message_texts( array_values( $text_requests ) );
             if ( ! empty( $response['ok'] ) && is_array( $response['body']['entries'] ?? null ) ) {
                 foreach ( $response['body']['entries'] as $entry ) {
-                    if ( ! is_array( $entry ) || empty( $entry['message'] ) || ! in_array( $entry['source'] ?? '', [ 'delivery', 'preview' ], true ) ) {
+                    if ( ! is_array( $entry ) ) {
                         continue;
                     }
                     $id = (int) ( $entry['correlation_id'] ?? 0 );
-                    $texts_by_job[ $id ] = $entry;
-                    $this->jobs->record_message_text( $id, $entry );
+                    if ( ! isset( $text_requests[ $id ] ) || $text_requests[ $id ]['idempotency_key'] !== ( $entry['idempotency_key'] ?? null ) ) {
+                        continue;
+                    }
+                    if ( ! empty( $entry['message'] ) && in_array( $entry['source'] ?? '', [ 'delivery', 'preview' ], true ) ) {
+                        $texts_by_job[ $id ] = $entry;
+                    }
+                    $cost = MessageCost::billed_irr( $entry );
+                    if ( $cost !== null && $entry['idempotency_key'] !== '' ) {
+                        $costs_by_job[ $id ] = $cost;
+                    }
+                    $this->jobs->record_message_details( $id, $entry );
                 }
             }
         }
@@ -220,7 +249,6 @@ class LogsPage {
                     <p class="ss-header__subtitle">نمایش آمار صف ارسال و آخرین رویدادهای ثبت‌شده در سامانه</p>
                 </div>
                 <div style="display:flex;align-items:center;gap:10px">
-                    <a class="button button-secondary" href="<?php echo esc_url( admin_url( 'admin.php?page=' . SmsFlowsPage::SLUG ) ); ?>"><?php echo esc_html( SmsFlowsPage::TITLE ); ?></a>
                     <form method="post" style="margin:0" data-nbz-confirm="تمام لاگ‌ها حذف شوند؟" data-nbz-confirm-title="حذف لاگ‌ها" data-nbz-confirm-button="حذف لاگ‌ها" data-nbz-confirm-danger="true">
                         <?php wp_nonce_field( 'nabz_clear_logs', 'nabz_clear_logs_nonce' ); ?>
                         <button type="submit" name="nabz_clear_logs" value="1" class="button button-secondary" style="color:#dc2626;border-color:#dc2626">
@@ -283,6 +311,7 @@ class LogsPage {
                                 <th style="width:170px">رویداد</th>
                                 <th style="width:140px">شماره مقصد</th>
                                 <th>متن پیام</th>
+                                <th style="width:120px">هزینه نهایی (تومان)</th>
                                 <th style="width:80px">تلاش</th>
                             </tr>
                         </thead>
@@ -320,11 +349,12 @@ class LogsPage {
                                         <div style="margin-top:4px;font-size:11px;color:#b91c1c" dir="rtl"><?php echo esc_html( $error_text ); ?></div>
                                     <?php endif; ?>
                                 </td>
+                                <td><span dir="ltr"><?php echo esc_html( MessageCost::format_toman( $costs_by_job[ (int) $job['id'] ] ?? null ) ); ?></span></td>
                                 <td><span dir="ltr"><?php echo (int) ( $job['attempts'] ?? 0 ); ?>/<?php echo (int) ( $job['max_attempts'] ?? 0 ); ?></span></td>
                             </tr>
                         <?php endforeach; ?>
                         <?php if ( empty( $sms_jobs ) ) : ?>
-                            <tr><td colspan="6" style="text-align:center; padding: 40px 16px; color: var(--ss-text-3);">
+                            <tr><td colspan="7" style="text-align:center; padding: 40px 16px; color: var(--ss-text-3);">
                                 <?php echo wp_kses( \Nabz\Support\Icons::get( 'archive', 'nbz-icon--empty' ), \Nabz\Support\Icons::allowed_html() ); ?>
                                 پیامکی با وضعیت «<?php echo esc_html( $this->sms_status_label( $sms_status ) ); ?>» یافت نشد.
                             </td></tr>
@@ -469,16 +499,14 @@ class LogsPage {
                                 <th style="width:140px">شماره مقصد</th>
                                 <th>متن پیام</th>
                                 <th style="width:70px">بخش</th>
-                                <th style="width:110px">هزینه (تومان)</th>
+                                <th style="width:120px">هزینه نهایی (تومان)</th>
                                 <th style="width:130px">شناسهٔ پیام</th>
                             </tr>
                         </thead>
                         <tbody>
                         <?php foreach ( $entries as $m ) :
                             $st = (string) ( $m['status'] ?? '' );
-                            $billed_toman = array_key_exists( 'billed_amount_irr', $m )
-                                ? (int) round( (int) $m['billed_amount_irr'] / 10 )
-                                : (int) ( $m['billed_amount'] ?? 0 );
+                            $billed_toman = MessageCost::format_toman( MessageCost::billed_irr( $m ) );
                         ?>
                             <tr>
                                 <td><span dir="ltr"><?php echo esc_html( Dates::jalali( (string) ( $m['created_at'] ?? '' ) ) ); ?></span></td>
@@ -489,7 +517,7 @@ class LogsPage {
                                 <td><span dir="ltr"><?php echo esc_html( (string) ( $m['customer_number'] ?? '' ) ); ?></span></td>
                                 <td><div dir="rtl" style="white-space:pre-line"><?php echo esc_html( (string) ( $m['message'] ?? '' ) ); ?></div></td>
                                 <td><span dir="ltr"><?php echo (int) ( $m['parts'] ?? 1 ); ?></span></td>
-                                <td><span dir="ltr"><?php echo esc_html( number_format_i18n( $billed_toman  ) ); ?></span></td>
+                                <td><span dir="ltr"><?php echo esc_html( $billed_toman ); ?></span></td>
                                 <td><span class="ss-code" dir="ltr" style="font-size:11px"><?php echo esc_html( (string) ( $m['provider_message_id'] ?? '—' ) ); ?></span></td>
                             </tr>
                         <?php endforeach; ?>

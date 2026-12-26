@@ -1103,9 +1103,8 @@
 }
 
 .nbz-cashback-admin__widget-card {
-    position: relative;
     display: grid;
-    grid-template-columns: auto 1fr;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: start;
     gap: 11px;
     min-height: 150px;
@@ -1148,10 +1147,13 @@
     line-height: 1.7;
 }
 
-.nbz-cashback-admin__widget-card .ss-switch {
-    position: absolute;
-    right: 16px;
-    bottom: 14px;
+.nbz-cashback-admin__widget-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    align-self: end;
 }
 
 .nbz-cashback-admin .ss-field input[type='text'],
@@ -1160,89 +1162,93 @@
     max-width: none;
 }
 
-.nbz-cashback-admin__preview {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-    margin-top: 22px;
-    padding: 18px;
-    background: #f4f4f5;
-    border: 1px solid #e4e4e7;
-    border-radius: 16px;
+.nbz-cashback-widget-preview {
+    box-sizing: border-box;
+    inline-size: min(680px, calc(100% - 24px));
+    max-block-size: calc(100% - 24px);
+    padding: 0;
+    border: 1px solid var(--ss-border);
+    border-radius: 18px;
+    background: var(--ss-surface, #fff);
+    color: var(--ss-text, #18181b);
+    box-shadow: 0 24px 70px #18181b40;
 }
 
-.nbz-cashback-admin__preview-product,
-.nbz-cashback-admin__preview-wallet,
-.nbz-cashback-admin__preview-modal {
-    position: relative;
+.nbz-cashback-widget-preview::backdrop {
+    background: #18181b90;
+}
+
+.nbz-cashback-widget-preview__box {
+    padding: clamp(12px, 3vw, 24px);
+}
+
+.nbz-cashback-widget-preview__header {
     display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    min-height: 145px;
-    padding: 16px;
-    overflow: hidden;
-    background: #fff;
-    border: 1px solid #e4e4e7;
-    border-radius: 13px;
-}
-
-.nbz-cashback-admin__preview-product .nbz-cashback-badge {
-    position: absolute;
-    top: 13px;
-    right: 13px;
-}
-
-.nbz-cashback-admin__preview-product strong {
-    font-size: 12px;
-}
-
-.nbz-cashback-admin__preview-product > span:last-child,
-.nbz-cashback-admin__preview-wallet small {
-    color: #71717a;
-    font-size: 10px;
-}
-
-.nbz-cashback-admin__preview-wallet strong {
-    color: #15803d;
-    font-size: 19px;
-}
-
-.nbz-cashback-admin__preview-wallet p {
-    margin: 8px 0 0;
-    color: #52525b;
-    font-size: 10px;
-}
-
-.nbz-cashback-admin__preview-modal {
-    grid-column: 1 / -1;
-    min-height: auto;
-    flex-direction: row;
+    justify-content: space-between;
     align-items: center;
-    justify-content: flex-start;
     gap: 12px;
+    margin-block-end: 16px;
 }
 
-.nbz-cashback-admin__preview-modal > span {
-    display: inline-grid;
-    width: 46px;
-    height: 46px;
-    flex: 0 0 46px;
-    place-items: center;
-    color: #fff;
-    background: #0a0a0a;
-    border-radius: 50%;
-    font-size: 15px;
-    font-weight: 850;
+.nbz-cashback-widget-preview__header h2 {
+    margin: 0;
 }
 
-.nbz-cashback-admin__preview-modal strong {
-    font-size: 12px;
+.nbz-cashback-widget-preview__header .ss-preview__close {
+    position: static;
+    flex: none;
 }
 
-.nbz-cashback-admin__preview-modal p {
-    margin: 2px 0 0;
-    color: #71717a;
-    font-size: 10px;
+.nbz-cashback-widget-preview__samples {
+    padding: clamp(10px, 3vw, 20px);
+    border: 1px solid #e4e4e7;
+    border-radius: 14px;
+    background: #f4f4f5;
+}
+
+.nbz-cashback-widget-preview__samples [hidden] {
+    display: none;
+}
+
+.nbz-cashback-widget-preview__product {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 14px;
+    border: 1px solid #e4e4e7;
+    border-radius: 12px;
+    background: #fff;
+}
+
+.nbz-cashback-widget-preview__product--listing {
+    max-inline-size: 250px;
+    margin: 0 auto;
+}
+
+.nbz-cashback-widget-preview__samples .nbz-cashback-badge--loop {
+    position: static;
+}
+
+.nbz-cashback-widget-preview__samples .nbz-cashback-modal__dialog {
+    box-sizing: border-box;
+    margin-inline: auto;
+    transform: none;
+    box-shadow: 0 12px 28px #18181b1a;
+}
+
+.nbz-cashback-widget-preview__samples .nbz-cashback-modal__dialog h3 {
+    font-size: clamp(18px, 4vw, 26px);
+}
+
+.nbz-cashback-widget-preview [data-nbz-cashback-preview] {
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.nbz-cashback-widget-preview__note {
+    margin: 12px 0 0;
+    color: var(--ss-text-2, #52525b);
 }
 
 .nbz-cashback-admin__free-note {
@@ -1451,13 +1457,8 @@
     }
 
     .nbz-cashback-admin__widget-grid,
-    .nbz-cashback-admin__sms-grid,
-    .nbz-cashback-admin__preview {
+    .nbz-cashback-admin__sms-grid {
         grid-template-columns: 1fr;
-    }
-
-    .nbz-cashback-admin__preview-modal {
-        grid-column: auto;
     }
 
     .nbz-cashback-admin__switch-row,

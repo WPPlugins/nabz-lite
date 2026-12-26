@@ -4,8 +4,10 @@ namespace Nabz\Jobs;
 defined( 'ABSPATH' ) || exit;
 
 use Nabz\Events\Helpers;
+use Nabz\Settings\MessageEvents;
 use Nabz\Settings\Options;
 use Nabz\Sms\MessageGroups;
+use Nabz\Sms\SuggestedJourneys;
 
 /**
  * Turn WordPress events into provider-agnostic SMS jobs.
@@ -65,8 +67,9 @@ class Dispatcher {
      * @param array  $vars Event parameters (provider-agnostic names)
      * @param string $event_unique stable event key used for deduplication
      * @param int    $delay_seconds optional scheduling delay
+     * @param bool   $queue_admin false when the producer queues a separate event for managers
      */
-    public function queue( string $message_type, string $customer_number, array $vars, string $event_unique, int $delay_seconds = 0, bool $refresh_pending = false, bool $stable_event = false, ?string $channel_override = null ): ?int {
+    public function queue( string $message_type, string $customer_number, array $vars, string $event_unique, int $delay_seconds = 0, bool $refresh_pending = false, bool $stable_event = false, ?string $channel_override = null, bool $queue_admin = true ): ?int {
         if ( ! Options::delivery_connected() ) {
             return null;
         }
@@ -75,10 +78,13 @@ class Dispatcher {
         if ( $message_type === 'otp_login' ) {
             return null;
         }
-        if ( ! Options::get( 'notify_customers_enabled', true ) ) {
-            return null;
+        $independent_admin = MessageGroups::has_admin( $message_type ) && MessageEvents::managed( $message_type );
+        if ( $queue_admin && $independent_admin ) {
+            $this->queue_type_admin( $message_type, $vars, $event_unique, $delay_seconds );
         }
-        if ( ! Options::is_message_enabled( $message_type ) ) {
+        $manual = MessageEvents::customer_enabled( $message_type );
+        $journey_generation = $manual ? '' : SuggestedJourneys::active_generation( $message_type );
+        if ( ! $manual && $journey_generation === '' ) {
             return null;
         }
         $active = Options::active_message_types();
@@ -95,9 +101,9 @@ class Dispatcher {
             }
         }
 
-        // Admin copies are independent jobs with their own message_type; the
-        // backend selects their dedicated server-side definitions.
-        $this->queue_type_admin( $message_type, $vars, $event_unique, $delay_seconds );
+        if ( $queue_admin && ! $independent_admin ) {
+            $this->queue_type_admin( $message_type, $vars, $event_unique, $delay_seconds );
+        }
 
         return $this->enqueue_event(
             $message_type,
@@ -107,7 +113,8 @@ class Dispatcher {
             $delay_seconds,
             $refresh_pending,
             $stable_event,
-            $channel_override
+            $channel_override,
+            $journey_generation
         );
     }
 
@@ -141,6 +148,9 @@ class Dispatcher {
         if ( $payload === null ) {
             return false;
         }
+        if ( isset( $stored['journey_generation'] ) ) {
+            $payload['journey_generation'] = $stored['journey_generation'];
+        }
         return $this->jobs->refresh_pending_payload( $job_id, $payload );
     }
 
@@ -151,16 +161,15 @@ class Dispatcher {
      * @param array<string,mixed> $vars
      */
     public function queue_type_admin( string $message_type, array $vars, string $event_unique, int $delay_seconds = 0 ): int {
-        if ( ! MessageGroups::has_admin( $message_type )
-            || ! Options::delivery_connected() || ! Options::get( 'notify_admin_enabled', false ) ) {
-            return 0;
-        }
-        $enabled = (array) Options::get( 'enabled_admin_messages', [] );
-        if ( empty( $enabled[ $message_type ] ) ) {
+        if ( ! MessageEvents::admin_enabled( $message_type ) || ! Options::delivery_connected() ) {
             return 0;
         }
 
         $admin_type = $message_type . '_admin';
+        $active = Options::active_message_types();
+        if ( MessageEvents::managed( $message_type ) && $active && ! in_array( $admin_type, $active, true ) ) {
+            return 0;
+        }
         $parameters = $this->normalize_parameters( $admin_type, $vars );
         $queued     = 0;
         foreach ( Options::admin_recipients() as $recipient ) {
@@ -180,7 +189,7 @@ class Dispatcher {
      * `admin_notice` event. The message is a value, not a locally rendered body.
      */
     public function queue_admin( string $message, string $event_unique, int $delay_seconds = 0 ): int {
-        if ( ! Options::delivery_connected() || ! Options::get( 'notify_admin_enabled', false ) ) {
+        if ( ! Options::delivery_connected() || ! MessageEvents::admin_notices_enabled() ) {
             return 0;
         }
         $message = trim( $message );
@@ -279,13 +288,16 @@ class Dispatcher {
     }
 
     /** @param array<string,string> $parameters */
-    private function enqueue_event( string $message_type, string $customer_number, array $parameters, string $event_unique, int $delay_seconds, bool $refresh_pending = false, bool $stable_event = false, ?string $channel_override = null ): ?int {
+    private function enqueue_event( string $message_type, string $customer_number, array $parameters, string $event_unique, int $delay_seconds, bool $refresh_pending = false, bool $stable_event = false, ?string $channel_override = null, string $journey_generation = '' ): ?int {
         $signature = self::event_signature( $message_type, $event_unique, $customer_number, $stable_event, $channel_override );
         $payload   = $this->event_payload( $message_type, $customer_number, $parameters, $signature, $channel_override );
         if ( $payload === null ) {
             return null;
         }
-        $job_type  = self::job_type_for( $payload );
+        if ( $journey_generation !== '' ) {
+            $payload['journey_generation'] = $journey_generation;
+        }
+        $job_type = self::job_type_for( $payload );
         if ( $refresh_pending ) {
             return $this->jobs->enqueue_or_refresh_pending(
                 $job_type,

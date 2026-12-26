@@ -8,7 +8,40 @@ use Nabz\Support\Icons;
 
 /** Shared recipient editor for Lite and Premium message settings. */
 final class AdminRecipients {
-    public static function render(): void {
+    public static function render_card(): void {
+        ?>
+        <div class="ss-card">
+            <div class="ss-card__header"><div>
+                <h2 class="ss-card__title"><?php echo wp_kses( Icons::get( 'admin-users' ), Icons::allowed_html() ); ?> مدیران</h2>
+                <p class="ss-card__desc">پیامک‌های مدیریتیِ فعال به این شماره‌ها ارسال می‌شوند.</p>
+            </div></div>
+            <div class="ss-card__body">
+                <?php self::render(); ?>
+            </div>
+        </div>
+        <?php
+    }
+
+    /** @return array<int,array{name:string,phone:string}> */
+    public static function posted_recipients( array $post ): array {
+        $rows = $post['admin_recipients'] ?? [];
+        $recipients = [];
+        foreach ( is_array( $rows ) ? wp_unslash( $rows ) : [] as $row ) {
+            if ( ! is_array( $row ) || ! is_string( $row['phone'] ?? null ) ) {
+                continue;
+            }
+            $phone = sanitize_text_field( $row['phone'] );
+            if ( $phone !== '' ) {
+                $recipients[] = [
+                    'name'  => sanitize_text_field( $row['name'] ?? '' ),
+                    'phone' => $phone,
+                ];
+            }
+        }
+        return $recipients;
+    }
+
+    private static function render(): void {
         $recipients = array_values( Options::admin_recipients() );
         ?>
         <div class="nbz-admins" data-admin-list data-admin-next="<?php echo (int) count( $recipients ); ?>">

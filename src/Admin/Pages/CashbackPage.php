@@ -4,6 +4,7 @@ namespace Nabz\Admin\Pages;
 defined( 'ABSPATH' ) || exit;
 
 use Nabz\Admin\PremiumPreview;
+use Nabz\Admin\Views\CashbackWidgetPreview;
 use Nabz\Container;
 use Nabz\Product\Features;
 use Nabz\Settings\Options;
@@ -41,10 +42,24 @@ final class CashbackPage {
                             <?php echo wp_kses( Icons::get( 'percent' ), Icons::allowed_html() ); ?>
                             کش‌بک و کیف پول مشتری
                         </h1>
-                        <p class="ss-header__subtitle">بخشی از خرید را به‌صورت اعتبار برگردانید تا مشتری برای سفارش بعدی دوباره به فروشگاه شما برگردد.</p>
+                        <?php if ( $enabled ) : ?><p class="ss-header__subtitle">بخشی از خرید را به‌صورت اعتبار برگردانید تا مشتری برای سفارش بعدی دوباره به فروشگاه شما برگردد.</p><?php endif; ?>
                     </div>
                 </div>
 
+                <?php if ( ! $enabled ) : ?>
+                    <div class="ss-stat ss-stat--activation">
+                        <div>
+                            <p class="ss-stat__label">وضعیت کش‌بک</p>
+                            <div class="ss-stat__value">غیرفعال</div>
+                        </div>
+                        <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+                            <?php wp_nonce_field( 'nabz_save_cashback' ); ?>
+                            <input type="hidden" name="action" value="nabz_save_cashback">
+                            <input type="hidden" name="activate_cashback" value="1">
+                            <button type="submit" class="button button-primary">فعال‌سازی کش‌بک</button>
+                        </form>
+                    </div>
+                <?php else : ?>
                 <?php if ( isset( $_GET['updated'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>
                     <div class="notice notice-success is-dismissible"><p>تنظیمات کش‌بک با موفقیت ذخیره شد.</p></div>
                 <?php endif; ?>
@@ -53,9 +68,9 @@ final class CashbackPage {
                 <?php endif; ?>
 
                 <div class="ss-stats nbz-cashback-admin__stats">
-                    <div class="ss-stat<?php echo $enabled ? ' ss-stat--success' : ''; ?>">
+                    <div class="ss-stat ss-stat--success">
                         <p class="ss-stat__label">وضعیت کش‌بک</p>
-                        <div class="ss-stat__value"><?php echo esc_html( $enabled ? 'فعال' : 'غیرفعال' ); ?></div>
+                        <div class="ss-stat__value">فعال</div>
                     </div>
                     <div class="ss-stat">
                         <p class="ss-stat__label">نرخ بازگشت اعتبار</p>
@@ -97,6 +112,8 @@ final class CashbackPage {
                         </div>
                     </div>
                 </div>
+                <?php ( new CashbackWidgetPreview() )->render(); ?>
+                <?php endif; ?>
             </div>
         </div>
         <?php
@@ -200,7 +217,7 @@ final class CashbackPage {
             </div></div>
             <div class="ss-card__body">
                 <div class="ss-grid-2">
-                    <?php $this->text_field( 'cashback_product_text', 'متن محصول و مدال', (string) $this->setting( 'cashback_product_text', [ 'cashback_badge_text' ], 'با این خرید {percent}٪ کش‌بک بگیرید' ), false, 'مثال: با خرید این محصول {amount} کش‌بک بگیرید.', ! $enabled ); ?>
+                    <?php $this->text_field( 'cashback_product_text', 'متن پیشنهاد صفحه محصول', (string) $this->setting( 'cashback_product_text', [ 'cashback_badge_text' ], 'با این خرید {percent}٪ کش‌بک بگیرید' ), false, 'مثال: با خرید این محصول {amount} کش‌بک بگیرید.', ! $enabled ); ?>
                     <?php $this->text_field( 'cashback_cart_text', 'متن کارت سبد خرید', (string) $this->setting( 'cashback_cart_text', [], 'از این خرید {amount} کش‌بک می‌گیرید.' ), false, 'شفاف بگویید اعتبار پس از تکمیل سفارش و برای خرید بعدی است.', ! $enabled ); ?>
                     <?php $this->text_field( 'cashback_account_title', 'عنوان کیف پول', (string) $this->setting( 'cashback_account_title', [], 'اعتبار کش‌بک من' ), false, '', ! $enabled ); ?>
                     <?php $this->text_field( 'cashback_modal_title', 'عنوان مدال', (string) $this->setting( 'cashback_modal_title', [], 'از هر خرید کش‌بک بگیرید' ), false, '', ! $enabled ); ?>
@@ -215,20 +232,6 @@ final class CashbackPage {
                     </label>
                 </div>
                 <?php $this->switch_field( 'cashback_modal_once_per_session', $once, 'فقط یک‌بار در هر نشست', 'پس از اولین نمایش، تا بسته‌شدن مرورگر دوباره مزاحم مشتری نمی‌شود.', ! $enabled ); ?>
-
-                <div class="nbz-cashback-admin__preview" aria-live="polite">
-                    <div class="nbz-cashback-admin__preview-product">
-                        <span class="nbz-cashback-badge"><?php echo wp_kses( Icons::get( 'gift' ), Icons::allowed_html() ); ?><span data-nbz-cashback-preview="product">با این خرید ۵٪ کش‌بک بگیرید</span></span>
-                        <strong>نمونه محصول فروشگاه</strong><span>۱٬۲۵۰٬۰۰۰ تومان</span>
-                    </div>
-                    <div class="nbz-cashback-admin__preview-wallet">
-                        <small>کیف پول کش‌بک</small><strong>۲۴۰٬۰۰۰ تومان</strong>
-                        <p data-nbz-cashback-preview="cart">بعد از تکمیل سفارش، ۶۲٬۵۰۰ تومان برای خرید بعدی می‌گیرید.</p>
-                    </div>
-                    <div class="nbz-cashback-admin__preview-modal">
-                        <span>٪</span><div><strong data-nbz-cashback-preview="modal-title">از هر خرید کش‌بک بگیرید</strong><p data-nbz-cashback-preview="modal-text">با تکمیل این خرید، ۵٪ به کیف پول شما برمی‌گردد.</p></div>
-                    </div>
-                </div>
             </div>
                 <div class="ss-card__footer"><button type="submit" class="button button-primary" name="return_tab" value="widgets"><?php echo wp_kses( Icons::get( 'save' ), Icons::allowed_html() ); ?> ذخیره ویجت‌ها</button></div>
             </div>
@@ -267,6 +270,7 @@ final class CashbackPage {
                 <?php foreach ( $events as $key => $event ) : ?>
                     <article class="nbz-cashback-admin__sms-card">
                         <header><div><span>پیامک خودکار</span><h3><?php echo esc_html( $event[0] ); ?></h3></div><label class="ss-switch"><input type="checkbox" name="cashback_sms[<?php echo esc_attr( $key ); ?>]" value="1" <?php checked( ! empty( $enabled_messages[ $key ] ) ); ?><?php disabled( ! $cashback_enabled ); ?>><span class="ss-switch__label" data-nbz-cashback-switch-label><?php echo ! empty( $enabled_messages[ $key ] ) ? 'فعال' : 'غیرفعال'; ?></span></label></header>
+                        <?php JourneysPage::render_event_source( $key ); ?>
                         <div class="nbz-cashback-admin__phone"><span>نبض فروشگاه</span><p><?php echo esc_html( $event[1] ); ?></p><time>همین حالا</time></div>
                     </article>
                 <?php endforeach; ?>
@@ -284,6 +288,11 @@ final class CashbackPage {
             wp_die( 'دسترسی کافی ندارید.', 'خطای دسترسی', [ 'response' => 403 ] );
         }
         check_admin_referer( 'nabz_save_cashback' );
+
+        if ( $this->posted_boolean( 'activate_cashback' ) ) {
+            Options::set( 'cashback_enabled', true );
+            $this->redirect_saved( 'rules' );
+        }
 
         $cashback_enabled = $this->posted_boolean( 'cashback_enabled' );
         // The hidden marker is emitted by the current admin form. A disabled
@@ -428,6 +437,10 @@ final class CashbackPage {
         if ( ! in_array( $tab, [ 'rules', 'widgets' ], true ) ) {
             $tab = 'rules';
         }
+        $this->redirect_saved( $tab );
+    }
+
+    private function redirect_saved( string $tab ): void {
         wp_safe_redirect( add_query_arg( [ 'page' => 'nabz-cashback', 'tab' => $tab, 'updated' => 1 ], admin_url( 'admin.php' ) ) );
         exit;
     }
@@ -477,7 +490,7 @@ final class CashbackPage {
                 <strong><?php echo esc_html( $title ); ?></strong>
                 <p><?php echo esc_html( $description ); ?></p>
             </div>
-            <label class="ss-switch"><input type="checkbox" name="<?php echo esc_attr( $name ); ?>" value="1" <?php checked( $checked ); ?><?php disabled( $disabled ); ?>><span class="ss-switch__label" data-nbz-cashback-switch-label><?php echo $checked ? 'فعال' : 'غیرفعال'; ?></span></label>
+            <label class="ss-switch"><input type="checkbox" name="<?php echo esc_attr( $name ); ?>" value="1" aria-label="<?php echo esc_attr( $title ); ?>" <?php checked( $checked ); ?><?php disabled( $disabled ); ?>><span class="ss-switch__label" data-nbz-cashback-switch-label><?php echo $checked ? 'فعال' : 'غیرفعال'; ?></span></label>
         </div>
         <?php
     }
@@ -490,17 +503,24 @@ final class CashbackPage {
                 <h3><?php echo esc_html( $title ); ?></h3>
                 <p><?php echo esc_html( $description ); ?></p>
             </div>
-            <label class="ss-switch"><input type="checkbox" name="<?php echo esc_attr( $name ); ?>" value="1" <?php checked( $checked ); ?><?php disabled( $disabled ); ?>><span class="ss-switch__label" data-nbz-cashback-switch-label><?php echo $checked ? 'فعال' : 'غیرفعال'; ?></span></label>
+            <div class="nbz-cashback-admin__widget-actions">
+                <label class="ss-switch"><input type="checkbox" name="<?php echo esc_attr( $name ); ?>" value="1" aria-label="<?php echo esc_attr( $title ); ?>" <?php checked( $checked ); ?><?php disabled( $disabled ); ?>><span class="ss-switch__label" data-nbz-cashback-switch-label><?php echo $checked ? 'فعال' : 'غیرفعال'; ?></span></label>
+                <button type="button" class="ss-pick__preview ss-pick__preview--inline" data-nbz-cashback-open-preview="<?php echo esc_attr( $name ); ?>" data-preview-title="<?php echo esc_attr( $title ); ?>" aria-label="<?php echo esc_attr( 'پیش‌نمایش ' . $title ); ?>" title="پیش‌نمایش" aria-haspopup="dialog" aria-controls="nbz-cashback-widget-preview">
+                    <?php echo wp_kses( Icons::get( 'eye', 'ss-icon-eye' ), Icons::allowed_html() ); ?>
+                </button>
+            </div>
         </article>
         <?php
     }
 
     private function text_field( string $name, string $label, string $value, bool $textarea, string $hint, bool $disabled = false ): void {
         $preview = [
-            'cashback_product_text' => 'product',
-            'cashback_cart_text'    => 'cart',
-            'cashback_modal_title'  => 'modal-title',
-            'cashback_modal_text'   => 'modal-text',
+            'cashback_product_text'      => 'product',
+            'cashback_cart_text'         => 'cart',
+            'cashback_account_title'     => 'account-title',
+            'cashback_modal_title'       => 'modal-title',
+            'cashback_modal_text'        => 'modal-text',
+            'cashback_modal_button_text' => 'modal-button',
         ];
         ?>
         <label class="ss-field" for="nbz-<?php echo esc_attr( str_replace( '_', '-', $name ) ); ?>">

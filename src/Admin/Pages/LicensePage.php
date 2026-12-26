@@ -8,6 +8,7 @@ use Nabz\Api\Client;
 use Nabz\Auth\BusinessAccount;
 use Nabz\Container;
 use Nabz\Product\Features;
+use Nabz\Product\PremiumEntitlement;
 use Nabz\Settings\Options;
 use Nabz\Support\LogFormatter;
 
@@ -75,17 +76,6 @@ class LicensePage {
                 </div>
             </div>
 
-            <section class="ss-card" aria-labelledby="nabz-first-cart-title">
-                <h2 class="ss-card__title" id="nabz-first-cart-title">اولین یادآوری سبد خرید</h2>
-                <p class="ss-card__desc"><?php echo $account_authenticated
-                    ? 'زمان و متن یادآوری را انتخاب کنید. وقتی خریداری شماره‌اش را ثبت کند و سبدش را رها کند، نتیجهٔ ارسال در گزارش دیده می‌شود.'
-                    : 'برای فرستادن یادآوری، ابتدا همین‌جا حساب نبض را وصل کنید. بازیابی سبد در نسخهٔ لایت فعال است و هزینهٔ ارسال از کیف پول پرداخت می‌شود.'; ?></p>
-                <?php if ( $account_authenticated ) : ?>
-                    <a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=nabz-messages#nabz-cart-recovery' ) ); ?>">تنظیم یادآوری سبد</a>
-                    <a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=nabz-sms-flows&view=activity&flow=abandoned_cart' ) ); ?>">مشاهدهٔ نتیجهٔ ارسال‌ها</a>
-                <?php endif; ?>
-            </section>
-
             <?php // phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only notices returned by nonce-protected admin-post handlers. ?>
             <?php if ( ! empty( $_GET['synced'] ) ) : ?>
                 <div class="notice notice-<?php echo $connected ? 'success' : 'error'; ?>"><p>
@@ -106,6 +96,8 @@ class LicensePage {
             <?php endif; ?>
 
             <?php // phpcs:enable WordPress.Security.NonceVerification.Recommended ?>
+
+            <?php $this->render_premium_subscription(); ?>
 
             <div class="ss-card nbz-account-card nbz-account-status-card" data-nbz-account-card data-authenticated="<?php echo $account_authenticated ? '1' : '0'; ?>">
                 <div class="ss-card__header">
@@ -134,12 +126,9 @@ class LicensePage {
                             <?php echo wp_kses( \Nabz\Support\Icons::get( 'yes-alt' ), \Nabz\Support\Icons::allowed_html() ); ?>
                             <?php echo $premium_installed ? 'پریمیوم' : 'لایت'; ?>
                         </div>
-                        <?php if ( ! $premium_installed ) : ?>
-                            <a class="button button-primary" href="<?php echo esc_url( 'https://nabz.business/wp' ); ?>" target="_blank" rel="noopener noreferrer">خرید پریمیوم</a>
-                        <?php endif; ?>
                     </div>
                 </div>
-                <div class="ss-stat nbz-wallet-stat">
+                <div class="ss-stat nbz-wallet-stat" id="nabz-message-credit">
                     <div class="nbz-wallet-stat__heading">
                         <p class="ss-stat__label"><?php echo esc_html( $balance_label ); ?></p>
                         <?php if ( $is_v1 ) : ?>
@@ -446,6 +435,41 @@ class LicensePage {
                         </div>
                     </div>
                 </div>
+        <?php
+    }
+
+    private function render_premium_subscription(): void {
+        $state = PremiumEntitlement::state();
+        $has_subscription = PremiumEntitlement::active();
+        $expires_at = (int) ( $state['expires_at'] ?? 0 );
+        ?>
+        <section class="ss-card" id="nabz-premium-subscription" aria-labelledby="nabz-premium-subscription-title">
+            <header class="ss-card__header">
+                <div>
+                    <h2 class="ss-card__title" id="nabz-premium-subscription-title">اشتراک پریمیوم</h2>
+                    <?php if ( $expires_at > 0 ) : ?>
+                        <p class="ss-card__desc">پایان اشتراک <?php echo esc_html( wp_date( get_option( 'date_format' ), $expires_at ) ); ?></p>
+                    <?php endif; ?>
+                </div>
+                <span class="ss-badge <?php echo $has_subscription ? 'ss-badge--success' : 'ss-badge--dark'; ?>"><?php echo esc_html( PremiumEntitlement::label() ); ?></span>
+            </header>
+            <div class="ss-card__body">
+                <form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+                    <input type="hidden" name="action" value="nabz_sync_now">
+                    <?php wp_nonce_field( 'nabz_sync_now' ); ?>
+                    <?php if ( $has_subscription && ! Features::addon_loaded() ) : ?>
+                        <a class="button button-primary" href="<?php echo esc_url( add_query_arg( [
+                            'platform' => 'woocommerce', 'site_id' => (int) $state['site_id'],
+                        ], 'https://nabz.business/account' ) . '#platforms' ); ?>">دریافت افزونهٔ پریمیوم</a>
+                    <?php elseif ( ! $has_subscription ) : ?>
+                        <a class="button button-primary" href="<?php echo esc_url( Features::upgrade_url() ); ?>">مدیریت اشتراک در حساب نبض</a>
+                    <?php endif; ?>
+                    <?php if ( Options::account_connected() ) : ?>
+                        <button type="submit" class="button button-secondary">بررسی وضعیت اشتراک</button>
+                    <?php endif; ?>
+                </form>
+            </div>
+        </section>
         <?php
     }
 

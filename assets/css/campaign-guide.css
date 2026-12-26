@@ -1,0 +1,170 @@
+.nabz-wrap :is([data-campaign-guide], .nbz-campaign-guide) {
+    --nbz-guide-forest: #134936;
+    --nbz-guide-ink: #163e31;
+    --nbz-guide-line: #bedccd;
+    --nbz-guide-gutter: clamp(14px, 3vw, 32px);
+    background: #fff;
+    border: 1px solid var(--nbz-guide-line);
+    border-radius: 22px;
+    box-shadow: 0 14px 44px #154f3510;
+    color: var(--nbz-guide-ink);
+}
+
+.nabz-wrap .nbz-campaign-guide__header {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 18px var(--nbz-guide-gutter);
+    border-radius: 21px 21px 0 0;
+    background: var(--nbz-guide-forest);
+    color: #d3ecdd;
+}
+
+.nbz-campaign-guide__header img {
+    display: block;
+    box-sizing: border-box;
+    flex: none;
+    padding: 3px;
+    background: #e4f7e6;
+    border-radius: 14px;
+}
+
+.nabz-wrap .nbz-campaign-guide__header h2 {
+    margin: 0;
+    color: #fff;
+    font-size: 21px;
+    line-height: 1.5;
+}
+
+.nbz-campaign-guide__header p {
+    margin: 2px 0 0;
+    font-size: 13px;
+}
+
+.nbz-campaign-guide__thread {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    padding: clamp(16px, 3vw, 28px) var(--nbz-guide-gutter) 12px;
+}
+
+.nabz-wrap :is(.nbz-campaign-guide__prompt, .nbz-campaign-guide__answer) {
+    box-sizing: border-box;
+    max-inline-size: min(92%, 520px);
+    padding: 10px 15px;
+    margin: 0;
+    border-radius: 16px 4px 16px 16px;
+    background: #eff6f1;
+    color: var(--nbz-guide-ink);
+    font-size: 15px;
+    line-height: 1.85;
+    overflow-wrap: anywhere;
+}
+
+.nabz-wrap .nbz-campaign-guide__answer {
+    justify-self: end;
+    border-radius: 4px 16px 16px 16px;
+    background: #dcf5e7;
+}
+
+.nbz-campaign-guide__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 0 var(--nbz-guide-gutter) 18px;
+}
+
+.nabz-wrap .nbz-campaign-guide__actions .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 42px;
+    padding: 6px 15px;
+    border: 1px solid #a8cbbb;
+    border-radius: 10px;
+    background: #fff;
+    color: var(--nbz-guide-ink);
+    line-height: 1.5;
+    white-space: normal;
+}
+
+.nabz-wrap .nbz-campaign-guide__actions .button-primary {
+    border-color: #086144;
+    background: #086144;
+    color: #fff;
+}
+
+.nabz-wrap .nbz-campaign-guide__actions .button:hover {
+    box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.nabz-wrap .nbz-campaign-guide__actions .button:focus-visible {
+    outline: 2px solid #19875e;
+    outline-offset: 2px;
+}
+
+.nabz-wrap [data-campaign-stage] :is([hidden], [data-campaign-step]:not(.is-current-step), .nbz-campaign-mode-switch, .nbz-campaign-mode-hint, .nbz-campaign-manual-intro, .nbz-campaign-step-title),
+.nabz-wrap [data-campaign-stage="home"] #nbz-campaign-form,
+.nabz-wrap [data-campaign-stage="templates"] #nbz-campaign-form {
+    display: none;
+}
+
+.nabz-wrap [data-campaign-stage] .nbz-campaign-guide__ideas {
+    padding-inline: var(--nbz-guide-gutter);
+}
+
+.nabz-wrap [data-campaign-stage] .nbz-campaign-manual-panel > :is(.ss-card__body, .ss-card__footer) {
+    padding-inline: var(--nbz-guide-gutter);
+}
+
+.nabz-wrap [data-campaign-stage] .nbz-campaign-manual-panel > .ss-card__body {
+    padding-block-start: 6px;
+}
+
+.nbz-campaign-guide__navigation {
+    padding-block-start: 4px;
+}
+
+.nbz-campaign-guide__navigation [role="alert"] {
+    flex-basis: 100%;
+    margin: 0;
+    color: #942e20;
+}
+
+.nbz-campaign-guide__review {
+    margin-block-end: 14px;
+    padding: 14px;
+    border: 1px solid var(--nbz-guide-line);
+    border-radius: 14px;
+    background: #f5faf7;
+}
+
+.nbz-campaign-guide__review :is(h4, p, dl, dd) {
+    margin: 0;
+}
+
+.nbz-campaign-guide__review p {
+    margin-block: 6px 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.nbz-campaign-guide__review dl > div:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px 14px;
+    padding-block: 4px;
+}
+
+.nbz-campaign-guide__review dd {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 520px) {
+    .nabz-wrap [data-campaign-stage] :is(.nbz-campaign-sources, .nbz-campaign-channels, .nbz-campaign-estimate) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
